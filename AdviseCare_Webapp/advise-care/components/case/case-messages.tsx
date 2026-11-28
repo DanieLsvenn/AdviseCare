@@ -38,6 +38,8 @@ export function CaseMessages({
   canWrite,
   closed = false,
   waitingForAdvisor = false,
+  aiHandled = false,
+  onSent,
   className = "",
 }: {
   caseId: string;
@@ -46,6 +48,8 @@ export function CaseMessages({
   canWrite: boolean;
   closed?: boolean;
   waitingForAdvisor?: boolean;
+  aiHandled?: boolean;
+  onSent?: () => void | Promise<void>;
   className?: string;
 }) {
   const t = useTranslations("ui.caseMessages");
@@ -58,6 +62,14 @@ export function CaseMessages({
   const [statusMessage, setStatusMessage] = useState("");
   const [files, setFiles] = useState<File[]>([]);
   const [fileError, setFileError] = useState("");
+  const [aiRequestId, setAiRequestId] = useState<string | null>(null);
+  const [aiInstruction, setAiInstruction] = useState("");
+  const [aiBusy, setAiBusy] = useState(false);
+  const [aiError, setAiError] = useState("");
+  const [summary, setSummary] = useState("");
+  const [summaryBusy, setSummaryBusy] = useState(false);
+  const [summaryError, setSummaryError] = useState("");
+  const [summaryCopied, setSummaryCopied] = useState(false);
   const fileInput = useRef<HTMLInputElement>(null);
 
   function addFiles(list: FileList | null) {
@@ -106,11 +118,14 @@ export function CaseMessages({
     setSubmitError("");
     setStatusMessage("");
     try {
-      let body: FormData | Record<string, unknown> = { caseId, messageText };
+      const requestBody: Record<string, unknown> = { caseId, messageText };
+      if (aiRequestId) requestBody.aiRequestId = aiRequestId;
+      let body: FormData | Record<string, unknown> = requestBody;
       if (files.length) {
         const form = new FormData();
         form.append("caseId", caseId);
         form.append("messageText", messageText);
+        if (aiRequestId) form.append("aiRequestId", aiRequestId);
         for (const file of files) form.append("files", file);
         body = form;
       }
@@ -128,9 +143,12 @@ export function CaseMessages({
       if (!message?.caseMessageId) throw new Error(t("sendError"));
       setMessages((current) => byDate([...current, message], (item) => item.createdAt));
       setDraft("");
+      setAiRequestId(null);
       setFiles([]);
       setFileError("");
       setStatusMessage(audience === "student" ? t("sentStudent") : t("sentAdvisor"));
+      await load();
+      await onSent?.();
     } catch (cause) {
       setSubmitError(
         cause instanceof ApiError && cause.status < 500 && cause.message
@@ -141,6 +159,64 @@ export function CaseMessages({
       );
     } finally {
       setSaving(false);
+    }
+  }
+
+  async function suggestReply() {
+    if (aiBusy || saving || closed || audience !== "staff") return;
+    setAiBusy(true);
+    setAiError("");
+    try {
+      const payload = await clientApiRequest<unknown>("CaseMessages/ai/suggest-reply", {
+        method: "POST",
+        body: { caseId, instruction: aiInstruction.trim() || null },
+        redirectOnUnauthorized: true,
+        timeoutMs: 90_000,
+      });
+      const result = unwrap(payload);
+      if (!result || typeof result.draftText !== "string" || typeof result.aiRequestId !== "string") {
+        throw new Error(t("aiUnavailable"));
+      }
+      setDraft(result.draftText);
+      setAiRequestId(result.aiRequestId);
+      setStatusMessage(t("aiDraftReady"));
+    } catch (cause) {
+      setAiError(cause instanceof ApiError && cause.status === 503 ? t("aiUnavailable") : t("aiError"));
+    } finally {
+      setAiBusy(false);
+    }
+  }
+
+  async function summarizeThread() {
+    if (summaryBusy || closed || audience !== "staff") return;
+    setSummaryBusy(true);
+    setSummaryError("");
+    setSummaryCopied(false);
+    setSummary("");
+    try {
+      const payload = await clientApiRequest<unknown>("CaseMessages/ai/summary", {
+        method: "POST",
+        body: { caseId },
+        redirectOnUnauthorized: true,
+        timeoutMs: 90_000,
+      });
+      const result = unwrap(payload);
+      if (!result || typeof result.summaryText !== "string") throw new Error(t("aiUnavailable"));
+      setSummary(result.summaryText);
+    } catch (cause) {
+      setSummaryError(cause instanceof ApiError && cause.status === 503 ? t("aiUnavailable") : t("aiError"));
+    } finally {
+      setSummaryBusy(false);
+    }
+  }
+
+  async function copySummary() {
+    try {
+      await navigator.clipboard.writeText(summary);
+      setSummaryCopied(true);
+      setSummaryError("");
+    } catch {
+      setSummaryError(t("copyError"));
     }
   }
 
@@ -159,7 +235,7 @@ export function CaseMessages({
         <div>
           <h2 className="text-base font-semibold text-text">{t("title")}</h2>
           <p className="mt-1 text-[0.8125rem] leading-5 text-text-muted">
-            {audience === "student" ? t("studentIntro") : t("staffIntro")}
+            {audience === "student" ? t(aiHandled ? "studentAiIntro" : "studentIntro") : t("staffIntro")}
           </p>
         </div>
       </div>
@@ -193,8 +269,18 @@ export function CaseMessages({
                   <p className="text-sm font-semibold text-text">
                     {mine ? t("you") : message.authorFullName || t(message.authorRole === "student" ? "studentLabel" : "advisorLabel")}
                     <span className="ml-space-sm text-[0.75rem] font-normal text-text-faint">
-                      {t(message.authorRole === "student" ? "studentLabel" : "advisorLabel")}
+                      {t(message.authorRole === "student" ? "studentLabel" : message.authorRole === "ai" ? "aiLabel" : "advisorLabel")}
                     </span>
+                    {message.origin === "aiAssisted" ? (
+                      <span className="ml-space-sm rounded border border-ink/20 px-1.5 py-0.5 text-[0.7rem] font-normal text-text-muted">
+                        {t("aiAssisted")}
+                      </span>
+                    ) : null}
+                    {message.origin === "ai" ? (
+                      <span className="ml-space-sm rounded border border-ink/20 px-1.5 py-0.5 text-[0.7rem] font-normal text-text-muted">
+                        {t("aiLabel")}
+                      </span>
+                    ) : null}
                   </p>
                   <time dateTime={message.createdAt} className="font-mono text-[0.75rem] text-text-faint">
                     {formatDateTime(message.createdAt)}
@@ -222,6 +308,19 @@ export function CaseMessages({
         </EmptyState>
       )}
 
+      {audience === "staff" && summary ? (
+        <aside className="mt-space-md rounded-md border border-rule bg-paper-tint p-space-base" aria-label={t("summaryTitle")}>
+          <div className="flex flex-wrap items-center justify-between gap-space-sm">
+            <h3 className="text-sm font-semibold text-text">{t("summaryTitle")}</h3>
+            <Button size="sm" variant="secondary" onClick={() => void copySummary()}>
+              {summaryCopied ? t("copied") : t("copySummary")}
+            </Button>
+          </div>
+          <p className="mt-space-sm whitespace-pre-wrap text-sm leading-6 text-text">{summary}</p>
+          {summaryError ? <p role="alert" className="mt-space-sm text-[0.8125rem] text-red-ink">{summaryError}</p> : null}
+        </aside>
+      ) : null}
+
       {canWrite ? (
         <form onSubmit={send} className="mt-space-md border-t border-rule pt-space-md">
           <label htmlFor={`case-message-${caseId}`} className="mb-1.5 block text-sm font-semibold text-text">
@@ -236,6 +335,18 @@ export function CaseMessages({
             onChange={(event) => setDraft(event.target.value)}
             required
           />
+          {audience === "staff" ? (
+            <label className="mt-space-sm block text-[0.8125rem] text-text-muted">
+              {t("aiInstruction")}
+              <input
+                className={`${controlClass} mt-1 w-full`}
+                maxLength={300}
+                value={aiInstruction}
+                onChange={(event) => setAiInstruction(event.target.value)}
+                placeholder={t("aiInstructionPlaceholder")}
+              />
+            </label>
+          ) : null}
           <div className="mt-space-sm flex flex-wrap items-center gap-space-sm">
             <input
               ref={fileInput}
@@ -285,15 +396,28 @@ export function CaseMessages({
           ) : null}
           <div className="mt-space-sm flex flex-wrap items-center justify-between gap-space-sm">
             <p aria-live="polite" className="text-[0.8125rem] text-text-faint">
-              {submitError || statusMessage || t("limitHint")}
+              {submitError || aiError || statusMessage || t("limitHint")}
               <span className="ml-space-sm font-mono">
                 {draft.length}/{MESSAGE_MAX}
               </span>
             </p>
-            <Button type="submit" loading={saving} disabled={!draft.trim()} icon="send">
-              {t("send")}
-            </Button>
+            <div className="flex flex-wrap gap-space-sm">
+              {audience === "staff" ? (
+                <>
+                  <Button type="button" size="sm" variant="secondary" loading={aiBusy} disabled={saving || closed} onClick={() => void suggestReply()}>
+                    {t("suggestReply")}
+                  </Button>
+                  <Button type="button" size="sm" variant="secondary" loading={summaryBusy} disabled={closed} onClick={() => void summarizeThread()}>
+                    {t("summarize")}
+                  </Button>
+                </>
+              ) : null}
+              <Button type="submit" loading={saving} disabled={!draft.trim()} icon="send">
+                {t("send")}
+              </Button>
+            </div>
           </div>
+          {summaryError && !summary ? <p role="alert" className="mt-space-sm text-[0.8125rem] text-red-ink">{summaryError}</p> : null}
         </form>
       ) : readOnlyHint ? (
         <p className="mt-space-md border-t border-rule pt-space-md text-[0.8125rem] leading-5 text-text-muted">

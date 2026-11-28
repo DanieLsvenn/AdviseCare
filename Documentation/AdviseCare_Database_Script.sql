@@ -1,11 +1,11 @@
 ﻿/* =====================================================================
    AdviseCare - Microsoft SQL Server database script
-   Source: AdviseCare_ERD_Tables.txt (52 tables)
+   Source: AdviseCare_ERD_Tables.txt (53 tables)
    1. Creates database AdviseCareDB if it does not exist
    2. Drops every AdviseCare table that exists, child tables first
-   3. Creates all 52 tables in dependency order (parents first)
+   3. Creates all 53 tables in dependency order (parents first)
    4. Seeds the 7 roles, one test account per role (password 123456) and mock data for every table
-      (69 accounts incl. 50 students, 26 data attributes, 50 cases, early-support indicators, case feedback, ...);
+      (70 accounts incl. 50 students and the AI system account, 26 data attributes, 50 cases, early-support indicators, case feedback, ...);
       student data values are loaded through the API import (AdviseCare_Mock_Data folder)
    WARNING: re-running this script deletes all data in these tables.
    Conventions: uuid -> UNIQUEIDENTIFIER (NEWSEQUENTIALID), date -> DATETIME2(3) in UTC,
@@ -114,6 +114,7 @@ CREATE TABLE [dbo].[ACCOUNTS] (
     [linkStatus] NVARCHAR(30) NOT NULL CONSTRAINT [DF_ACCOUNTS_linkStatus] DEFAULT N'notLinked',
     [preferredLanguage] NVARCHAR(30) NOT NULL CONSTRAINT [DF_ACCOUNTS_preferredLanguage] DEFAULT N'vi',
     [status] NVARCHAR(30) NOT NULL CONSTRAINT [DF_ACCOUNTS_status] DEFAULT N'active',
+    [isSystem] BIT NOT NULL CONSTRAINT [DF_ACCOUNTS_isSystem] DEFAULT 0,
     CONSTRAINT [PK_ACCOUNTS] PRIMARY KEY ([accountId]),
     CONSTRAINT [FK_ACCOUNTS_facultyId] FOREIGN KEY ([facultyId]) REFERENCES [dbo].[FACULTIES]([facultyId]),
     CONSTRAINT [UQ_ACCOUNTS_email] UNIQUE ([email]),
@@ -404,6 +405,7 @@ CREATE TABLE [dbo].[SUPPORTCATEGORIES] (
     [description] NVARCHAR(MAX) NULL,
     [supportType] NVARCHAR(30) NOT NULL CONSTRAINT [DF_SUPPORTCATEGORIES_supportType] DEFAULT N'academic',
     [status] NVARCHAR(30) NOT NULL CONSTRAINT [DF_SUPPORTCATEGORIES_status] DEFAULT N'active',
+    [isAiEligible] BIT NOT NULL CONSTRAINT [DF_SUPPORTCATEGORIES_isAiEligible] DEFAULT 0,
     CONSTRAINT [PK_SUPPORTCATEGORIES] PRIMARY KEY ([supportCategoryId]),
     CONSTRAINT [FK_SUPPORTCATEGORIES_consentPurposeId] FOREIGN KEY ([consentPurposeId]) REFERENCES [dbo].[CONSENTPURPOSES]([consentPurposeId]),
     CONSTRAINT [FK_SUPPORTCATEGORIES_createdBy] FOREIGN KEY ([createdBy]) REFERENCES [dbo].[ACCOUNTS]([accountId]),
@@ -452,6 +454,7 @@ CREATE TABLE [dbo].[CASES] (
     [openedAt] DATETIME2(3) NOT NULL CONSTRAINT [DF_CASES_openedAt] DEFAULT SYSUTCDATETIME(),
     [currentStage] NVARCHAR(30) NOT NULL CONSTRAINT [DF_CASES_currentStage] DEFAULT N'pending',
     [priority] NVARCHAR(30) NOT NULL CONSTRAINT [DF_CASES_priority] DEFAULT N'medium',
+    [aiReturnedAt] DATETIME2(3) NULL,
     -- null = not rated yet (a student-created case until the Programme Head sets it); a case opened from a flag copies the flag's severity
     [severity] NVARCHAR(30) NULL,
     [status] NVARCHAR(30) NOT NULL CONSTRAINT [DF_CASES_status] DEFAULT N'open',
@@ -543,14 +546,45 @@ CREATE TABLE [dbo].[CASEMESSAGES] (
     [caseId] UNIQUEIDENTIFIER NOT NULL,
     [messageText] NVARCHAR(1000) NOT NULL,
     [createdAt] DATETIME2(3) NOT NULL CONSTRAINT [DF_CASEMESSAGES_createdAt] DEFAULT SYSUTCDATETIME(),
+    [origin] NVARCHAR(30) NOT NULL CONSTRAINT [DF_CASEMESSAGES_origin] DEFAULT N'human',
     CONSTRAINT [PK_CASEMESSAGES] PRIMARY KEY ([caseMessageId]),
     CONSTRAINT [FK_CASEMESSAGES_authorId] FOREIGN KEY ([authorId]) REFERENCES [dbo].[ACCOUNTS]([accountId]),
     CONSTRAINT [FK_CASEMESSAGES_caseId] FOREIGN KEY ([caseId]) REFERENCES [dbo].[CASES]([caseId]),
-    CONSTRAINT [CK_CASEMESSAGES_messageText] CHECK (LEN(LTRIM(RTRIM([messageText]))) BETWEEN 1 AND 1000)
+    CONSTRAINT [CK_CASEMESSAGES_messageText] CHECK (LEN(LTRIM(RTRIM([messageText]))) BETWEEN 1 AND 1000),
+    CONSTRAINT [CK_CASEMESSAGES_origin] CHECK ([origin] IN (N'human', N'aiAssisted', N'ai'))
 );
 GO
 CREATE INDEX [IX_CASEMESSAGES_caseId_createdAt]
     ON [dbo].[CASEMESSAGES] ([caseId], [createdAt]);
+GO
+
+-- AI request audit metadata only; prompt and response content are deliberately not stored here
+CREATE TABLE [dbo].[AIREQUESTS] (
+    [aiRequestId] UNIQUEIDENTIFIER NOT NULL CONSTRAINT [DF_AIREQUESTS_aiRequestId] DEFAULT NEWSEQUENTIALID(),
+    [caseId] UNIQUEIDENTIFIER NOT NULL,
+    [caseMessageId] UNIQUEIDENTIFIER NULL,
+    [requestedBy] UNIQUEIDENTIFIER NOT NULL,
+    [errorMessage] NVARCHAR(2000) NULL,
+    [model] NVARCHAR(100) NOT NULL,
+    [createdAt] DATETIME2(3) NOT NULL CONSTRAINT [DF_AIREQUESTS_createdAt] DEFAULT SYSUTCDATETIME(),
+    [inputTokenCount] INT NOT NULL CONSTRAINT [DF_AIREQUESTS_inputTokenCount] DEFAULT 0,
+    [outputTokenCount] INT NOT NULL CONSTRAINT [DF_AIREQUESTS_outputTokenCount] DEFAULT 0,
+    [purpose] NVARCHAR(30) NOT NULL,
+    [status] NVARCHAR(30) NOT NULL,
+    CONSTRAINT [PK_AIREQUESTS] PRIMARY KEY ([aiRequestId]),
+    CONSTRAINT [FK_AIREQUESTS_caseId] FOREIGN KEY ([caseId]) REFERENCES [dbo].[CASES]([caseId]),
+    CONSTRAINT [FK_AIREQUESTS_caseMessageId] FOREIGN KEY ([caseMessageId]) REFERENCES [dbo].[CASEMESSAGES]([caseMessageId]),
+    CONSTRAINT [FK_AIREQUESTS_requestedBy] FOREIGN KEY ([requestedBy]) REFERENCES [dbo].[ACCOUNTS]([accountId]),
+    CONSTRAINT [CK_AIREQUESTS_purpose] CHECK ([purpose] IN (N'replySuggestion', N'threadSummary', N'aiReply')),
+    CONSTRAINT [CK_AIREQUESTS_status] CHECK ([status] IN (N'pending', N'succeeded', N'failed', N'blocked')),
+    CONSTRAINT [CK_AIREQUESTS_tokenCounts] CHECK ([inputTokenCount] >= 0 AND [outputTokenCount] >= 0)
+);
+GO
+CREATE INDEX [IX_AIREQUESTS_createdAt_status]
+    ON [dbo].[AIREQUESTS] ([createdAt], [status]);
+GO
+CREATE INDEX [IX_AIREQUESTS_caseId_createdAt]
+    ON [dbo].[AIREQUESTS] ([caseId], [createdAt]);
 GO
 
 -- 27. CASEMESSAGEATTACHMENTS (insert-only: files sent with a case message; kept in the database so only readers of the case can download them)
@@ -1067,7 +1101,7 @@ INSERT INTO [dbo].[FACULTIES] ([facultyId], [facultyCode], [facultyName], [statu
     (N'30F2B5EB-34A3-575F-8D08-F31A87D60F16', N'BA', N'Business Administration', N'active');
 GO
 
--- ACCOUNTS: 69 rows
+-- ACCOUNTS: 69 human accounts
 INSERT INTO [dbo].[ACCOUNTS] ([accountId], [facultyId], [avatarUrl], [email], [fullName], [googleId], [authProvider], [passwordHash], [resetToken], [resetTokenExpiresAt], [userName], [createdAt], [linkStatus], [preferredLanguage], [status]) VALUES
     (N'D2AA2929-437D-50E2-A61D-40EA2B09010E', NULL, NULL, N'admin@gmail.com', N'System Administrator', NULL, NULL, N'$2a$11$1liYqIr7kcDxTzoTN59b6us3o6m6EMaya6FZ9tjsDN3g0231ERA7m', NULL, NULL, N'admin', '2026-08-20T02:00:00.000', N'notLinked', N'vi', N'active'),
     (N'4FA71983-548F-5C26-BEFE-0E089DF4956F', NULL, NULL, N'steward@gmail.com', N'Data Protection Steward', NULL, NULL, N'$2a$11$lTeQom.w4NNhqDBbm.GcteEf7ZxdV6ZLH5Y2Zx0lxAdc/abs8DAjG', NULL, NULL, N'steward', '2026-08-20T02:00:00.000', N'notLinked', N'vi', N'active'),
@@ -1138,6 +1172,11 @@ INSERT INTO [dbo].[ACCOUNTS] ([accountId], [facultyId], [avatarUrl], [email], [f
     (N'37A20311-46F8-5451-A3AA-A5AE7CB981E6', N'30F2B5EB-34A3-575F-8D08-F31A87D60F16', NULL, N'duytmba180146@example.com', N'Trần Minh Duy', N'100000098606215637800', N'google', N'$2a$11$1qow.v9rCZj8gaUToiAd8.VTPgfzBFEzWw6SK6vHa.kWx9LPPmzw.', NULL, NULL, N'duytmba180146', '2026-09-01T01:36:00.000', N'linked', N'en', N'active'),
     (N'89C502B7-7FE3-5D4F-A1B2-D8EE86A7497D', N'30F2B5EB-34A3-575F-8D08-F31A87D60F16', NULL, N'kienbgba180147@example.com', N'Bùi Gia Kiên', N'100000230875324608882', N'google', N'$2a$11$1qow.v9rCZj8gaUToiAd8.VTPgfzBFEzWw6SK6vHa.kWx9LPPmzw.', NULL, NULL, N'kienbgba180147', '2026-08-27T10:34:00.000', N'linked', N'vi', N'active'),
     (N'91DDBCAC-37F2-5EC9-B398-C2C499B2F252', N'30F2B5EB-34A3-575F-8D08-F31A87D60F16', NULL, N'mypgba180148@example.com', N'Phan Gia My', NULL, NULL, N'$2a$11$1qow.v9rCZj8gaUToiAd8.VTPgfzBFEzWw6SK6vHa.kWx9LPPmzw.', NULL, NULL, N'mypgba180148', '2026-08-25T18:31:00.000', N'notLinked', N'en', N'active');
+GO
+
+-- Non-login identity used for AI-authored messages and audit records
+INSERT INTO [dbo].[ACCOUNTS] ([accountId], [email], [fullName], [userName], [createdAt], [linkStatus], [preferredLanguage], [status], [isSystem])
+VALUES (N'00000000-0000-0000-0000-0000000000A1', N'ai@advisecare.invalid', N'AdviseCare AI', N'advisecare-ai', SYSUTCDATETIME(), N'notLinked', N'en', N'active', 1);
 GO
 
 -- STUDENTPROFILES: 50 rows
@@ -2874,6 +2913,14 @@ INSERT INTO [dbo].[SUPPORTCATEGORIES] ([supportCategoryId], [consentPurposeId], 
     (N'7A063A85-F134-59F9-A48F-32806169DA7C', N'4972CD1E-F8EF-5C20-B644-74B82BE479FA', N'0529DF8B-CE3C-50A2-AAC5-93867739D5AA', N'Stress and balance', N'Stress, workload or balancing study and work', N'wellbeing', N'active'),
     (N'9285B8AC-C465-5254-8A87-CDFF33BC5A07', N'67AE520A-3DED-5412-BF27-857BDA854CDC', N'0529DF8B-CE3C-50A2-AAC5-93867739D5AA', N'Money', N'Tuition, loans, grants or daily living costs', N'wellbeing', N'active'),
     (N'88348E00-49B7-54B8-A140-3A6A62A69C2D', N'62C800D3-1C1D-57A4-A911-4F345E58D26E', N'0529DF8B-CE3C-50A2-AAC5-93867739D5AA', N'Thesis topic (old)', N'Replaced by Study plan', N'academic', N'archived');
+GO
+UPDATE [dbo].[SUPPORTCATEGORIES]
+SET [isAiEligible] = 1
+WHERE [supportCategoryId] IN (
+    N'AF347586-939E-5F8D-A18B-81D163777536',
+    N'F6423B2F-DFDE-52BF-93EE-4A16B7544CE6',
+    N'FDD156EB-5B67-5C5B-8E4E-D8F7FE0CE031'
+);
 GO
 
 -- CASES: 48 rows

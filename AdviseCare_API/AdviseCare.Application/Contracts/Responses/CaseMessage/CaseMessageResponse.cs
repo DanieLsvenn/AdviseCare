@@ -7,6 +7,7 @@ namespace AdviseCare.Application.Contracts.Responses.CaseMessage
         public Guid CaseId { get; set; } = Guid.Empty;
         public string AuthorFullName { get; set; } = string.Empty;
         public string AuthorRole { get; set; } = string.Empty;
+        public string Origin { get; set; } = "human";
         public string MessageText { get; set; } = string.Empty;
         public DateTime CreatedAt { get; set; }
         public List<CaseMessageAttachmentResponse> Attachments { get; set; } = new();
@@ -19,6 +20,7 @@ namespace AdviseCare.Application.Contracts.Responses.CaseMessage
         public Guid CaseId { get; set; } = Guid.Empty;
         public string AuthorFullName { get; set; } = string.Empty;
         public string AuthorRole { get; set; } = string.Empty;
+        public string Origin { get; set; } = "human";
         public string MessageText { get; set; } = string.Empty;
         public DateTime CreatedAt { get; set; }
         public List<CaseMessageAttachmentResponse> Attachments { get; set; } = new();
@@ -31,6 +33,7 @@ namespace AdviseCare.Application.Contracts.Responses.CaseMessage
         public Guid CaseId { get; set; } = Guid.Empty;
         public string AuthorFullName { get; set; } = string.Empty;
         public string AuthorRole { get; set; } = string.Empty;
+        public string Origin { get; set; } = "human";
         public string MessageText { get; set; } = string.Empty;
         public DateTime CreatedAt { get; set; }
         public List<CaseMessageAttachmentResponse> Attachments { get; set; } = new();
@@ -43,6 +46,7 @@ namespace AdviseCare.Application.Contracts.Responses.CaseMessage
         public Guid CaseId { get; set; } = Guid.Empty;
         public string AuthorFullName { get; set; } = string.Empty;
         public string AuthorRole { get; set; } = string.Empty;
+        public string Origin { get; set; } = "human";
         public string MessageText { get; set; } = string.Empty;
         public DateTime CreatedAt { get; set; }
         public List<CaseMessageAttachmentResponse> Attachments { get; set; } = new();
@@ -55,6 +59,7 @@ namespace AdviseCare.Application.Contracts.Responses.CaseMessage
         public Guid CaseId { get; set; } = Guid.Empty;
         public string AuthorFullName { get; set; } = string.Empty;
         public string AuthorRole { get; set; } = string.Empty;
+        public string Origin { get; set; } = "human";
         public string MessageText { get; set; } = string.Empty;
         public DateTime CreatedAt { get; set; }
         public List<CaseMessageAttachmentResponse> Attachments { get; set; } = new();

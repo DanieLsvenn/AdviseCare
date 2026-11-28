@@ -88,8 +88,8 @@ namespace AdviseCare.Application.Services
                 StudentId = c.StudentId,
                 SubjectId = c.SubjectId,
                 SupportCategoryId = c.SupportCategoryId,
-                AdvisorEmail = c.Advisor?.Email ?? string.Empty,
-                AdvisorFullName = c.Advisor?.FullName ?? string.Empty,
+                AdvisorEmail = c.Advisor?.IsSystem == true ? string.Empty : c.Advisor?.Email ?? string.Empty,
+                AdvisorFullName = c.Advisor?.IsSystem == true ? "AdviseCare AI" : c.Advisor?.FullName ?? string.Empty,
                 CategoryName = c.SupportCategory.CategoryName,
                 OpenedByFullName = c.OpenedByNavigation?.FullName ?? string.Empty,
                 RequestReason = c.RequestReason,
@@ -104,7 +104,8 @@ namespace AdviseCare.Application.Services
                 CurrentStage = c.CurrentStage,
                 Priority = c.Priority,
                 Severity = c.Severity,
-                Status = c.Status
+                Status = c.Status,
+                IsAiHandled = c.Advisor?.IsSystem == true
             });
         }
 
@@ -128,8 +129,8 @@ namespace AdviseCare.Application.Services
                     StudentId = c.StudentId,
                     SubjectId = c.SubjectId,
                     SupportCategoryId = c.SupportCategoryId,
-                    AdvisorEmail = c.Advisor?.Email ?? string.Empty,
-                    AdvisorFullName = c.Advisor?.FullName ?? string.Empty,
+                    AdvisorEmail = c.Advisor?.IsSystem == true ? string.Empty : c.Advisor?.Email ?? string.Empty,
+                    AdvisorFullName = c.Advisor?.IsSystem == true ? "AdviseCare AI" : c.Advisor?.FullName ?? string.Empty,
                     CategoryName = c.SupportCategory.CategoryName,
                     OpenedByFullName = c.OpenedByNavigation?.FullName ?? string.Empty,
                     RequestReason = c.RequestReason,
@@ -144,7 +145,8 @@ namespace AdviseCare.Application.Services
                     CurrentStage = c.CurrentStage,
                     Priority = c.Priority,
                     Severity = c.Severity,
-                    Status = c.Status
+                    Status = c.Status,
+                    IsAiHandled = c.Advisor?.IsSystem == true
                 });
         }
 
@@ -174,8 +176,8 @@ namespace AdviseCare.Application.Services
                 StudentId = caseRecord.StudentId,
                 SubjectId = caseRecord.SubjectId,
                 SupportCategoryId = caseRecord.SupportCategoryId,
-                AdvisorEmail = caseRecord.Advisor?.Email ?? string.Empty,
-                AdvisorFullName = caseRecord.Advisor?.FullName ?? string.Empty,
+                AdvisorEmail = caseRecord.Advisor?.IsSystem == true ? string.Empty : caseRecord.Advisor?.Email ?? string.Empty,
+                AdvisorFullName = caseRecord.Advisor?.IsSystem == true ? "AdviseCare AI" : caseRecord.Advisor?.FullName ?? string.Empty,
                 CategoryName = caseRecord.SupportCategory.CategoryName,
                 OpenedByFullName = caseRecord.OpenedByNavigation?.FullName ?? string.Empty,
                 RequestReason = caseRecord.RequestReason,
@@ -191,6 +193,7 @@ namespace AdviseCare.Application.Services
                 Priority = caseRecord.Priority,
                 Severity = caseRecord.Severity,
                 Status = caseRecord.Status,
+                IsAiHandled = caseRecord.Advisor?.IsSystem == true,
                 SharedAttributes = sharedAttributes
             };
         }
@@ -220,8 +223,8 @@ namespace AdviseCare.Application.Services
                 StudentId = c.StudentId,
                 SubjectId = c.SubjectId,
                 SupportCategoryId = c.SupportCategoryId,
-                AdvisorEmail = c.Advisor?.Email ?? string.Empty,
-                AdvisorFullName = c.Advisor?.FullName ?? string.Empty,
+                AdvisorEmail = c.Advisor?.IsSystem == true ? string.Empty : c.Advisor?.Email ?? string.Empty,
+                AdvisorFullName = c.Advisor?.IsSystem == true ? "AdviseCare AI" : c.Advisor?.FullName ?? string.Empty,
                 CategoryName = c.SupportCategory.CategoryName,
                 OpenedByFullName = c.OpenedByNavigation?.FullName ?? string.Empty,
                 RequestReason = c.RequestReason,
@@ -236,7 +239,8 @@ namespace AdviseCare.Application.Services
                 CurrentStage = c.CurrentStage,
                 Priority = c.Priority,
                 Severity = c.Severity,
-                Status = c.Status
+                Status = c.Status,
+                IsAiHandled = c.Advisor?.IsSystem == true
             }).ToList();
         }
 
@@ -430,8 +434,8 @@ namespace AdviseCare.Application.Services
                 StudentId = c.StudentId,
                 SubjectId = c.SubjectId,
                 SupportCategoryId = c.SupportCategoryId,
-                AdvisorEmail = c.Advisor?.Email ?? string.Empty,
-                AdvisorFullName = c.Advisor?.FullName ?? string.Empty,
+                AdvisorEmail = c.Advisor?.IsSystem == true ? string.Empty : c.Advisor?.Email ?? string.Empty,
+                AdvisorFullName = c.Advisor?.IsSystem == true ? "AdviseCare AI" : c.Advisor?.FullName ?? string.Empty,
                 CategoryName = c.SupportCategory.CategoryName,
                 OpenedByFullName = c.OpenedByNavigation?.FullName ?? string.Empty,
                 RequestReason = c.RequestReason,
@@ -446,7 +450,8 @@ namespace AdviseCare.Application.Services
                 CurrentStage = c.CurrentStage,
                 Priority = c.Priority,
                 Severity = c.Severity,
-                Status = c.Status
+                Status = c.Status,
+                IsAiHandled = c.Advisor?.IsSystem == true
             }).ToList();
         }
 

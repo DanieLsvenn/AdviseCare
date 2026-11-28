@@ -218,7 +218,10 @@ The case has a message thread that the student and the current advisor both writ
 + Write and read messages in the case thread
 + Notify the other side when a message is written
 + Preserve message author and timestamp for accountability
-+ To be decided with Member B: real-time or not, attachments, read receipts, who else may write and when, length and rate limits
++ Ask AI to suggest a reply; the advisor reviews, edits and sends it
++ Ask AI for an advisor-only thread summary
++ Mark messages sent from an AI draft as AI-assisted
++ AI receives only the redacted shared request context and thread messages, never student-data attributes or attachments; AI context reads are recorded in ACCESSLOGS and calls are limited and audited
 
 - Advance a case through its stages:
 
@@ -326,6 +329,8 @@ The main entry point: the student asks for help, picks the kind of help, explain
 + Receive the matched advisor's contact information by email and in-app notification
 + View own cases, their stages and history
 + Write in the case thread once an advisor is assigned
++ When the Programme Head assigns an eligible simple academic case to AdviseCare AI, receive a clear AI label and reply in the same thread
++ Ask for a person at any time; crisis language, provider failure or the daily AI reply limit returns the case to the human queue
 + Request a meet-up with the advisor (case in stage contacted or followUp), and accept, change the date of or decline (with a reason) the advisor's requests; cancel a scheduled meet-up with a reason before it starts
 + Rate a closed case once (1-5 stars and an optional comment; owner: Member D, who may read it is to be decided)
 
@@ -375,7 +380,7 @@ Usually there is one Programme Head for the whole app: the manager responsible f
 
 - Match cases to advisors:
 
-Matching is manual. An advisor suggestion algorithm (ES4) and an AI advisor as a backup when there are not enough advisors (ES13) are extra scope; the Programme Head always makes the final decision.
+Matching is manual. The Programme Head always makes the final decision, including for AI handovers.
 
 + View the queue of unassigned cases (type, category, subject, severity, priority), sorted by severity (not rated right after critical), then priority, then oldest
 + Rate a case's severity (low/moderate/high/critical; a student-created case starts not rated, a case from a flag gets the flag's) and change its priority (the case's advisor can also change the priority)
@@ -383,6 +388,8 @@ Matching is manual. An advisor suggestion algorithm (ES4) and an AI advisor as a
 + View suitable advisors (by type, subject specialisation, faculty, current workload)
 + Assign a case to an advisor (familiar advisor-student pairs suggested first: quality-of-life add-on, optional)
 + Reassign a case directly if needed
++ Review the AI suitability rules and reasons for an unassigned case; hand only eligible simple academic cases to AdviseCare AI
++ View cases handled by AI and return any one to the human queue at any time
 
 - Work through the early-support flag queue:
 

@@ -1950,8 +1950,15 @@ GET /api/Cases/assigned?unreadOnly=true&sortBy=priority&sortDirection=desc&page=
 GET /api/Cases/assigned/unread-count - advisor: how many of my cases have unread notifications (D4.1 badge)
 GET /api/CaseNotes?page=1&pageSize=20 - advisor: the notes I wrote (drafts and finalized)
 GET /api/CaseNotes/{id} - one note (drafts only for their author)
-GET /api/CaseMessages/search?caseId={caseId} - the student of the case and its current advisor only: the case's message thread, oldest first, each with authorRole (student/advisor)
-POST /api/CaseMessages - the student of the case or its current advisor: { "caseId", "messageText" } (1-1000 characters); not on a closed case, a student only once an advisor is assigned; logs caseMessageSent and notifies the other side; no edit/delete endpoint
+GET /api/CaseMessages/search?caseId={caseId} - the student of the case and its current advisor only: the case's message thread, oldest first, each with authorRole (student/advisor/ai) and origin (human/aiAssisted/ai)
+POST /api/CaseMessages - the student of the case or its current advisor: { "caseId", "messageText" } (1-1000 characters); not on a closed case, a student only once an advisor is assigned; messages to an AI-handled case trigger an automatic AI reply or a safety handback; no edit/delete endpoint
+POST /api/CaseMessages/ai/suggest-reply - current advisor: { "caseId", "instruction" }; returns an editable AI draft and aiRequestId; sending it with POST /api/CaseMessages marks the message aiAssisted
+POST /api/CaseMessages/ai/summary - current advisor: { "caseId" }; returns an advisor-only thread summary
+GET /api/ai/cases/{id}/suitability - Programme Head: deterministic rules and reasons for AI suitability
+POST /api/ai/cases/{id}/assign - Programme Head: { "note" }; hands a suitable academic case to AdviseCare AI
+GET /api/ai/cases/handled - Programme Head: cases currently handled by AdviseCare AI
+PUT /api/ai/cases/{id}/return - Programme Head: { "reason" }; stops AI replies and returns the case to the human queue
+POST /api/ai/cases/{id}/ask-for-person - Student of the case: immediately returns an AI-handled case to the human queue
 GET /api/CaseMessages?page=1&pageSize=20 - student or advisor: the messages I wrote
 GET /api/MeetupRequests?page=1&pageSize=20 - student or advisor: my meet-up requests, newest first
 GET /api/MeetupRequests/{id} - one meet-up request (the student, its advisor, the staff of the case)

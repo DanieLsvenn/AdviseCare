@@ -26,6 +26,7 @@ export interface CaseRecord {
   severity: string;
   /** Advisors' take-on requests waiting for this case (matching queue only). */
   pendingTakeOnRequestCount: number;
+  isAiHandled: boolean;
   status: string;
 }
 
@@ -63,7 +64,8 @@ export interface CaseMessageRecord {
   caseId: string;
   authorId: string;
   authorFullName: string;
-  authorRole: "student" | "advisor";
+  authorRole: "student" | "advisor" | "ai";
+  origin: "human" | "aiAssisted" | "ai";
   messageText: string;
   createdAt: string;
   attachments: CaseMessageAttachment[];
@@ -128,6 +130,7 @@ export function toCase(record: Record<string, unknown>): CaseRecord {
     priority: str(record.priority),
     severity: str(record.severity),
     pendingTakeOnRequestCount: typeof record.pendingTakeOnRequestCount === "number" ? record.pendingTakeOnRequestCount : 0,
+    isAiHandled: record.isAiHandled === true,
     status: str(record.status),
   };
 }
@@ -162,7 +165,8 @@ export function toCaseMessage(record: Record<string, unknown>): CaseMessageRecor
     caseId: str(record.caseId),
     authorId: str(record.authorId),
     authorFullName: str(record.authorFullName),
-    authorRole: record.authorRole === "student" ? "student" : "advisor",
+    authorRole: record.authorRole === "student" ? "student" : record.authorRole === "ai" ? "ai" : "advisor",
+    origin: record.origin === "aiAssisted" || record.origin === "ai" ? record.origin : "human",
     messageText: str(record.messageText),
     createdAt: str(record.createdAt),
     attachments: listOf(record.attachments).map((item) => ({

@@ -10,6 +10,7 @@ using AdviseCare.API.BackgroundServices;
 using AdviseCare.API.Errors;
 using AdviseCare.Domain.Models;
 using AdviseCare.Infrastructure.Configuration;
+using AdviseCare.Infrastructure.Ai;
 using AdviseCare.Infrastructure.Email;
 using AdviseCare.Infrastructure.Excel;
 using AdviseCare.Infrastructure.Repository;
@@ -55,6 +56,8 @@ builder.Services.AddScoped<IProgrammeService, ProgrammeService>();
 builder.Services.AddScoped<IAcademicTermService, AcademicTermService>();
 builder.Services.AddScoped<ISubjectService, SubjectService>();
 builder.Services.AddScoped<IIndicatorFlagService, IndicatorFlagService>();
+builder.Services.AddScoped<IAiAssistService, AiAssistService>();
+builder.Services.AddScoped<IAiCaseService, AiCaseService>();
 
 // Member B
 builder.Services.AddScoped<IDataAttributeService, DataAttributeService>();
@@ -112,6 +115,14 @@ builder.Services.Configure<GmailSettings>(builder.Configuration.GetSection("Gmai
 builder.Services.Configure<SupabaseSettings>(builder.Configuration.GetSection("Supabase"));
 builder.Services.AddScoped<IEmailService, EmailService>();
 builder.Services.AddHttpClient<IStorageService, SupabaseStorageService>();
+builder.Services.Configure<AiSettings>(builder.Configuration.GetSection("Ai"));
+builder.Services.PostConfigure<AiSettings>(settings =>
+{
+    if (string.IsNullOrWhiteSpace(settings.ApiKey))
+        settings.ApiKey = builder.Configuration["Gemini:GeminiAPIKey"] ?? string.Empty;
+});
+builder.Services.AddHttpClient<IAiProvider, GeminiAiProvider>();
+builder.Services.AddScoped<IAiService, AiService>();
 builder.Services.AddScoped<IExcelReader, ExcelReader>();
 builder.Services.AddScoped<ICsvReader, CsvReader>();
 builder.Services.AddScoped<IExcelWriter, ExcelWriter>();
@@ -195,6 +206,7 @@ app.UseExceptionHandler(errorApp =>
             UnauthorizedException => StatusCodes.Status401Unauthorized,
             ConflictException => StatusCodes.Status409Conflict,
             ForbiddenException => StatusCodes.Status403Forbidden,
+            ServiceUnavailableException => StatusCodes.Status503ServiceUnavailable,
             _ => StatusCodes.Status500InternalServerError
         };
         await context.Response.WriteAsJsonAsync(new { message = exception is AppException ? exception!.Message : "An unexpected error occurred." });

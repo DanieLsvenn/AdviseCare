@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
-import { clientApiGet } from "@/lib/client-api";
+import { clientApiGet, clientApiRequest } from "@/lib/client-api";
 import { ApiError } from "@/lib/api-contract";
 import { daysSince, formatDateTime } from "@/lib/format";
 import {
@@ -25,6 +25,7 @@ import { Avatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
 import { Ledger } from "@/components/ui/ledger";
+import { Notice } from "@/components/ui/notice";
 import { EmptyState, ErrorState, SkeletonRows } from "@/components/ui/states";
 import { StatusValue } from "@/components/ui/status-value";
 import { getInitials } from "@/lib/initials";
@@ -42,6 +43,8 @@ export function StudentCase({ caseId }: { caseId: string }) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [notFound, setNotFound] = useState(false);
+  const [askingForPerson, setAskingForPerson] = useState(false);
+  const [personRequestError, setPersonRequestError] = useState("");
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -106,6 +109,40 @@ export function StudentCase({ caseId }: { caseId: string }) {
   return (
     <div className="flex flex-col gap-space-lg">
       {back}
+
+      {record.isAiHandled ? (
+        <Notice tone="ontrack" icon="smart_toy" title={t("case.aiHandlingTitle")}>
+          <div className="flex flex-wrap items-center justify-between gap-space-md">
+            <p>{t("case.aiHandlingBody")}</p>
+            <Button
+              variant="secondary"
+              size="sm"
+              loading={askingForPerson}
+              disabled={askingForPerson}
+              onClick={() => {
+                setAskingForPerson(true);
+                setPersonRequestError("");
+                void clientApiRequest(`ai/cases/${encodeURIComponent(record.caseId)}/ask-for-person`, {
+                  method: "POST",
+                  redirectOnUnauthorized: true,
+                })
+                  .then(() => load())
+                  .catch((cause) => {
+                    setPersonRequestError(
+                      cause instanceof ApiError && cause.status < 500 && cause.message
+                        ? cause.message
+                        : tw("apiErrorNetwork"),
+                    );
+                  })
+                  .finally(() => setAskingForPerson(false));
+              }}
+            >
+              {t("case.askForPerson")}
+            </Button>
+          </div>
+          {personRequestError ? <p role="alert" className="mt-space-sm text-sm text-red-ink">{personRequestError}</p> : null}
+        </Notice>
+      ) : null}
 
       <header className="rounded-lg border border-rule bg-paper p-space-lg">
         <div className="flex flex-wrap items-start justify-between gap-space-md">
@@ -175,6 +212,8 @@ export function StudentCase({ caseId }: { caseId: string }) {
         canWrite={record.status !== "closed" && Boolean(record.advisorId)}
         closed={record.status === "closed"}
         waitingForAdvisor={!record.advisorId}
+        aiHandled={record.isAiHandled}
+        onSent={() => load()}
       />
 
       <CaseMeetups

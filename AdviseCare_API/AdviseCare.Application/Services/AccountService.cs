@@ -77,7 +77,7 @@ namespace AdviseCare.Application.Services
         // Get all Accounts
         public async Task<IEnumerable<GetAllAccountResponse>> GetAll()
         {
-            var accounts = await _accountRepository.GetAllAsyncIncludeOrderBy(a => a.CreatedAt, false, a => a.Studentprofile, a => a.Faculty);
+            var accounts = await _accountRepository.SearchAsyncIncludeOrderBy(a => !a.IsSystem, a => a.CreatedAt, false, a => a.Studentprofile, a => a.Faculty);
             var roleLookup = await GetRoleNamesLookupAsync();
 
             return accounts.Select(a => new GetAllAccountResponse
@@ -107,7 +107,7 @@ namespace AdviseCare.Application.Services
             if (page < 1 || pageSize < 1)
                 throw new ValidationException("Page and page size must be at least 1.");
 
-            var accounts = await _accountRepository.GetAllAsyncIncludeOrderBy(a => a.CreatedAt, false, a => a.Studentprofile, a => a.Faculty);
+            var accounts = await _accountRepository.SearchAsyncIncludeOrderBy(a => !a.IsSystem, a => a.CreatedAt, false, a => a.Studentprofile, a => a.Faculty);
             var roleLookup = await GetRoleNamesLookupAsync();
 
             return accounts
@@ -139,6 +139,8 @@ namespace AdviseCare.Application.Services
         {
             var account = await _accountRepository.GetByIdAsyncInclude(AccountId, a => a.Studentprofile, a => a.Faculty)
                 ?? throw new NotFoundException("Account not found.");
+            if (account.IsSystem)
+                throw new NotFoundException("Account not found.");
 
             return new GetAccountByIdResponse
             {
@@ -165,6 +167,7 @@ namespace AdviseCare.Application.Services
         public async Task<List<SearchAccountResponse>> SearchAsync(SearchAccountRequest request)
         {
             var accounts = await _accountRepository.SearchAsyncIncludeOrderBy(a =>
+                !a.IsSystem &&
                 (string.IsNullOrWhiteSpace(request.Email) || a.Email.Contains(request.Email)) &&
                 (string.IsNullOrWhiteSpace(request.FullName) || a.FullName.Contains(request.FullName)) &&
                 (string.IsNullOrWhiteSpace(request.UserName) || a.UserName.Contains(request.UserName)) &&
@@ -628,7 +631,7 @@ namespace AdviseCare.Application.Services
 
             // Same message for "no such account", "no password set yet" and "wrong password",
             // so the endpoint can't be used to find out which emails/usernames exist.
-            var account = await _accountRepository.FirstOrDefaultAsync(a => a.Email == identifier || a.UserName == identifier)
+            var account = await _accountRepository.FirstOrDefaultAsync(a => !a.IsSystem && (a.Email == identifier || a.UserName == identifier))
                 ?? throw new UnauthorizedException("Invalid email/username or password.");
 
             if (string.IsNullOrEmpty(account.PasswordHash) || !_passwordHasher.Verify(request.Password, account.PasswordHash))
@@ -645,7 +648,7 @@ namespace AdviseCare.Application.Services
         {
             var googleUser = await ValidateGoogleTokenAsync(request.IdToken);
 
-            var account = await _accountRepository.FirstOrDefaultAsync(a => a.GoogleId == googleUser.GoogleId && a.LinkStatus == "linked")
+            var account = await _accountRepository.FirstOrDefaultAsync(a => !a.IsSystem && a.GoogleId == googleUser.GoogleId && a.LinkStatus == "linked")
                 ?? throw new UnauthorizedException("This Google account is not linked to any AdviseCare account.");
 
             EnsureActive(account);

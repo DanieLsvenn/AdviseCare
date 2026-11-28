@@ -1,7 +1,7 @@
 IDENTITY & ACCESS
 
 1. ACCOUNTS
-accountId (PK) - uuid - unique identifier for every login-capable person in the system, referenced by nearly every other table as the actor who did something
+accountId (PK) - uuid - unique identifier for a person or non-login system identity in the system, referenced by nearly every other table as the actor who did something
 facultyId (FK) - uuid - home faculty, taken from the faculty column of the import sheet; scopes students and academic advisors
 avatarUrl - string - profile picture shown in headers, notifications, and caseload lists
 email - string - the personal Gmail address of the user, used as login identifier, matched when linking the Google account, and where account emails (linking link, advisor contact info) are sent
@@ -16,6 +16,7 @@ createdAt - date - when the account was provisioned, needed for account-creation
 linkStatus - enum - Google account linking state (notLinked/emailSent/linked), shown and sortable on the admin account dashboard
 preferredLanguage - enum - drives "Switch interface language between Vietnamese and English"
 status - enum - full lifecycle state (active/deactivated/banned) used by "Ban/Unban an account"
+isSystem - bool - marks a non-login service identity such as AdviseCare AI; system accounts are hidden from account management and authentication
 
 1 ACCOUNTS - 2 STUDENTPROFILES: 1 : 0..1 (studentId)
 1 ACCOUNTS - 4 ROLES: 0..N : 1..N => 1 ACCOUNTS - 3 ACCOUNT_ROLE - 4 ROLES
@@ -266,6 +267,7 @@ categoryName - string - display label shown in the request form dropdown
 description - string - explains what the category covers, so students pick the right one
 supportType - enum - academic/wellbeing, decides which kind of advisor the case is matched to
 status - enum - active/archived, so a retired category leaves the dropdown without breaking old cases
+isAiEligible - bool - defaults false; only selected academic categories can be handled by the AI advisor
 
 19 SUPPORTCATEGORIES - 40 CONSENTPURPOSES: 0..N : 1 (consentPurposeId)
 19 SUPPORTCATEGORIES - 1 ACCOUNTS: 0..N : 1 (createdBy)
@@ -310,6 +312,7 @@ currentStage - enum - where the case currently sits (pending/assigned/contacted/
 priority - enum - urgency level, used to order the Programme Head's matching queue and the advisor's case list (set by the Programme Head and the case's advisor)
 severity - enum - how serious the case is (low/moderate/high/critical, same scale as INDICATORFLAGS); null = not rated yet for a student-created case until the Programme Head sets it; a case opened from a flag copies the flag's severity; set only by the Programme Head; the matching queue and case lists sort by severity, then priority, then oldest
 status - enum - overall case state (open/closed/reopened)
+aiReturnedAt - date - set when an AI-handled case returns to the human queue; the case cannot be sent to AI again automatically
 
 21 CASES - 1 ACCOUNTS: 0..N : 0..1 (advisorId), 0..N : 1 (openedBy), 0..N : 1 (studentId)
 21 CASES - 12 SUBJECTS: 0..N : 0..1 (subjectId)
@@ -375,14 +378,32 @@ isFinalized - bool - whether the note is locked from further edits, distinguishi
 
 26. CASEMESSAGES
 caseMessageId (PK) - uuid - unique identifier for one message in a case's thread (read only by the student of the case and its current advisor)
-authorId (FK) - uuid - who wrote the message: the student of the case or its current advisor, for accountability
+authorId (FK) - uuid - who wrote the message: the student, current advisor, or non-login AdviseCare AI system account
 caseId (FK) - uuid - which case thread the message belongs to
 messageText - string - the message (1-1000 characters), e.g. a next step, a meeting suggestion or the student's reply; separate from the advisor's private CASENOTES
 createdAt - date - when the message was written; messages are append-only and none can be added while the case is closed
+origin - enum - human, aiAssisted (advisor sent an AI draft), or ai (reply authored by AdviseCare AI); shown in the thread
 
 26 CASEMESSAGES - 1 ACCOUNTS: 0..N : 1 (authorId)
 26 CASEMESSAGES - 21 CASES: 0..N : 1 (caseId)
 26 CASEMESSAGES - 27 CASEMESSAGEATTACHMENTS: 1 : 0..N (caseMessageId)
+
+26a. AIREQUESTS (AI call audit metadata; prompts and responses are not stored)
+aiRequestId (PK) - uuid - unique identifier for one AI call
+caseId (FK) - uuid - the case whose shared conversation was used
+caseMessageId (FK) - uuid - the AI-authored message, when the call resulted in one; null for drafts and summaries
+requestedBy (FK) - uuid - the advisor or AdviseCare AI system account that requested the call
+model - string - provider model identifier
+createdAt - date - when the call started
+inputTokenCount - int - provider-reported or estimated input size
+outputTokenCount - int - provider-reported output size
+purpose - enum - replySuggestion, threadSummary or aiReply
+status - enum - pending, succeeded, failed or blocked
+errorMessage - string - bounded provider/limit failure detail; never contains prompt or response content
+
+26a AIREQUESTS - 21 CASES: 0..N : 1 (caseId)
+26a AIREQUESTS - 26 CASEMESSAGES: 0..N : 0..1 (caseMessageId)
+26a AIREQUESTS - 1 ACCOUNTS: 0..N : 1 (requestedBy)
 
 27. CASEMESSAGEATTACHMENTS
 caseMessageAttachmentId (PK) - uuid - unique identifier for one file sent with a case message
@@ -759,6 +780,7 @@ NOTES (current version)
 
 - Relationship lines (changed 21/11/2026, Q-265): "A - B: x : y (fk)" where x is how many A rows go with one B row and y how many B rows go with one A row, as on the draw.io cardinality legend: 1 = exactly one (the FK is NOT NULL), 0..1 = zero or one (the FK allows null, or the FK is unique for a one to one), 0..N = zero or more, 1..N = one or more. 1..N is used only where the code always creates the child row with its parent: CASES - CASESTAGEHISTORIES (a case gets its first stage row when it is created), CONSENTS - CONSENTHISTORIES (a consent gets its first history row when it is granted) and ATTRIBUTEKEYS - STUDENTDATA (a key is created for the first value it encrypts). Many to many lines name the junction table: ACCOUNTS 0..N : 1..N ROLES (every account has at least one role; exactly one in the current version), the other three junctions are 0..N : 0..N. CASES - INDICATORFLAGS is 0..1 : 0..1: a flag opens at most one case and a case comes from at most one flag (both ends optional).
 - Current version: student data enters only through manual imports, which write straight into STUDENTDATA with dataSourceId = null: Excel/CSV files (any data attribute; importing from a Google Sheet is extra scope, ES6) and transcript PDFs (a grade transcript fills the per-subject Subject mark, an attendance file the per-subject Attendance rate); the source of each imported value is kept in provenanceNote. DATASOURCES - DATAATTRIBUTES is one to one (one data source per type of data).
+- AI advising (formerly ES8 and ES13, now implemented): AIREQUESTS stores call metadata only; the AI receives redacted case context, not student-record attributes or attachments, and each AI read of the conversation is logged in ACCESSLOGS. AI handoff is Programme Head-controlled and can be returned to a person.
 - EXTRA SCOPE, already in this ERD (backup plans to widen the scope: the tables or columns exist, but no feature is built on them yet; see AdviseCare_Extra_Scope_List.txt):
   + ES1 Scheduled data ingestion / live integration with FAP, FLM, LMS: DATASOURCES, INGESTIONSCHEDULES, INGESTIONJOBS (and STUDENTDATA.dataSourceId)
   + ES2 Stored report history: REPORTS (case reports, statistics and the student JSON export are generated and downloaded on the fly, not stored)
@@ -770,10 +792,8 @@ NOTES (current version)
   + ES12 Anonymised statistics for the other roles (cases, consent, imports, accounts): no extra table needed, same suppression rule as the welfare statistics
 - EXTRA SCOPE, not in this ERD (would need new tables or columns):
   + ES7 Advisor availability slots and meeting swaps: advisors publish free time slots that students book, and advisors swap meet-ups with each other (would need an availability table); agreeing a meet-up date is in the current version (MEETUPREQUESTS, MEETUPSCHEDULES)
-  + ES8 AI assistance in the case thread (suggested replies or summaries in CASEMESSAGES): needs a way to mark AI-written messages
   + ES9 Accounts without a Google account on file (activation code): ACCOUNTS.email must allow null
   + ES11 Programme of each student: STUDENTPROFILES.programmeId, only needed once there is more than one programme / Programme Head
-  + ES13 AI advisor as a backup when there are not enough advisors: an AI account or CASES.advisedBy (human/ai), an AI-suitability score per case and its rules, and AI-written CASEMESSAGES; the Programme Head always decides whether a case is AI-advised
   + ES14 Advisor profile for the suggestion algorithm: e.g. ADVISORPROFILES (expertise, languages, personality/working-style tags, availability) if the team decides those factors are needed
   + ES15 Admin configuration panel (not officially registered in docs): a SYSTEMSETTINGS key/value table (settingKey, settingValue, updatedBy, updatedAt) holding the settings listed in AdviseCare_Functional_Requirements.txt; until then the values are fixed in code/appsettings.json
 - Imports and ingestion jobs are all-or-nothing: one invalid row fails the whole import and nothing is written. Transcript PDFs are imported only when every uploaded file is valid (invalid files are removed in the preview first), and a semester or subject code that is not in ACADEMICTERMS / SUBJECTS is an error, as in the Excel/CSV import.

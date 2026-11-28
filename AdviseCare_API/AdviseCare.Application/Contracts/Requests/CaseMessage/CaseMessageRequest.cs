@@ -16,6 +16,7 @@ namespace AdviseCare.Application.Contracts.Requests.CaseMessage
         [Required(ErrorMessage = "Message text is required."), StringLength(1000,
             ErrorMessage = "Message text cannot exceed 1000 characters.")]
         public string MessageText { get; set; } = string.Empty;
+        public Guid? AiRequestId { get; set; }
     }
 
     // multipart/form-data: a message with up to 5 files (10 MB each)
@@ -26,6 +27,7 @@ namespace AdviseCare.Application.Contracts.Requests.CaseMessage
         [Required(ErrorMessage = "Message text is required."), StringLength(1000,
             ErrorMessage = "Message text cannot exceed 1000 characters.")]
         public string MessageText { get; set; } = string.Empty;
+        public Guid? AiRequestId { get; set; }
         public List<IFormFile> Files { get; set; } = new();
     }
 }

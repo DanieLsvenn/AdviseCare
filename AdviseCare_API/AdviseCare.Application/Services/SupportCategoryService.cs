@@ -47,7 +47,8 @@ namespace AdviseCare.Application.Services
                 PurposeName = c.ConsentPurpose?.PurposeName ?? string.Empty,
                 PurposeStatus = c.ConsentPurpose?.Status ?? string.Empty,
                 SupportType = c.SupportType,
-                Status = c.Status
+                Status = c.Status,
+                IsAiEligible = c.IsAiEligible
             });
         }
 
@@ -73,7 +74,8 @@ namespace AdviseCare.Application.Services
                     PurposeName = c.ConsentPurpose?.PurposeName ?? string.Empty,
                     PurposeStatus = c.ConsentPurpose?.Status ?? string.Empty,
                     SupportType = c.SupportType,
-                    Status = c.Status
+                    Status = c.Status,
+                    IsAiEligible = c.IsAiEligible
                 });
         }
 
@@ -94,7 +96,8 @@ namespace AdviseCare.Application.Services
                 PurposeName = category.ConsentPurpose?.PurposeName ?? string.Empty,
                 PurposeStatus = category.ConsentPurpose?.Status ?? string.Empty,
                 SupportType = category.SupportType,
-                Status = category.Status
+                Status = category.Status,
+                IsAiEligible = category.IsAiEligible
             };
         }
 
@@ -121,7 +124,8 @@ namespace AdviseCare.Application.Services
                 PurposeName = c.ConsentPurpose?.PurposeName ?? string.Empty,
                 PurposeStatus = c.ConsentPurpose?.Status ?? string.Empty,
                 SupportType = c.SupportType,
-                Status = c.Status
+                Status = c.Status,
+                IsAiEligible = c.IsAiEligible
             }).ToList();
         }
 
@@ -131,6 +135,8 @@ namespace AdviseCare.Application.Services
             var categoryName = request.CategoryName.Trim();
             var purpose = await GetGoverningPurposeAsync(request.ConsentPurposeId);
             await EnsureUniqueNameAsync(categoryName, request.SupportType, null);
+            if (request.IsAiEligible && request.SupportType != "academic")
+                throw new ValidationException("Only academic support categories can be eligible for AI handling.");
 
             var category = new Supportcategory
             {
@@ -140,6 +146,7 @@ namespace AdviseCare.Application.Services
                 CategoryName = categoryName,
                 Description = string.IsNullOrWhiteSpace(request.Description) ? null : request.Description.Trim(),
                 SupportType = request.SupportType,
+                IsAiEligible = request.IsAiEligible,
                 Status = "active"
             };
             await _supportCategoryRepository.CreateAsync(category);
@@ -160,7 +167,8 @@ namespace AdviseCare.Application.Services
                 PurposeName = created.ConsentPurpose?.PurposeName ?? string.Empty,
                 PurposeStatus = created.ConsentPurpose?.Status ?? string.Empty,
                 SupportType = created.SupportType,
-                Status = created.Status
+                Status = created.Status,
+                IsAiEligible = created.IsAiEligible
             };
         }
 
@@ -173,6 +181,9 @@ namespace AdviseCare.Application.Services
             var categoryName = request.CategoryName.Trim();
             var purpose = await GetGoverningPurposeAsync(request.ConsentPurposeId);
             await EnsureUniqueNameAsync(categoryName, request.SupportType, SupportCategoryId);
+            var isAiEligible = request.IsAiEligible ?? category.IsAiEligible;
+            if (isAiEligible && request.SupportType != "academic")
+                throw new ValidationException("Only academic support categories can be eligible for AI handling.");
 
             // The support type decides which advisor role handles the category's cases, so it cannot change once cases use it
             if (request.SupportType != category.SupportType && await _caseRepository.ExistsAsync(c => c.SupportCategoryId == SupportCategoryId))
@@ -183,6 +194,7 @@ namespace AdviseCare.Application.Services
             category.CategoryName = categoryName;
             category.Description = string.IsNullOrWhiteSpace(request.Description) ? null : request.Description.Trim();
             category.SupportType = request.SupportType;
+            category.IsAiEligible = isAiEligible;
             category.Status = request.Status;
             await _supportCategoryRepository.UpdateAsync(category);
 
@@ -204,7 +216,8 @@ namespace AdviseCare.Application.Services
                 PurposeName = updated.ConsentPurpose?.PurposeName ?? string.Empty,
                 PurposeStatus = updated.ConsentPurpose?.Status ?? string.Empty,
                 SupportType = updated.SupportType,
-                Status = updated.Status
+                Status = updated.Status,
+                IsAiEligible = updated.IsAiEligible
             };
         }
 

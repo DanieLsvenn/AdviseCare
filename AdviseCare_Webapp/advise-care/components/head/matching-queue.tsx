@@ -7,7 +7,7 @@ import { clientApiGet, clientApiRequest } from "@/lib/client-api";
 import { cn } from "@/lib/cn";
 import { moveRowFocus } from "@/lib/keyboard";
 import { daysSince, formatDateTime } from "@/lib/format";
-import { listOf, str, toCase, type CaseRecord } from "@/components/case/case-api";
+import { listOf, str, toCase, unwrap, type CaseRecord } from "@/components/case/case-api";
 import { Avatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { useConfirm } from "@/components/ui/confirm-dialog";
@@ -36,6 +36,19 @@ interface Suggestion {
   isFamiliarAdvisor: boolean;
   openCaseCount: number;
   matchReasons: string[];
+}
+
+interface AiSuitabilityRule {
+  name: string;
+  passed: boolean;
+}
+
+interface AiHandledCase {
+  caseId: string;
+  studentName: string;
+  categoryName: string;
+  requestReason: string;
+  openedAt: string;
 }
 
 /** A request waiting this many days or more is overdue (PRODUCT: no request waits unseen). */
@@ -68,6 +81,19 @@ export function MatchingQueue() {
   const [requestsTarget, setRequestsTarget] = useState<TakeOnTarget | null>(null);
   const [ratingError, setRatingError] = useState("");
   const [savingRating, setSavingRating] = useState<"severity" | "priority" | null>(null);
+  const [aiSuitability, setAiSuitability] = useState<{ isSuitable: boolean; rules: AiSuitabilityRule[] } | null>(null);
+  const [aiSuitabilityLoading, setAiSuitabilityLoading] = useState(false);
+  const [aiSuitabilityError, setAiSuitabilityError] = useState("");
+  const [aiAssigning, setAiAssigning] = useState(false);
+  const [aiAssignError, setAiAssignError] = useState("");
+  const [aiAssignedNotice, setAiAssignedNotice] = useState("");
+  const aiNoteRef = useRef("");
+  const [aiCases, setAiCases] = useState<AiHandledCase[]>([]);
+  const [aiCasesLoading, setAiCasesLoading] = useState(true);
+  const [aiCasesError, setAiCasesError] = useState("");
+  const [returningAiCase, setReturningAiCase] = useState<string | null>(null);
+  const [returnAiError, setReturnAiError] = useState("");
+  const returnReasonRef = useRef("");
 
   const loadQueue = useCallback(async () => {
     setLoading(true);
@@ -87,10 +113,68 @@ export function MatchingQueue() {
     }
   }, [tw]);
 
+  const loadAiCases = useCallback(async () => {
+    setAiCasesLoading(true);
+    setAiCasesError("");
+    try {
+      const payload = await clientApiGet<unknown>("ai/cases/handled");
+      setAiCases(
+        listOf(payload).map((item) => ({
+          caseId: str(item.caseId),
+          studentName: str(item.studentName),
+          categoryName: str(item.categoryName),
+          requestReason: str(item.requestReason),
+          openedAt: str(item.openedAt),
+        })),
+      );
+    } catch {
+      setAiCasesError(tw("apiErrorNetwork"));
+    } finally {
+      setAiCasesLoading(false);
+    }
+  }, [tw]);
+
   useEffect(() => {
     const timer = window.setTimeout(() => void loadQueue(), 0);
     return () => window.clearTimeout(timer);
   }, [loadQueue]);
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => void loadAiCases(), 0);
+    return () => window.clearTimeout(timer);
+  }, [loadAiCases]);
+
+  useEffect(() => {
+    if (!selectedId) return;
+    let active = true;
+    const timer = window.setTimeout(() => {
+      setAiSuitabilityLoading(true);
+      setAiSuitabilityError("");
+      setAiSuitability(null);
+      clientApiGet<unknown>(`ai/cases/${encodeURIComponent(selectedId)}/suitability`)
+        .then((payload) => {
+          if (!active) return;
+          const result = unwrap(payload);
+          setAiSuitability({
+            isSuitable: result?.isSuitable === true,
+            rules: listOf(result?.rules).map((rule) => ({
+              name: str(rule.name),
+              passed: rule.passed === true,
+            })),
+          });
+        })
+        .catch(() => {
+          if (active) setAiSuitabilityError(tw("apiErrorNetwork"));
+        })
+        .finally(() => {
+          if (active) setAiSuitabilityLoading(false);
+        });
+    }, 0);
+    return () => {
+      active = false;
+      window.clearTimeout(timer);
+    };
+  }, [selectedId, tw]);
 
   useEffect(() => {
     if (!selectedId) return;
@@ -232,6 +316,94 @@ export function MatchingQueue() {
     }
   }
 
+  async function assignToAi() {
+    if (!selected || !aiSuitability?.isSuitable || aiAssigning) return;
+    aiNoteRef.current = "";
+    const ok = await confirm({
+      title: t("ai.confirmTitle", { student: selected.studentName }),
+      body: (
+        <>
+          <p>{t("ai.confirmBody")}</p>
+          <AssignNote
+            label={t("ai.note")}
+            placeholder={t("ai.notePlaceholder")}
+            hint={t("ai.noteHint")}
+            maxLength={500}
+            onChange={(value) => {
+              aiNoteRef.current = value;
+            }}
+          />
+        </>
+      ),
+      confirmLabel: t("ai.send"),
+      cancelLabel: tu("cancel"),
+      icon: "smart_toy",
+    });
+    if (!ok) return;
+    setAiAssigning(true);
+    setAiAssignError("");
+    try {
+      await clientApiRequest(`ai/cases/${encodeURIComponent(selected.caseId)}/assign`, {
+        method: "POST",
+        body: { note: aiNoteRef.current.trim() || null },
+        redirectOnUnauthorized: true,
+      });
+      setAiAssignedNotice(t("ai.assigned", { student: selected.studentName }));
+      await Promise.all([loadQueue(), loadAiCases()]);
+    } catch (cause) {
+      setAiAssignError(
+        cause instanceof ApiError && cause.status < 500 && cause.message
+          ? cause.message
+          : tw("apiErrorNetwork"),
+      );
+    } finally {
+      setAiAssigning(false);
+    }
+  }
+
+  async function returnAiCase(item: AiHandledCase) {
+    returnReasonRef.current = "";
+    const ok = await confirm({
+      title: t("ai.returnTitle", { student: item.studentName }),
+      body: (
+        <>
+          <p>{t("ai.returnBody")}</p>
+          <AssignNote
+            label={t("ai.returnReason")}
+            placeholder={t("ai.returnReasonPlaceholder")}
+            hint={t("ai.returnReasonHint")}
+            maxLength={500}
+            onChange={(value) => {
+              returnReasonRef.current = value;
+            }}
+          />
+        </>
+      ),
+      confirmLabel: t("ai.return"),
+      cancelLabel: tu("cancel"),
+      icon: "person",
+    });
+    if (!ok) return;
+    setReturningAiCase(item.caseId);
+    setReturnAiError("");
+    try {
+      await clientApiRequest(`ai/cases/${encodeURIComponent(item.caseId)}/return`, {
+        method: "PUT",
+        body: { reason: returnReasonRef.current.trim() || t("ai.returnDefaultReason") },
+        redirectOnUnauthorized: true,
+      });
+      await Promise.all([loadQueue(), loadAiCases()]);
+    } catch (cause) {
+      setReturnAiError(
+        cause instanceof ApiError && cause.status < 500 && cause.message
+          ? cause.message
+          : tw("apiErrorNetwork"),
+      );
+    } finally {
+      setReturningAiCase(null);
+    }
+  }
+
   return (
     <div className="flex flex-col gap-space-lg">
       <PageHeader
@@ -260,6 +432,16 @@ export function MatchingQueue() {
           }
         >
           {t("assignedBody")}
+        </Notice>
+      ) : null}
+      {aiAssignedNotice ? (
+        <Notice
+          tone="ontrack"
+          icon="smart_toy"
+          title={aiAssignedNotice}
+          actions={<Button size="sm" variant="tertiary" onClick={() => setAiAssignedNotice("")} aria-label={tu("close")} icon="close" />}
+        >
+          {t("ai.assignedBody")}
         </Notice>
       ) : null}
 
@@ -417,6 +599,42 @@ export function MatchingQueue() {
                 <p className="text-[0.8125rem] text-text-faint">{t("reason")}</p>
                 <p className="mt-1 whitespace-pre-line text-[0.9375rem] leading-7 text-text">{selected.requestReason}</p>
               </div>
+              <div className="mt-space-base border-t border-rule pt-space-base">
+                <h3 className="text-sm font-semibold text-text">{t("ai.suitabilityTitle")}</h3>
+                <p className="mt-1 text-[0.8125rem] text-text-muted">{t("ai.suitabilityHint")}</p>
+                {aiSuitabilityError ? (
+                  <p role="alert" className="mt-space-sm text-sm text-red-ink">{aiSuitabilityError}</p>
+                ) : aiSuitabilityLoading ? (
+                  <p className="mt-space-sm text-sm text-text-muted">{tw("loading")}</p>
+                ) : aiSuitability ? (
+                  <>
+                    <ul className="mt-space-sm grid gap-1">
+                      {aiSuitability.rules.map((rule) => (
+                        <li key={rule.name} className="flex items-start gap-2 text-sm text-text-muted">
+                          <Icon
+                            name={rule.passed ? "check_circle" : "cancel"}
+                            className={cn("mt-0.5 text-[16px]", rule.passed ? "text-ink" : "text-red-ink")}
+                          />
+                          <span>
+                            <span className="font-medium text-text">{t(`ai.ruleNames.${rule.name}`)}</span>
+                            {!rule.passed ? <span className="block text-[0.8125rem]">{t(`ai.ruleReasons.${rule.name}`)}</span> : null}
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                    <Button
+                      className="mt-space-md"
+                      icon="smart_toy"
+                      loading={aiAssigning}
+                      disabled={!aiSuitability.isSuitable || aiAssigning}
+                      onClick={() => void assignToAi()}
+                    >
+                      {t("ai.send")}
+                    </Button>
+                  </>
+                ) : null}
+                {aiAssignError ? <p role="alert" className="mt-space-sm text-sm text-red-ink">{aiAssignError}</p> : null}
+              </div>
             </section>
 
             <section className="rounded-lg border border-rule bg-paper">
@@ -506,10 +724,50 @@ export function MatchingQueue() {
           </div>
         )}
       </div>
+      <section className="overflow-hidden rounded-lg border border-rule bg-paper">
+        <header className="flex items-center justify-between border-b border-rule px-space-lg py-space-md">
+          <div>
+            <h2 className="text-base font-semibold text-text">{t("ai.handledTitle")}</h2>
+            <p className="text-[0.8125rem] text-text-faint">{t("ai.handledHint")}</p>
+          </div>
+          <Button icon="refresh" variant="secondary" onClick={() => void loadAiCases()} disabled={aiCasesLoading}>
+            {tw("refresh")}
+          </Button>
+        </header>
+        {aiCasesError ? (
+          <ErrorState title={aiCasesError} action={<Button size="sm" variant="secondary" onClick={() => void loadAiCases()}>{tu("retry")}</Button>} />
+        ) : aiCasesLoading ? (
+          <SkeletonRows rows={2} columns={3} label={tw("loading")} />
+        ) : aiCases.length === 0 ? (
+          <EmptyState icon="smart_toy" title={t("ai.emptyTitle")}>{t("ai.emptyBody")}</EmptyState>
+        ) : (
+          <ul className="divide-y divide-rule">
+            {aiCases.map((item) => (
+              <li key={item.caseId} className="flex flex-wrap items-start justify-between gap-space-md px-space-lg py-space-base">
+                <div className="min-w-0 flex-1">
+                  <p className="font-semibold text-text">{item.studentName}</p>
+                  <p className="text-sm text-text-muted">{item.categoryName} · {formatDateTime(item.openedAt)}</p>
+                  <p className="mt-1 line-clamp-2 text-sm text-text-faint">{item.requestReason}</p>
+                </div>
+                <Button
+                  variant="secondary"
+                  icon="person"
+                  loading={returningAiCase === item.caseId}
+                  disabled={returningAiCase !== null}
+                  onClick={() => void returnAiCase(item)}
+                >
+                  {t("ai.return")}
+                </Button>
+              </li>
+            ))}
+          </ul>
+        )}
+        {returnAiError ? <div className="border-t border-rule px-space-lg py-space-md"><Notice tone="urgent" icon="error" title={returnAiError} /></div> : null}
+      </section>
       <TakeOnRequestsDrawer
         target={requestsTarget}
         onClose={() => setRequestsTarget(null)}
-        onChanged={() => void loadQueue()}
+        onChanged={() => void Promise.all([loadQueue(), loadAiCases()])}
       />
       {confirmDialog}
     </div>
@@ -576,11 +834,13 @@ function AssignNote({
   label,
   placeholder,
   hint,
+  maxLength = 2000,
   onChange,
 }: {
   label: string;
   placeholder: string;
   hint: string;
+  maxLength?: number;
   onChange: (value: string) => void;
 }) {
   const [value, setValue] = useState("");
@@ -592,7 +852,7 @@ function AssignNote({
       <textarea
         id="assign-note"
         className={cn(controlClass, "min-h-16 w-full py-2 text-sm text-text")}
-        maxLength={2000}
+        maxLength={maxLength}
         placeholder={placeholder}
         value={value}
         onChange={(event) => {

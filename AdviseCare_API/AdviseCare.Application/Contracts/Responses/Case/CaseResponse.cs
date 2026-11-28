@@ -26,6 +26,7 @@ namespace AdviseCare.Application.Contracts.Responses.Case
         public string Priority { get; set; } = "medium";
         public string? Severity { get; set; }
         public string Status { get; set; } = "open";
+        public bool IsAiHandled { get; set; }
     }
 
     public class GetAllCaseWithPaginationResponse
@@ -54,6 +55,7 @@ namespace AdviseCare.Application.Contracts.Responses.Case
         public string Priority { get; set; } = "medium";
         public string? Severity { get; set; }
         public string Status { get; set; } = "open";
+        public bool IsAiHandled { get; set; }
     }
 
     public class GetCaseByIdResponse
@@ -82,6 +84,7 @@ namespace AdviseCare.Application.Contracts.Responses.Case
         public string Priority { get; set; } = "medium";
         public string? Severity { get; set; }
         public string Status { get; set; } = "open";
+        public bool IsAiHandled { get; set; }
         public List<CaseSharedAttributeResponse> SharedAttributes { get; set; } = new();
     }
 
@@ -120,6 +123,7 @@ namespace AdviseCare.Application.Contracts.Responses.Case
         public string Priority { get; set; } = "medium";
         public string? Severity { get; set; }
         public string Status { get; set; } = "open";
+        public bool IsAiHandled { get; set; }
     }
 
     public class CreateCaseResponse
@@ -177,6 +181,7 @@ namespace AdviseCare.Application.Contracts.Responses.Case
         public string Priority { get; set; } = "medium";
         public string? Severity { get; set; }
         public string Status { get; set; } = "open";
+        public bool IsAiHandled { get; set; }
     }
 
     public class GetMatchingQueueCaseResponse

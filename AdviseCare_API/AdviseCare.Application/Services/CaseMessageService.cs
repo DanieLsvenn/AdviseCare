@@ -1,5 +1,6 @@
 using AdviseCare.Application.Contracts.Requests.CaseMessage;
 using AdviseCare.Application.Contracts.Responses.CaseMessage;
+using AdviseCare.Application.DTOs;
 using AdviseCare.Application.Exceptions;
 using AdviseCare.Application.Interfaces.Repository;
 using AdviseCare.Application.Interfaces.Services;
@@ -42,25 +43,31 @@ namespace AdviseCare.Application.Services
 
         private readonly IGenericRepository<Casemessage> _caseMessageRepository;
         private readonly IGenericRepository<Casemessageattachment> _attachmentRepository;
+        private readonly IGenericRepository<AiRequest> _aiRequestRepository;
         private readonly IGenericRepository<Case> _caseRepository;
         private readonly ICaseAccessService _caseAccessService;
         private readonly IActivityLogService _activityLogService;
         private readonly INotificationService _notificationService;
+        private readonly IAiCaseService _aiCaseService;
 
         public CaseMessageService(
             IGenericRepository<Casemessage> caseMessageRepository,
             IGenericRepository<Casemessageattachment> attachmentRepository,
+            IGenericRepository<AiRequest> aiRequestRepository,
             IGenericRepository<Case> caseRepository,
             ICaseAccessService caseAccessService,
             IActivityLogService activityLogService,
-            INotificationService notificationService)
+            INotificationService notificationService,
+            IAiCaseService aiCaseService)
         {
             _caseMessageRepository = caseMessageRepository;
             _attachmentRepository = attachmentRepository;
+            _aiRequestRepository = aiRequestRepository;
             _caseRepository = caseRepository;
             _caseAccessService = caseAccessService;
             _activityLogService = activityLogService;
             _notificationService = notificationService;
+            _aiCaseService = aiCaseService;
         }
 
         // Get all Case messages written by the signed-in account, newest first
@@ -75,6 +82,7 @@ namespace AdviseCare.Application.Services
                 CaseId = m.CaseId,
                 AuthorFullName = m.Author?.FullName ?? string.Empty,
                 AuthorRole = AuthorRoleOf(m),
+                Origin = m.Origin,
                 MessageText = m.MessageText,
                 CreatedAt = m.CreatedAt
             });
@@ -98,6 +106,7 @@ namespace AdviseCare.Application.Services
                     CaseId = m.CaseId,
                     AuthorFullName = m.Author?.FullName ?? string.Empty,
                     AuthorRole = AuthorRoleOf(m),
+                    Origin = m.Origin,
                     MessageText = m.MessageText,
                     CreatedAt = m.CreatedAt
                 });
@@ -118,6 +127,7 @@ namespace AdviseCare.Application.Services
                 CaseId = message.CaseId,
                 AuthorFullName = message.Author?.FullName ?? string.Empty,
                 AuthorRole = AuthorRoleOf(message),
+                Origin = message.Origin,
                 MessageText = message.MessageText,
                 CreatedAt = message.CreatedAt,
                 Attachments = GetAttachments(new[] { message.CaseMessageId }).GetValueOrDefault(message.CaseMessageId, new List<CaseMessageAttachmentResponse>())
@@ -145,6 +155,7 @@ namespace AdviseCare.Application.Services
                     CaseId = m.CaseId,
                     AuthorFullName = m.Author?.FullName ?? string.Empty,
                     AuthorRole = AuthorRoleOf(m),
+                    Origin = m.Origin,
                     MessageText = m.MessageText,
                     CreatedAt = m.CreatedAt,
                     Attachments = attachments.GetValueOrDefault(m.CaseMessageId, new List<CaseMessageAttachmentResponse>())
@@ -155,14 +166,14 @@ namespace AdviseCare.Application.Services
         // the other side is notified
         public async Task<CreateCaseMessageResponse> CreateAsync(Guid CreatorId, CreateCaseMessageRequest request)
         {
-            return await CreateMessageAsync(CreatorId, request.CaseId, request.MessageText, new List<IFormFile>());
+            return await CreateMessageAsync(CreatorId, request.CaseId, request.MessageText, new List<IFormFile>(), request.AiRequestId);
         }
 
         // Create Case message with files: same rules as a plain message, plus up to 5 files of 10 MB (documents and images);
         // the message and its files are saved together
         public async Task<CreateCaseMessageResponse> CreateWithFilesAsync(Guid CreatorId, CreateCaseMessageWithFilesRequest request)
         {
-            return await CreateMessageAsync(CreatorId, request.CaseId, request.MessageText, request.Files ?? new List<IFormFile>());
+            return await CreateMessageAsync(CreatorId, request.CaseId, request.MessageText, request.Files ?? new List<IFormFile>(), request.AiRequestId);
         }
 
         // Download a file of a case message: the readers of the thread only (others get 404, so ids cannot be probed)
@@ -182,7 +193,7 @@ namespace AdviseCare.Application.Services
         }
 
         // Helper: write a message (and its files) on a case
-        private async Task<CreateCaseMessageResponse> CreateMessageAsync(Guid CreatorId, Guid CaseId, string MessageText, List<IFormFile> Files)
+        private async Task<CreateCaseMessageResponse> CreateMessageAsync(Guid CreatorId, Guid CaseId, string MessageText, List<IFormFile> Files, Guid? AiRequestId)
         {
             var caseRecord = await _caseRepository.GetByIdAsync(CaseId)
                 ?? throw new NotFoundException("Case not found.");
@@ -205,6 +216,22 @@ namespace AdviseCare.Application.Services
             if (messageText.Length > 1000)
                 throw new ValidationException("Message text cannot exceed 1000 characters.");
 
+            AiRequest? aiRequest = null;
+            if (AiRequestId.HasValue)
+            {
+                if (!isAdvisor)
+                    throw new ForbiddenException("Only an advisor can send a message from an AI draft.");
+
+                aiRequest = await _aiRequestRepository.GetByIdAsync(AiRequestId.Value)
+                    ?? throw new NotFoundException("AI draft request not found.");
+                if (aiRequest.CaseId != caseRecord.CaseId ||
+                    aiRequest.RequestedBy != CreatorId ||
+                    aiRequest.Purpose != "replySuggestion" ||
+                    aiRequest.Status != "succeeded" ||
+                    aiRequest.CaseMessageId != null)
+                    throw new ConflictException("This AI draft cannot be used for this message.");
+            }
+
             var files = await ReadFilesAsync(Files);
 
             var message = new Casemessage
@@ -213,10 +240,16 @@ namespace AdviseCare.Application.Services
                 AuthorId = CreatorId,
                 CaseId = caseRecord.CaseId,
                 MessageText = messageText,
+                Origin = aiRequest == null ? "human" : "aiAssisted",
                 CreatedAt = DateTime.UtcNow
             };
             // Staged so the message and its files commit together
             _caseMessageRepository.PrepareCreate(message);
+            if (aiRequest != null)
+            {
+                aiRequest.CaseMessageId = message.CaseMessageId;
+                _aiRequestRepository.PrepareUpdate(aiRequest);
+            }
             foreach (var file in files)
             {
                 _attachmentRepository.PrepareCreate(new Casemessageattachment
@@ -233,11 +266,13 @@ namespace AdviseCare.Application.Services
             }
             await _caseMessageRepository.SaveAsync();
 
-            await _activityLogService.LogAsync(CreatorId, "caseMessageSent",
+            await _activityLogService.LogAsync(CreatorId, aiRequest == null ? "caseMessageSent" : "aiAssistedMessageSent",
                 files.Count == 0
                     ? $"Wrote a message on case {caseRecord.CaseId}"
                     : $"Wrote a message with {files.Count} file(s) on case {caseRecord.CaseId}: {string.Join(", ", files.Select(f => f.FileName))}");
-            if (isStudent)
+            if (isStudent && caseRecord.AdvisorId == AiSystemAccount.AccountId)
+                await _aiCaseService.HandleStudentMessageAsync(CaseId, messageText);
+            else if (isStudent)
                 await _notificationService.NotifyAsync(caseRecord.AdvisorId!.Value, "New message from your student",
                     "The student of one of your cases wrote a message. Open the case to read it and reply.",
                     $"/cases/{caseRecord.CaseId}");
@@ -256,6 +291,7 @@ namespace AdviseCare.Application.Services
                 CaseId = created.CaseId,
                 AuthorFullName = created.Author?.FullName ?? string.Empty,
                 AuthorRole = AuthorRoleOf(created),
+                Origin = created.Origin,
                 MessageText = created.MessageText,
                 CreatedAt = created.CreatedAt,
                 Attachments = GetAttachments(new[] { created.CaseMessageId }).GetValueOrDefault(created.CaseMessageId, new List<CaseMessageAttachmentResponse>())
@@ -331,6 +367,8 @@ namespace AdviseCare.Application.Services
         // Helper: whether a message was written by the student of the case or by an advisor
         private static string AuthorRoleOf(Casemessage Message)
         {
+            if (Message.Origin == "ai")
+                return "ai";
             return Message.Case != null && Message.AuthorId == Message.Case.StudentId ? StudentAuthor : AdvisorAuthor;
         }
 

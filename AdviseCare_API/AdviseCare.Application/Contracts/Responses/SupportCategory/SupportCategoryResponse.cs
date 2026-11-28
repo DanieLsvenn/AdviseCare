@@ -12,6 +12,7 @@ namespace AdviseCare.Application.Contracts.Responses.SupportCategory
         public string PurposeStatus { get; set; } = string.Empty;
         public string SupportType { get; set; } = "academic";
         public string Status { get; set; } = "active";
+        public bool IsAiEligible { get; set; }
     }
 
     public class GetAllSupportCategoryWithPaginationResponse
@@ -26,6 +27,7 @@ namespace AdviseCare.Application.Contracts.Responses.SupportCategory
         public string PurposeStatus { get; set; } = string.Empty;
         public string SupportType { get; set; } = "academic";
         public string Status { get; set; } = "active";
+        public bool IsAiEligible { get; set; }
     }
 
     public class GetSupportCategoryByIdResponse
@@ -40,6 +42,7 @@ namespace AdviseCare.Application.Contracts.Responses.SupportCategory
         public string PurposeStatus { get; set; } = string.Empty;
         public string SupportType { get; set; } = "academic";
         public string Status { get; set; } = "active";
+        public bool IsAiEligible { get; set; }
     }
 
     public class SearchSupportCategoryResponse
@@ -54,6 +57,7 @@ namespace AdviseCare.Application.Contracts.Responses.SupportCategory
         public string PurposeStatus { get; set; } = string.Empty;
         public string SupportType { get; set; } = "academic";
         public string Status { get; set; } = "active";
+        public bool IsAiEligible { get; set; }
     }
 
     public class CreateSupportCategoryResponse
@@ -68,6 +72,7 @@ namespace AdviseCare.Application.Contracts.Responses.SupportCategory
         public string PurposeStatus { get; set; } = string.Empty;
         public string SupportType { get; set; } = "academic";
         public string Status { get; set; } = "active";
+        public bool IsAiEligible { get; set; }
     }
 
     public class UpdateSupportCategoryResponse
@@ -82,6 +87,7 @@ namespace AdviseCare.Application.Contracts.Responses.SupportCategory
         public string PurposeStatus { get; set; } = string.Empty;
         public string SupportType { get; set; } = "academic";
         public string Status { get; set; } = "active";
+        public bool IsAiEligible { get; set; }
     }
 
     public class GetSupportCategoryShareableAttributesResponse

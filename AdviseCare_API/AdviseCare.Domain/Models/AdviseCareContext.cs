@@ -32,6 +32,8 @@ public partial class AdviseCareContext : DbContext
 
     public virtual DbSet<Activitylog> Activitylogs { get; set; }
 
+    public virtual DbSet<AiRequest> AiRequests { get; set; }
+
     public virtual DbSet<Attributekey> Attributekeys { get; set; }
 
     public virtual DbSet<Backup> Backups { get; set; }
