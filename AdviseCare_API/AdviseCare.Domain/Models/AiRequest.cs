@@ -23,4 +23,6 @@ public partial class AiRequest
     public string Purpose { get; set; } = string.Empty;
 
     public string Status { get; set; } = string.Empty;
+
+    public virtual Casemessage? CaseMessage { get; set; }
 }

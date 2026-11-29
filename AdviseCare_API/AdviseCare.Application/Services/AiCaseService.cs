@@ -293,6 +293,7 @@ public sealed class AiCaseService : IAiCaseService
             CreatedAt = DateTime.UtcNow
         };
         aiRequest.CaseMessageId = message.CaseMessageId;
+        aiRequest.CaseMessage = message;
         _caseMessageRepository.PrepareCreate(message);
         _aiRequestRepository.PrepareUpdate(aiRequest);
         await _caseMessageRepository.SaveAsync();

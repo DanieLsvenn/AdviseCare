@@ -248,6 +248,7 @@ namespace AdviseCare.Application.Services
             if (aiRequest != null)
             {
                 aiRequest.CaseMessageId = message.CaseMessageId;
+                aiRequest.CaseMessage = message;
                 _aiRequestRepository.PrepareUpdate(aiRequest);
             }
             foreach (var file in files)

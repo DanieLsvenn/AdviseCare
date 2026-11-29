@@ -71,6 +71,11 @@ public partial class AdviseCareContext
                 .HasColumnName("status");
             entity.HasIndex(e => new { e.CreatedAt, e.Status }, "IX_AIREQUESTS_createdAt_status");
             entity.HasIndex(e => new { e.CaseId, e.CreatedAt }, "IX_AIREQUESTS_caseId_createdAt");
+            entity.HasOne(e => e.CaseMessage)
+                .WithMany()
+                .HasForeignKey(e => e.CaseMessageId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_AIREQUESTS_caseMessageId");
         });
     }
 }
