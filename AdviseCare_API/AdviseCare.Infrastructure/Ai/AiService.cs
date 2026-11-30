@@ -12,11 +12,11 @@ namespace AdviseCare.Infrastructure.Ai
 {
     // The one place that talks to the AI provider (C5.1): checks that the AI is on and within the per-user and daily token limits,
     // redacts the text again, sends one prompt and writes one AIREQUESTS row per call (pending, then succeeded / failed; blocked when
-    // a limit stops it). Prompts and answers are never stored. Every failure reaches the caller as 503 "AI help is not available right now".
+    // a limit stops it). Prompts and answers are never stored. Every failure reaches the caller as 503 "AI Service is not available at the moment".
     public class AiService : IAiService
     {
         private const int MaxThreadMessages = 20;
-        private const string UnavailableMessage = "AI help is not available right now; please try again later.";
+        private const string UnavailableMessage = "AI Service is not available at the moment";
         private const string SystemInstruction =
             "You are AdviseCare's academic advising assistant. Respond in the language used by the student (Vietnamese or English). " +
             "Be concise, polite, and supportive. Use only facts in the supplied conversation and academic context; do not invent policies, deadlines, grades, or promises. " +
@@ -38,7 +38,7 @@ namespace AdviseCare.Infrastructure.Ai
             _settings = settings.Value;
         }
 
-        public bool IsConfigured => _settings.Enabled && !string.IsNullOrWhiteSpace(_settings.ApiKey);
+        public bool IsConfigured => _settings.Enabled && (_settings.UseFakeAi || !string.IsNullOrWhiteSpace(_settings.ApiKey));
 
         public int MaxAiRepliesPerCasePerDay => _settings.MaxAiRepliesPerCasePerDay;
 
@@ -124,6 +124,7 @@ namespace AdviseCare.Infrastructure.Ai
             {
                 var response = await _aiProvider.GenerateAsync(new AiProviderRequest
                 {
+                    Purpose = Purpose,
                     SystemInstruction = SystemInstruction,
                     UserPrompt = Prompt,
                     MaxOutputTokens = Math.Clamp(_settings.MaxOutputTokens, 64, 2048)

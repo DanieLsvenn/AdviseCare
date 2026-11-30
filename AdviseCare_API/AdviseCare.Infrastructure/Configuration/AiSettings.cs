@@ -11,5 +11,8 @@ namespace AdviseCare.Infrastructure.Configuration
         public int MaxRequestsPerUserPerDay { get; set; } = 100;
         public int TimeoutSeconds { get; set; } = 25;
         public bool Enabled { get; set; } = true;
+        // true = fake AI mode: fixed, labelled demo answers with no key, internet or cost (tests and demos);
+        // false = the real Gemini AI, which needs the key and internet (without them every AI call answers 503)
+        public bool UseFakeAi { get; set; } = false;
     }
 }

@@ -121,7 +121,13 @@ builder.Services.PostConfigure<AiSettings>(settings =>
     if (string.IsNullOrWhiteSpace(settings.ApiKey))
         settings.ApiKey = builder.Configuration["Gemini:GeminiAPIKey"] ?? string.Empty;
 });
-builder.Services.AddHttpClient<IAiProvider, GeminiAiProvider>();
+// Ai:UseFakeAi picks the AI: false = Gemini (needs the key and internet), true = fake AI mode (fixed demo answers, no key or internet)
+builder.Services.AddHttpClient<GeminiAiProvider>();
+builder.Services.AddScoped<FakeAiProvider>();
+builder.Services.AddScoped<IAiProvider>(provider =>
+    builder.Configuration.GetValue<bool>("Ai:UseFakeAi")
+        ? provider.GetRequiredService<FakeAiProvider>()
+        : provider.GetRequiredService<GeminiAiProvider>());
 builder.Services.AddScoped<IAiService, AiService>();
 builder.Services.AddScoped<IExcelReader, ExcelReader>();
 builder.Services.AddScoped<ICsvReader, CsvReader>();

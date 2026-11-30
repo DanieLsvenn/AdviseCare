@@ -1920,7 +1920,7 @@ EX22: Take-on requests, "Students in need" (Member C on paper; built 26/11/2026)
 5. Other actions that cancel pending requests: PUT /api/Cases/{id}/assign (direct assign), PUT /api/IndicatorFlags/{id}/open-case or /dismiss, and a flag cleared by the check; the advisors are told why
 
 EX23: AI help in the case thread (Member C; built 28-29/11/2026, was ES8)
-Set-up: the "Ai" section of appsettings.json (Ai__ApiKey, Ai__Model on MonsterASP; or the older Gemini:GeminiAPIKey). Without a key every call answers 503.
+Set-up: the "Ai" section of appsettings.json (Ai__ApiKey, Ai__Model on MonsterASP; or the older Gemini:GeminiAPIKey). Without a key every call answers 503. Fake AI mode for tests or a demo without the key or internet: set Ai:UseFakeAi = true (Ai__UseFakeAi on MonsterASP): the same rules, limits, logs and labels, with fixed answers starting "[Demo AI draft]", "[Demo AI summary]" or "[Demo AI reply]" and AIREQUESTS.model = fake.
 1. The advisor asks for a reply draft
    POST /api/CaseMessages/ai/suggest-reply [EXISTS]
    Auth: {academicAdvisorToken} (the case's current advisor)
@@ -1932,7 +1932,7 @@ Set-up: the "Ai" section of appsettings.json (Ai__ApiKey, Ai__Model on MonsterAS
    - another advisor's case -> 403 "Only the case's current advisor can use AI help."; a student token -> 403 "Your role cannot use this route."
    - an unknown case -> 404 "Case not found."
    - a closed case -> 409 "The case is closed."; a thread with no messages -> 409 "There are no messages to reply to yet."
-   - no key, AI disabled, the advisor's daily request limit or the daily token budget reached, Gemini failing or timing out -> 503 "AI help is not available right now; please try again later." (an AIREQUESTS row blocked or failed)
+   - no key or no internet (with Ai:UseFakeAi = false), AI disabled, the advisor's daily request limit or the daily token budget reached, Gemini failing or timing out -> 503 "AI Service is not available at the moment" (an AIREQUESTS row blocked or failed)
 2. The advisor sends the edited draft
    POST /api/CaseMessages [EXISTS], body { "caseId": "{caseId}", "messageText": "...", "aiRequestId": "{aiRequestId}" }
    Expect: origin = aiAssisted; AIREQUESTS.caseMessageId is filled; activity log aiAssistedMessageSent; the student sees the AI-assisted label

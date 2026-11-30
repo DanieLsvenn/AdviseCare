@@ -3,6 +3,8 @@ namespace AdviseCare.Application.DTOs
     // One call to the AI provider
     public class AiProviderRequest
     {
+        // replySuggestion, threadSummary or aiReply (the fake provider answers by purpose)
+        public string Purpose { get; set; } = string.Empty;
         public string SystemInstruction { get; set; } = string.Empty;
         public string UserPrompt { get; set; } = string.Empty;
         public int MaxOutputTokens { get; set; } = 500;

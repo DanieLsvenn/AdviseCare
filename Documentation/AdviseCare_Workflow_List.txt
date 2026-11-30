@@ -339,7 +339,7 @@ EX23: AI help in the case thread (owner: Member C; built 28-29/11/2026, was ES8)
 1.2. Summarise: a short summary (the student's question, advice already given, what is still open) is shown to the advisor only and never saved
 2. The advisor edits the draft and sends it as their own message; the message is labelled AI-assisted for both sides
 3. The AI gets the last 20 messages with names, emails, student codes, phone numbers and long numbers removed; never files or data attribute values. Each read is written to the access log, each call to AIREQUESTS
-4. When the AI is off, over its daily limits or failing, the buttons say "AI help is not available right now" and the thread works as usual
+4. When the AI is off, over its daily limits or failing, the buttons say "AI Service is not available at the moment" and the thread works as usual
 
 EX24: AI advisor as a backup (owner: Member C; built 28-29/11/2026, was ES13)
 1. In the matching queue, the Programme Head opens a waiting case and sees the AI suitability rules, each passed or failed with its reason

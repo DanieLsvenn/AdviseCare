@@ -26,7 +26,7 @@ namespace AdviseCare.API.Controllers
         [SwaggerResponse(StatusCodes.Status403Forbidden, "- Your role cannot use this route.\n- Only the case's current advisor can use AI help.", typeof(ErrorResponse))]
         [SwaggerResponse(StatusCodes.Status404NotFound, "- Case not found.", typeof(ErrorResponse))]
         [SwaggerResponse(StatusCodes.Status409Conflict, "- The case is closed.\n- There are no messages to reply to yet.", typeof(ErrorResponse))]
-        [SwaggerResponse(StatusCodes.Status503ServiceUnavailable, "- AI help is not available right now; please try again later.", typeof(ErrorResponse))]
+        [SwaggerResponse(StatusCodes.Status503ServiceUnavailable, "- AI Service is not available at the moment", typeof(ErrorResponse))]
         public async Task<IActionResult> SuggestReply([FromBody] SuggestReplyAiAssistRequest request)
         {
             var advisorId = Guid.Parse(User.FindFirstValue(ClaimTypes.Sid)!);
@@ -44,7 +44,7 @@ namespace AdviseCare.API.Controllers
         [SwaggerResponse(StatusCodes.Status403Forbidden, "- Your role cannot use this route.\n- Only the case's current advisor can use AI help.", typeof(ErrorResponse))]
         [SwaggerResponse(StatusCodes.Status404NotFound, "- Case not found.", typeof(ErrorResponse))]
         [SwaggerResponse(StatusCodes.Status409Conflict, "- The case is closed.\n- There are no messages to summarise yet.", typeof(ErrorResponse))]
-        [SwaggerResponse(StatusCodes.Status503ServiceUnavailable, "- AI help is not available right now; please try again later.", typeof(ErrorResponse))]
+        [SwaggerResponse(StatusCodes.Status503ServiceUnavailable, "- AI Service is not available at the moment", typeof(ErrorResponse))]
         public async Task<IActionResult> Summarize([FromBody] SummarizeAiAssistRequest request)
         {
             var advisorId = Guid.Parse(User.FindFirstValue(ClaimTypes.Sid)!);

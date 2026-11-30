@@ -420,7 +420,7 @@
     "aiInstruction": "Optional instruction for the draft",
     "aiInstructionPlaceholder": "For example: make it shorter",
     "aiDraftReady": "AI draft ready. Review and edit it before sending.",
-    "aiUnavailable": "AI help is not available right now; please try again later.",
+    "aiUnavailable": "AI Service is not available at the moment",
     "aiError": "Could not get AI help.",
     "summaryTitle": "Conversation summary (advisor only)",
     "copySummary": "Copy",

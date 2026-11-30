@@ -420,7 +420,7 @@
     "aiInstruction": "Hướng dẫn thêm cho bản nháp (không bắt buộc)",
     "aiInstructionPlaceholder": "Ví dụ: viết ngắn gọn hơn",
     "aiDraftReady": "Đã có bản nháp AI. Hãy xem lại và chỉnh sửa trước khi gửi.",
-    "aiUnavailable": "AI hiện không khả dụng; vui lòng thử lại sau.",
+    "aiUnavailable": "Dịch vụ AI hiện không khả dụng",
     "aiError": "Không thể nhận hỗ trợ từ AI.",
     "summaryTitle": "Tóm tắt cuộc trao đổi (chỉ cố vấn xem)",
     "copySummary": "Sao chép",
