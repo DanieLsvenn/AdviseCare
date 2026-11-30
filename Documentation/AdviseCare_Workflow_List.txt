@@ -333,6 +333,26 @@ EX22: Take-on requests, "Students in need" (owner: Member C; new 26/11/2026, Q-2
 5. The advisor is notified of the decision (in-app, and by email when that preference is on); a declined request shows the reason
 6. Approving one request, assigning the case or opening a case from the flag directly, dismissing or clearing the flag, or closing the case cancels the other pending requests for the same case or flag, and their advisors are told why
 
+EX23: AI help in the case thread (owner: Member C; built 28-29/11/2026, was ES8)
+1. On a case that is not closed, its current advisor asks AdviseCare AI for help in the thread
+1.1. Suggest a reply (optional instruction, e.g. "make it shorter"): the draft fills the message box with "AI draft: check it before sending"; nothing is posted
+1.2. Summarise: a short summary (the student's question, advice already given, what is still open) is shown to the advisor only and never saved
+2. The advisor edits the draft and sends it as their own message; the message is labelled AI-assisted for both sides
+3. The AI gets the last 20 messages with names, emails, student codes, phone numbers and long numbers removed; never files or data attribute values. Each read is written to the access log, each call to AIREQUESTS
+4. When the AI is off, over its daily limits or failing, the buttons say "AI help is not available right now" and the thread works as usual
+
+EX24: AI advisor as a backup (owner: Member C; built 28-29/11/2026, was ES13)
+1. In the matching queue, the Programme Head opens a waiting case and sees the AI suitability rules, each passed or failed with its reason
+1.1. The case is open with no advisor; its category is academic and marked AI-eligible by the System Administrator; priority not high/urgent and severity not high/critical
+1.2. No crisis wording in the reason or the thread; no emergency access, open referral, open external referral or pending take-on request; never handed back from the AI before
+2. When every rule passes, the Programme Head sends the case to AdviseCare AI (optional note): the case is assigned to the AI account; the student and the Programme Heads are notified
+3. The student writes in the thread and AdviseCare AI answers there; every AI message is labelled AI, and the case page tells the student they are talking to an AI
+4. The case goes back to the matching queue (no advisor, stage pending, never to the AI again)
+4.1. when the Programme Head hands it back (reason required) from the "Handled by AI" list;
+4.2. when the student presses "Ask for a person" or writes that they want a person;
+4.3. on the safety stop: crisis wording, the daily AI reply limit for the case, the AI failing or giving an invalid answer
+5. The student and every Programme Head are notified each time; the AI never changes the stage, refers, books meet-ups, writes notes or closes the case
+
 ==========
 EXTRA SCOPE (backup plans, not in the current version; details in AdviseCare_Extra_Scope_List.txt)
 ==========
@@ -344,11 +364,9 @@ ES4: Advisor suggestion algorithm that ranks advisors for the Programme Head (su
 ES5: Evaluating the effectiveness of advising over a period
 ES6: Importing accounts and student data from a Google Sheet (Excel/CSV import only for now)
 ES7: Advisor availability slots and meeting swaps (advisors publish free slots that students book, advisors swap meet-ups); agreeing a meet-up is in the current version (EX21)
-ES8: AI assistance in the case thread (e.g. suggested replies or summaries); not agreed by the team yet
 ES9: Accounts without a Google account on file, created with a one-time activation code
 ES10: Account import that also updates existing accounts (matched by studentCode; a new studentCode creates the account as today)
 ES11: Each student's programme (only needed once there is more than one programme / Programme Head)
 ES12: Anonymised statistics for the other roles (cases, consents, imports, accounts; small groups hidden)
-ES13: AI advisor as a backup when there are not enough advisors (the Programme Head always decides)
 ES14: Advisor profiles (expertise, languages, working style) for the suggestion algorithm
 ES15: Admin configuration panel (system settings changed without a new deployment)

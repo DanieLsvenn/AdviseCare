@@ -89,7 +89,7 @@ Ready-made demo files in Documentation/AdviseCare_Mock_Data (the team's two real
 RECOMMENDED RUN ORDER
 ==========
 
-EX11 steps 1-3 (faculties, programmes, terms, subjects) -> WF1 -> EX1 -> EX2 -> EX12 -> WF3 -> EX11 step 4 (support categories) -> WF5 -> EX17 -> EX22 -> WF2 -> EX18 -> EX21 -> EX7 -> EX4 -> WF2b -> EX5 -> EX6 -> EX3 -> EX8 -> EX9 -> EX10 -> EX13 -> EX14 -> EX15 -> WF4 -> EX20 -> EX19 -> EX16
+EX11 steps 1-3 (faculties, programmes, terms, subjects) -> WF1 -> EX1 -> EX2 -> EX12 -> WF3 -> EX11 step 4 (support categories) -> WF5 -> EX17 -> EX22 -> WF2 -> EX18 -> EX23 -> EX24 -> EX21 -> EX7 -> EX4 -> WF2b -> EX5 -> EX6 -> EX3 -> EX8 -> EX9 -> EX10 -> EX13 -> EX14 -> EX15 -> WF4 -> EX20 -> EX19 -> EX16
 Everything is [EXISTS] except EX17 step 1 (indicator set-up, Member A; the seed has 6 indicators) and EX19 (case feedback, Member D), which are [PLANNED].
 
 ==========
@@ -1919,6 +1919,64 @@ EX22: Take-on requests, "Students in need" (Member C on paper; built 26/11/2026)
    - a request already decided, withdrawn or cancelled -> 409 "This take-on request has already been decided, withdrawn or cancelled."
 5. Other actions that cancel pending requests: PUT /api/Cases/{id}/assign (direct assign), PUT /api/IndicatorFlags/{id}/open-case or /dismiss, and a flag cleared by the check; the advisors are told why
 
+EX23: AI help in the case thread (Member C; built 28-29/11/2026, was ES8)
+Set-up: the "Ai" section of appsettings.json (Ai__ApiKey, Ai__Model on MonsterASP; or the older Gemini:GeminiAPIKey). Without a key every call answers 503.
+1. The advisor asks for a reply draft
+   POST /api/CaseMessages/ai/suggest-reply [EXISTS]
+   Auth: {academicAdvisorToken} (the case's current advisor)
+   Body: { "caseId": "{caseId}", "instruction": "Keep it short." }
+   Expect: { aiRequestId, draftText }; nothing is posted; an ACCESSLOGS row "AdviseCare AI read N thread messages ..."; an AIREQUESTS row (purpose replySuggestion, status succeeded); activity log aiReplySuggested
+   Save: aiRequestId -> {aiRequestId}
+   Unhappy:
+   - an instruction over 300 characters -> 400 (errors per field)
+   - another advisor's case -> 403 "Only the case's current advisor can use AI help."; a student token -> 403 "Your role cannot use this route."
+   - an unknown case -> 404 "Case not found."
+   - a closed case -> 409 "The case is closed."; a thread with no messages -> 409 "There are no messages to reply to yet."
+   - no key, AI disabled, the advisor's daily request limit or the daily token budget reached, Gemini failing or timing out -> 503 "AI help is not available right now; please try again later." (an AIREQUESTS row blocked or failed)
+2. The advisor sends the edited draft
+   POST /api/CaseMessages [EXISTS], body { "caseId": "{caseId}", "messageText": "...", "aiRequestId": "{aiRequestId}" }
+   Expect: origin = aiAssisted; AIREQUESTS.caseMessageId is filled; activity log aiAssistedMessageSent; the student sees the AI-assisted label
+   Unhappy:
+   - a student sending an aiRequestId -> 403 "Only an advisor can send a message from an AI draft."
+   - an unknown aiRequestId -> 404 "AI draft request not found."
+   - a draft of another case or advisor, a summary, a failed call or a draft already used -> 409 "This AI draft cannot be used for this message."
+3. The advisor asks for a summary
+   POST /api/CaseMessages/ai/summary [EXISTS], body { "caseId": "{caseId}" }
+   Expect: { aiRequestId, summaryText }; nothing is saved; ACCESSLOGS and AIREQUESTS rows (purpose threadSummary); activity log aiSummaryCreated
+   Unhappy: as step 1, with 409 "There are no messages to summarise yet." for an empty thread
+
+EX24: AI advisor as a backup (Member C; built 28-29/11/2026, was ES13)
+Mock data: the AdviseCare AI account 00000000-0000-0000-0000-0000000000A1 (isSystem = 1, cannot sign in); 3 academic categories have isAiEligible = 1 (e.g. Study plan)
+1. The Programme Head checks a waiting case
+   GET /api/AiCases/{caseId}/suitability [EXISTS]
+   Auth: {programmeHeadToken}
+   Expect: { caseId, isSuitable, rules: [ { name, passed, reason } ] } with the 11 rules (providerConfigured, caseOpen, caseUnassigned, academicCategory, notHighPriority, noCrisisContent, noEmergencyAccess, noExternalReferral, noInternalReferral, noPendingTakeOn, notPreviouslyReturned); ACCESSLOGS row "AI suitability and safety check ..."; activity log aiSuitabilityChecked
+   Unhappy:
+   - {academicAdvisorToken} -> 403 "Your role cannot use this route."; an unknown case -> 404 "Case not found."
+2. The Programme Head hands it to the AI
+   PUT /api/AiCases/{caseId}/assign [EXISTS], body { "note": "Simple study plan question." }
+   Expect: advisorId = the AI account, advisorFullName "AdviseCare AI", stage pending -> assigned (stage history with the note), pending take-on requests cancelled; the student gets "AdviseCare AI is handling your case"; every Programme Head is notified; activity log caseAssignedToAi
+   GET /api/AiCases [EXISTS] -> the case is listed
+   Unhappy:
+   - a wellbeing case, a category not AI-eligible, a high/urgent priority, a high/critical severity, crisis wording, a case already assigned or returned before -> 409 "This case is not suitable for AI: ..." (the reasons of the failed rules)
+   - a database without the AI account -> 409 "The AdviseCare AI account is missing; run the database script."
+3. The student talks to the AI
+   POST /api/CaseMessages [EXISTS], Auth: {studentToken}, body { "caseId": "{caseId}", "messageText": "Which subjects should I take next term?" }
+   Expect: the student's message, then a second message with origin = ai and authorRole = ai (GET /api/CaseMessages/search?caseId={caseId}); AIREQUESTS purpose aiReply linked to it; the student is notified; activity log aiReplyPosted
+   Safety stop (no AI answer; the case returns to the matching queue as in step 4, activity logs aiReplyBlocked and caseReturnedToHuman):
+   - a message with crisis wording (e.g. "self-harm", "tự tử")
+   - the 11th AI reply of the day on the case (Ai:MaxAiRepliesPerCasePerDay = 10)
+   - Gemini unavailable, or an empty / over-1000-character answer
+   A message like "I want to talk to a person" returns the case the same way (activity log studentAskedForPerson)
+4. The case goes back to a person
+   PUT /api/AiCases/{caseId}/return [EXISTS], Auth: {programmeHeadToken}, body { "reason": "Needs a subject specialist." }
+   or PUT /api/AiCases/{caseId}/ask-for-person [EXISTS], Auth: {studentToken} (no body)
+   Expect: advisorId = null, stage assigned -> pending (stage history with the reason), aiReturnedAt set; the case is back in the matching queue; the student gets "A person will follow up"; every Programme Head is notified; activity log caseReturnedToHuman; the suitability rule notPreviouslyReturned now fails
+   Unhappy:
+   - return without a reason -> 400 "Reason is required."
+   - a case not handled by the AI -> 409 "This case is not currently assigned to AdviseCare AI."
+   - another student's case on ask-for-person -> 404 "Case not found."
+
 ==========
 NOTES
 ==========
@@ -1954,11 +2012,11 @@ GET /api/CaseMessages/search?caseId={caseId} - the student of the case and its c
 POST /api/CaseMessages - the student of the case or its current advisor: { "caseId", "messageText" } (1-1000 characters); not on a closed case, a student only once an advisor is assigned; messages to an AI-handled case trigger an automatic AI reply or a safety handback; no edit/delete endpoint
 POST /api/CaseMessages/ai/suggest-reply - current advisor: { "caseId", "instruction" }; returns an editable AI draft and aiRequestId; sending it with POST /api/CaseMessages marks the message aiAssisted
 POST /api/CaseMessages/ai/summary - current advisor: { "caseId" }; returns an advisor-only thread summary
-GET /api/ai/cases/{id}/suitability - Programme Head: deterministic rules and reasons for AI suitability
-POST /api/ai/cases/{id}/assign - Programme Head: { "note" }; hands a suitable academic case to AdviseCare AI
-GET /api/ai/cases/handled - Programme Head: cases currently handled by AdviseCare AI
-PUT /api/ai/cases/{id}/return - Programme Head: { "reason" }; stops AI replies and returns the case to the human queue
-POST /api/ai/cases/{id}/ask-for-person - Student of the case: immediately returns an AI-handled case to the human queue
+GET /api/AiCases - Programme Head: cases currently handled by AdviseCare AI (EX24)
+GET /api/AiCases/{id}/suitability - Programme Head: every AI suitability rule with its result and reason (EX24)
+PUT /api/AiCases/{id}/assign - Programme Head: { "note" }; hands a suitable academic case to AdviseCare AI (EX24)
+PUT /api/AiCases/{id}/return - Programme Head: { "reason" }; stops AI replies and returns the case to the matching queue (EX24)
+PUT /api/AiCases/{id}/ask-for-person - Student of the case: returns an AI-handled case to the matching queue at once (EX24)
 GET /api/CaseMessages?page=1&pageSize=20 - student or advisor: the messages I wrote
 GET /api/MeetupRequests?page=1&pageSize=20 - student or advisor: my meet-up requests, newest first
 GET /api/MeetupRequests/{id} - one meet-up request (the student, its advisor, the staff of the case)

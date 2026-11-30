@@ -31,6 +31,8 @@ public partial class Account
 
     public DateTime CreatedAt { get; set; }
 
+    public bool IsSystem { get; set; }
+
     public string LinkStatus { get; set; }
 
     public string PreferredLanguage { get; set; }
@@ -48,6 +50,8 @@ public partial class Account
     public virtual ICollection<AccountSubject> AccountSubjects { get; set; } = new List<AccountSubject>();
 
     public virtual ICollection<Activitylog> Activitylogs { get; set; } = new List<Activitylog>();
+
+    public virtual ICollection<Airequest> Airequests { get; set; } = new List<Airequest>();
 
     public virtual ICollection<Casechangerequest> CasechangerequestProgrammeHeads { get; set; } = new List<Casechangerequest>();
 

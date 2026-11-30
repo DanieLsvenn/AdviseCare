@@ -1,8 +1,10 @@
 using AdviseCare.Application.DTOs;
 
-namespace AdviseCare.Application.Interfaces.Services;
-
-public interface IAiProvider
+namespace AdviseCare.Application.Interfaces.Services
 {
-    Task<AiProviderResponse> GenerateAsync(AiProviderRequest request, CancellationToken cancellationToken = default);
+    // One AI provider (Gemini today): sends one prompt and returns the text and token counts
+    public interface IAiProvider
+    {
+        Task<AiProviderResponse> GenerateAsync(AiProviderRequest request);
+    }
 }

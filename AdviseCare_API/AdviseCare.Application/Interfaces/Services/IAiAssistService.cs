@@ -1,9 +1,11 @@
-using AdviseCare.Application.Contracts.Responses.Ai;
+using AdviseCare.Application.Contracts.Requests.AiAssist;
+using AdviseCare.Application.Contracts.Responses.AiAssist;
 
-namespace AdviseCare.Application.Interfaces.Services;
-
-public interface IAiAssistService
+namespace AdviseCare.Application.Interfaces.Services
 {
-    Task<AiDraftResponse> SuggestReplyAsync(Guid advisorId, Guid caseId, string? instruction, CancellationToken cancellationToken = default);
-    Task<AiSummaryResponse> SummarizeThreadAsync(Guid advisorId, Guid caseId, CancellationToken cancellationToken = default);
+    public interface IAiAssistService
+    {
+        Task<SuggestReplyAiAssistResponse> SuggestReplyAsync(Guid AdvisorId, SuggestReplyAiAssistRequest request);
+        Task<SummarizeAiAssistResponse> SummarizeAsync(Guid AdvisorId, SummarizeAiAssistRequest request);
+    }
 }

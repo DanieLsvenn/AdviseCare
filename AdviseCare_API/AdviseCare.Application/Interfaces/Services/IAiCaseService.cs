@@ -1,13 +1,15 @@
-using AdviseCare.Application.Contracts.Responses.Ai;
+using AdviseCare.Application.Contracts.Requests.AiCase;
+using AdviseCare.Application.Contracts.Responses.AiCase;
 
-namespace AdviseCare.Application.Interfaces.Services;
-
-public interface IAiCaseService
+namespace AdviseCare.Application.Interfaces.Services
 {
-    Task<AiSuitabilityResponse> GetSuitabilityAsync(Guid programmeHeadId, Guid caseId);
-    Task AssignToAiAsync(Guid programmeHeadId, Guid caseId, string? note);
-    Task ReturnToHumanAsync(Guid programmeHeadId, Guid caseId, string reason);
-    Task AskForPersonAsync(Guid studentId, Guid caseId);
-    Task<List<AiHandledCaseResponse>> GetAiHandledCasesAsync();
-    Task HandleStudentMessageAsync(Guid caseId, string studentMessage);
+    public interface IAiCaseService
+    {
+        Task<IEnumerable<GetAllAiCaseResponse>> GetAll();
+        Task<GetAiCaseSuitabilityResponse> GetSuitabilityAsync(Guid ProgrammeHeadId, Guid CaseId);
+        Task<AssignAiCaseResponse> AssignAsync(Guid ProgrammeHeadId, Guid CaseId, AssignAiCaseRequest request);
+        Task<ReturnAiCaseResponse> ReturnAsync(Guid ProgrammeHeadId, Guid CaseId, ReturnAiCaseRequest request);
+        Task<ReturnAiCaseResponse> AskForPersonAsync(Guid StudentId, Guid CaseId);
+        Task HandleStudentMessageAsync(Guid CaseId, string StudentMessage);
+    }
 }

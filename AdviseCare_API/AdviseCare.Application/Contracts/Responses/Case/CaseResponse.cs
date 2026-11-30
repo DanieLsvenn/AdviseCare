@@ -25,8 +25,8 @@ namespace AdviseCare.Application.Contracts.Responses.Case
         public string CurrentStage { get; set; } = "pending";
         public string Priority { get; set; } = "medium";
         public string? Severity { get; set; }
+        public bool IsAiHandled { get; set; } = false;
         public string Status { get; set; } = "open";
-        public bool IsAiHandled { get; set; }
     }
 
     public class GetAllCaseWithPaginationResponse
@@ -54,8 +54,8 @@ namespace AdviseCare.Application.Contracts.Responses.Case
         public string CurrentStage { get; set; } = "pending";
         public string Priority { get; set; } = "medium";
         public string? Severity { get; set; }
+        public bool IsAiHandled { get; set; } = false;
         public string Status { get; set; } = "open";
-        public bool IsAiHandled { get; set; }
     }
 
     public class GetCaseByIdResponse
@@ -83,8 +83,8 @@ namespace AdviseCare.Application.Contracts.Responses.Case
         public string CurrentStage { get; set; } = "pending";
         public string Priority { get; set; } = "medium";
         public string? Severity { get; set; }
+        public bool IsAiHandled { get; set; } = false;
         public string Status { get; set; } = "open";
-        public bool IsAiHandled { get; set; }
         public List<CaseSharedAttributeResponse> SharedAttributes { get; set; } = new();
     }
 
@@ -122,8 +122,8 @@ namespace AdviseCare.Application.Contracts.Responses.Case
         public string CurrentStage { get; set; } = "pending";
         public string Priority { get; set; } = "medium";
         public string? Severity { get; set; }
+        public bool IsAiHandled { get; set; } = false;
         public string Status { get; set; } = "open";
-        public bool IsAiHandled { get; set; }
     }
 
     public class CreateCaseResponse
@@ -180,8 +180,8 @@ namespace AdviseCare.Application.Contracts.Responses.Case
         public string CurrentStage { get; set; } = "pending";
         public string Priority { get; set; } = "medium";
         public string? Severity { get; set; }
+        public bool IsAiHandled { get; set; } = false;
         public string Status { get; set; } = "open";
-        public bool IsAiHandled { get; set; }
     }
 
     public class GetMatchingQueueCaseResponse

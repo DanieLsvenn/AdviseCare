@@ -1,123 +1,127 @@
-using AdviseCare.Application.Contracts.Responses.Ai;
+using AdviseCare.Application.Contracts.Requests.AiAssist;
+using AdviseCare.Application.Contracts.Responses.AiAssist;
 using AdviseCare.Application.DTOs;
 using AdviseCare.Application.Exceptions;
 using AdviseCare.Application.Interfaces.Repository;
 using AdviseCare.Application.Interfaces.Services;
 using AdviseCare.Domain.Models;
 
-namespace AdviseCare.Application.Services;
-
-public sealed class AiAssistService : IAiAssistService
+namespace AdviseCare.Application.Services
 {
-    private readonly IGenericRepository<Case> _caseRepository;
-    private readonly IGenericRepository<Casemessage> _caseMessageRepository;
-    private readonly IAiService _aiService;
-    private readonly IActivityLogService _activityLogService;
-    private readonly IAccessGuardService _accessGuardService;
-
-    public AiAssistService(
-        IGenericRepository<Case> caseRepository,
-        IGenericRepository<Casemessage> caseMessageRepository,
-        IAiService aiService,
-        IActivityLogService activityLogService,
-        IAccessGuardService accessGuardService)
+    // AI help in the case thread (C5.2, was ES8): the case's current advisor asks for a reply draft or a summary of the thread.
+    // Nothing is posted or saved: the advisor edits the draft and sends it as their own message (marked aiAssisted through
+    // POST /api/CaseMessages with the aiRequestId). The AI gets the redacted thread only (no data attribute values, no files);
+    // the read is written to ACCESSLOGS like a staff read, and every call to AIREQUESTS.
+    public class AiAssistService : IAiAssistService
     {
-        _caseRepository = caseRepository;
-        _caseMessageRepository = caseMessageRepository;
-        _aiService = aiService;
-        _activityLogService = activityLogService;
-        _accessGuardService = accessGuardService;
-    }
+        private const int MaxThreadMessages = 20;
 
-    public async Task<AiDraftResponse> SuggestReplyAsync(
-        Guid advisorId,
-        Guid caseId,
-        string? instruction,
-        CancellationToken cancellationToken = default)
-    {
-        var caseRecord = await GetAdvisorCaseAsync(advisorId, caseId);
-        var messages = await GetThreadAsync(caseRecord);
-        if (messages.Count == 0)
-            throw new ConflictException("There are no messages to reply to yet.");
-        await LogAiContextReadAsync(advisorId, caseRecord, messages.Count, "reply draft");
+        private readonly IGenericRepository<Case> _caseRepository;
+        private readonly IGenericRepository<Casemessage> _caseMessageRepository;
+        private readonly IAiService _aiService;
+        private readonly IAccessGuardService _accessGuardService;
+        private readonly IActivityLogService _activityLogService;
 
-        var result = await _aiService.SuggestReplyAsync(
-            caseId,
-            advisorId,
-            caseRecord.SupportCategory.CategoryName,
-            caseRecord.Subject?.SubjectCode ?? string.Empty,
-            messages,
-            instruction,
-            cancellationToken);
-        await _activityLogService.LogAsync(advisorId, "aiReplySuggested", $"Generated an AI reply draft for case {caseId}.");
+        public AiAssistService(
+            IGenericRepository<Case> caseRepository,
+            IGenericRepository<Casemessage> caseMessageRepository,
+            IAiService aiService,
+            IAccessGuardService accessGuardService,
+            IActivityLogService activityLogService)
+        {
+            _caseRepository = caseRepository;
+            _caseMessageRepository = caseMessageRepository;
+            _aiService = aiService;
+            _accessGuardService = accessGuardService;
+            _activityLogService = activityLogService;
+        }
 
-        return new AiDraftResponse { AiRequestId = result.AiRequestId, DraftText = result.Response.Text };
-    }
+        // Suggest a reply: an AI draft for the case's current advisor to edit and send
+        public async Task<SuggestReplyAiAssistResponse> SuggestReplyAsync(Guid AdvisorId, SuggestReplyAiAssistRequest request)
+        {
+            var caseRecord = await GetAdvisorCaseAsync(AdvisorId, request.CaseId);
+            var input = await GetThreadInputAsync(caseRecord);
+            if (input.Messages.Count == 0)
+                throw new ConflictException("There are no messages to reply to yet.");
+            await LogThreadReadAsync(AdvisorId, caseRecord, input.Messages.Count, "reply draft");
 
-    public async Task<AiSummaryResponse> SummarizeThreadAsync(
-        Guid advisorId,
-        Guid caseId,
-        CancellationToken cancellationToken = default)
-    {
-        var caseRecord = await GetAdvisorCaseAsync(advisorId, caseId);
-        var messages = await GetThreadAsync(caseRecord);
-        if (messages.Count == 0)
-            throw new ConflictException("There are no messages to summarise yet.");
-        await LogAiContextReadAsync(advisorId, caseRecord, messages.Count, "summary");
+            var result = await _aiService.SuggestReplyAsync(caseRecord.CaseId, AdvisorId, input, request.Instruction?.Trim() ?? string.Empty);
+            await _activityLogService.LogAsync(AdvisorId, "aiReplySuggested", $"Asked AdviseCare AI for a reply draft on case {caseRecord.CaseId}");
 
-        var result = await _aiService.SummarizeThreadAsync(
-            caseId,
-            advisorId,
-            caseRecord.SupportCategory.CategoryName,
-            caseRecord.Subject?.SubjectCode ?? string.Empty,
-            messages,
-            cancellationToken);
-        await _activityLogService.LogAsync(advisorId, "aiSummaryCreated", $"Generated an AI summary for case {caseId}.");
+            return new SuggestReplyAiAssistResponse
+            {
+                AiRequestId = result.AiRequestId,
+                DraftText = result.Text
+            };
+        }
 
-        return new AiSummaryResponse { AiRequestId = result.AiRequestId, SummaryText = result.Response.Text };
-    }
+        // Summarize the thread for the case's current advisor only
+        public async Task<SummarizeAiAssistResponse> SummarizeAsync(Guid AdvisorId, SummarizeAiAssistRequest request)
+        {
+            var caseRecord = await GetAdvisorCaseAsync(AdvisorId, request.CaseId);
+            var input = await GetThreadInputAsync(caseRecord);
+            if (input.Messages.Count == 0)
+                throw new ConflictException("There are no messages to summarise yet.");
+            await LogThreadReadAsync(AdvisorId, caseRecord, input.Messages.Count, "summary");
 
-    private async Task<Case> GetAdvisorCaseAsync(Guid advisorId, Guid caseId)
-    {
-        var caseRecord = await _caseRepository.GetByIdAsyncInclude(
-            caseId,
-            c => c.Student.Studentprofile,
-            c => c.Advisor,
-            c => c.SupportCategory,
-            c => c.Subject)
-            ?? throw new NotFoundException("Case not found.");
+            var result = await _aiService.SummarizeAsync(caseRecord.CaseId, AdvisorId, input);
+            await _activityLogService.LogAsync(AdvisorId, "aiSummaryCreated", $"Asked AdviseCare AI for a thread summary on case {caseRecord.CaseId}");
 
-        if (caseRecord.AdvisorId != advisorId)
-            throw new ForbiddenException("Only the case's current advisor can use AI assistance.");
-        if (caseRecord.Status == "closed")
-            throw new ConflictException("The case is closed.");
+            return new SummarizeAiAssistResponse
+            {
+                AiRequestId = result.AiRequestId,
+                SummaryText = result.Text
+            };
+        }
 
-        return caseRecord;
-    }
+        // Helper: the case, which must be open and handled by this advisor
+        private async Task<Case> GetAdvisorCaseAsync(Guid AdvisorId, Guid CaseId)
+        {
+            var caseRecord = await _caseRepository.GetByIdAsyncInclude(
+                CaseId,
+                c => c.Student.Studentprofile,
+                c => c.Advisor,
+                c => c.SupportCategory,
+                c => c.Subject)
+                ?? throw new NotFoundException("Case not found.");
 
-    private async Task<List<AiThreadMessage>> GetThreadAsync(Case caseRecord)
-    {
-        var messages = await _caseMessageRepository.SearchAsyncIncludeOrderBy(
-            m => m.CaseId == caseRecord.CaseId,
-            m => m.CreatedAt,
-            true,
-            m => m.Author);
+            if (caseRecord.AdvisorId != AdvisorId)
+                throw new ForbiddenException("Only the case's current advisor can use AI help.");
+            if (caseRecord.Status == "closed")
+                throw new ConflictException("The case is closed.");
 
-        return messages
-            .TakeLast(20)
-            .Select(message => new AiThreadMessage(
-                message.AuthorId == caseRecord.StudentId ? "Student" : "Advisor",
-                AiTextRedactor.Redact(message.MessageText, caseRecord)))
-            .ToList();
-    }
+            return caseRecord;
+        }
 
-    private Task LogAiContextReadAsync(Guid advisorId, Case caseRecord, int messageCount, string purpose)
-    {
-        return _accessGuardService.LogAccessAsync(
-            advisorId,
-            caseRecord.StudentId,
-            null,
-            caseRecord.SupportCategory.ConsentPurposeId,
-            $"AI read {messageCount} shared thread messages for a {purpose} on case {caseRecord.CaseId}");
+        // Helper: the last messages of the thread, redacted, with the authors reduced to Student / Advisor / AI
+        private async Task<AiThreadInput> GetThreadInputAsync(Case CaseRecord)
+        {
+            var messages = await _caseMessageRepository.SearchAsyncOrderBy(m => m.CaseId == CaseRecord.CaseId, m => m.CreatedAt, true);
+
+            return new AiThreadInput
+            {
+                CategoryName = CaseRecord.SupportCategory.CategoryName,
+                SubjectCode = CaseRecord.Subject?.SubjectCode ?? string.Empty,
+                Messages = messages
+                    .TakeLast(MaxThreadMessages)
+                    .Select(m => new AiThreadMessage
+                    {
+                        Author = m.Origin == "ai" ? "AI" : m.AuthorId == CaseRecord.StudentId ? "Student" : "Advisor",
+                        Text = AiTextRedactor.Redact(m.MessageText, CaseRecord)
+                    })
+                    .ToList()
+            };
+        }
+
+        // Helper: write the AI read of the thread to ACCESSLOGS, like a staff read under the case's purpose
+        private Task LogThreadReadAsync(Guid AdvisorId, Case CaseRecord, int MessageCount, string Purpose)
+        {
+            return _accessGuardService.LogAccessAsync(
+                AdvisorId,
+                CaseRecord.StudentId,
+                null,
+                CaseRecord.SupportCategory.ConsentPurposeId,
+                $"AdviseCare AI read {MessageCount} thread messages for a {Purpose} on case {CaseRecord.CaseId}");
+        }
     }
 }

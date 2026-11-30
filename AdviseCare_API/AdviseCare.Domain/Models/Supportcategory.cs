@@ -17,6 +17,8 @@ public partial class Supportcategory
 
     public string Description { get; set; }
 
+    public bool IsAiEligible { get; set; }
+
     public string SupportType { get; set; }
 
     public string Status { get; set; }

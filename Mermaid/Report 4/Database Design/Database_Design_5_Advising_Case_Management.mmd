@@ -13,6 +13,7 @@ erDiagram
         nvarchar(max) requestReason "NOT NULL"
         datetime2(3) closedAt "NULL"
         datetime2(3) openedAt "NOT NULL"
+        datetime2(3) aiReturnedAt "NULL"
         nvarchar(30) currentStage "NOT NULL"
         nvarchar(30) priority "NOT NULL"
         nvarchar(30) severity "NULL"
@@ -60,6 +61,7 @@ erDiagram
         uniqueidentifier caseId FK "NOT NULL"
         nvarchar(1000) messageText "NOT NULL"
         datetime2(3) createdAt "NOT NULL"
+        nvarchar(30) origin "NOT NULL"
     }
     CASEMESSAGEATTACHMENTS {
         uniqueidentifier caseMessageAttachmentId PK "NOT NULL"
@@ -70,6 +72,19 @@ erDiagram
         nvarchar(255) fileName "NOT NULL"
         int fileSize "NOT NULL"
         datetime2(3) createdAt "NOT NULL"
+    }
+    AIREQUESTS {
+        uniqueidentifier aiRequestId PK "NOT NULL"
+        uniqueidentifier caseId FK "NOT NULL"
+        uniqueidentifier caseMessageId FK "NULL"
+        uniqueidentifier requestedBy FK "NOT NULL"
+        nvarchar(2000) errorMessage "NULL"
+        nvarchar(100) model "NOT NULL"
+        datetime2(3) createdAt "NOT NULL"
+        int inputTokenCount "NOT NULL"
+        int outputTokenCount "NOT NULL"
+        nvarchar(30) purpose "NOT NULL"
+        nvarchar(30) status "NOT NULL"
     }
     MEETUPREQUESTS {
         uniqueidentifier meetupRequestId PK "NOT NULL"
@@ -209,6 +224,9 @@ erDiagram
     CASES ||--o{ CASEMESSAGES : "caseId"
     CASEMESSAGES ||--o{ CASEMESSAGEATTACHMENTS : "caseMessageId"
     ACCOUNTS ||--o{ CASEMESSAGEATTACHMENTS : "uploadedBy"
+    ACCOUNTS ||--o{ AIREQUESTS : "requestedBy"
+    CASES ||--o{ AIREQUESTS : "caseId"
+    CASEMESSAGES |o--o{ AIREQUESTS : "caseMessageId"
     ACCOUNTS ||--o{ MEETUPREQUESTS : "advisorId, proposedBy, requestedBy"
     ACCOUNTS |o--o{ MEETUPREQUESTS : "respondedBy"
     CASES ||--o{ MEETUPREQUESTS : "caseId"

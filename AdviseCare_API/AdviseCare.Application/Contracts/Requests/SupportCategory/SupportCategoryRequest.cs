@@ -21,7 +21,8 @@ namespace AdviseCare.Application.Contracts.Requests.SupportCategory
         [Required(ErrorMessage = "Support type is required."), RegularExpression("^(academic|wellbeing)$",
             ErrorMessage = "Support type must be academic or wellbeing.")]
         public string SupportType { get; set; } = "academic";
-        public bool IsAiEligible { get; set; }
+        // Only an academic category can be handled by AdviseCare AI
+        public bool IsAiEligible { get; set; } = false;
     }
 
     public class UpdateSupportCategoryRequest
@@ -38,6 +39,6 @@ namespace AdviseCare.Application.Contracts.Requests.SupportCategory
         [Required(ErrorMessage = "Status is required."), RegularExpression("^(active|archived)$",
             ErrorMessage = "Status must be active or archived.")]
         public string Status { get; set; } = "active";
-        public bool? IsAiEligible { get; set; }
+        public bool IsAiEligible { get; set; } = false;
     }
 }

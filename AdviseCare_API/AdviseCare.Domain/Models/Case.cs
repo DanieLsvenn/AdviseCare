@@ -25,6 +25,8 @@ public partial class Case
 
     public DateTime OpenedAt { get; set; }
 
+    public DateTime? AiReturnedAt { get; set; }
+
     public string CurrentStage { get; set; }
 
     public string Priority { get; set; }
@@ -34,6 +36,8 @@ public partial class Case
     public string Status { get; set; }
 
     public virtual Account Advisor { get; set; }
+
+    public virtual ICollection<Airequest> Airequests { get; set; } = new List<Airequest>();
 
     public virtual ICollection<CaseAttribute> CaseAttributes { get; set; } = new List<CaseAttribute>();
 

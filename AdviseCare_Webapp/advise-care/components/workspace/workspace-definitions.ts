@@ -568,10 +568,10 @@ export function getWorkspaceDefinitions(
           "supportCategories",
           "SupportCategories/search",
           [
-            "supportCategoryId",
             "categoryName",
             "supportType",
             ["purposeName", "consentPurposeName"],
+            "isAiEligible",
             "status",
           ],
           {
@@ -585,6 +585,7 @@ export function getWorkspaceDefinitions(
               field("description", "textarea"),
               select("supportType", ["academic", "wellbeing"], true),
               picker("consentPurposeId", activePurposeSource, true, "select", "consentPurpose"),
+              { ...field("isAiEligible", "checkbox"), hint: t("isAiEligibleHint") },
             ]),
             rowOperations: [
               operation("update", "PUT", "SupportCategories/:supportCategoryId", [
@@ -592,6 +593,7 @@ export function getWorkspaceDefinitions(
                 field("description", "textarea", true),
                 select("supportType", ["academic", "wellbeing"], true),
                 picker("consentPurposeId", activePurposeSource, true, "select", "consentPurpose"),
+                { ...field("isAiEligible", "checkbox"), hint: t("isAiEligibleHint") },
                 select("status", ["active", "archived"], true),
               ], {
                 bodyFromRecord: {
@@ -599,6 +601,7 @@ export function getWorkspaceDefinitions(
                   description: { key: "description" },
                   supportType: { key: "supportType" },
                   consentPurposeId: { key: "consentPurposeId" },
+                  isAiEligible: { key: "isAiEligible" },
                   status: { key: "status" },
                 },
               }),

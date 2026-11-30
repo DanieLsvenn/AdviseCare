@@ -1,34 +1,14 @@
 using AdviseCare.Application.DTOs;
 
-namespace AdviseCare.Application.Interfaces.Services;
-
-public interface IAiService
+namespace AdviseCare.Application.Interfaces.Services
 {
-    bool IsConfigured { get; }
-    int MaxAiRepliesPerCasePerDay { get; }
-
-    Task<AiCallResult> SuggestReplyAsync(
-        Guid caseId,
-        Guid requestedBy,
-        string category,
-        string subject,
-        IReadOnlyList<AiThreadMessage> messages,
-        string? instruction,
-        CancellationToken cancellationToken = default);
-
-    Task<AiCallResult> SummarizeThreadAsync(
-        Guid caseId,
-        Guid requestedBy,
-        string category,
-        string subject,
-        IReadOnlyList<AiThreadMessage> messages,
-        CancellationToken cancellationToken = default);
-
-    Task<AiCallResult> AnswerAsAdvisorAsync(
-        Guid caseId,
-        Guid requestedBy,
-        string category,
-        string subject,
-        IReadOnlyList<AiThreadMessage> messages,
-        CancellationToken cancellationToken = default);
+    // The one place that talks to the AI: limits, redaction and the AIREQUESTS row of every call
+    public interface IAiService
+    {
+        bool IsConfigured { get; }
+        int MaxAiRepliesPerCasePerDay { get; }
+        Task<AiCallResult> SuggestReplyAsync(Guid CaseId, Guid RequestedBy, AiThreadInput Input, string Instruction);
+        Task<AiCallResult> SummarizeAsync(Guid CaseId, Guid RequestedBy, AiThreadInput Input);
+        Task<AiCallResult> AnswerAsAdvisorAsync(Guid CaseId, AiThreadInput Input);
+    }
 }

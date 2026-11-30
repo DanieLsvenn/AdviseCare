@@ -122,8 +122,8 @@ export function StudentCase({ caseId }: { caseId: string }) {
               onClick={() => {
                 setAskingForPerson(true);
                 setPersonRequestError("");
-                void clientApiRequest(`ai/cases/${encodeURIComponent(record.caseId)}/ask-for-person`, {
-                  method: "POST",
+                void clientApiRequest(`AiCases/${encodeURIComponent(record.caseId)}/ask-for-person`, {
+                  method: "PUT",
                   redirectOnUnauthorized: true,
                 })
                   .then(() => load())

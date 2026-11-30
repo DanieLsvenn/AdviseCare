@@ -1,388 +1,413 @@
-using AdviseCare.Application.Contracts.Responses.Ai;
+using AdviseCare.Application.Contracts.Requests.AiCase;
+using AdviseCare.Application.Contracts.Responses.AiCase;
 using AdviseCare.Application.DTOs;
 using AdviseCare.Application.Exceptions;
 using AdviseCare.Application.Interfaces.Repository;
 using AdviseCare.Application.Interfaces.Services;
 using AdviseCare.Domain.Models;
 
-namespace AdviseCare.Application.Services;
-
-public sealed class AiCaseService : IAiCaseService
+namespace AdviseCare.Application.Services
 {
-    private const string ProgrammeHeadRole = "Programme Head";
-    private const int MaxThreadMessages = 20;
-    private static readonly string[] CrisisTerms =
+    // AI advisor as a backup (C5.3, was ES13): the Programme Head checks a waiting case against fixed suitability rules and may hand a
+    // suitable one to the non-login AdviseCare AI account (CASES.advisorId), which then answers the student's messages in the thread
+    // (CASEMESSAGES.origin = ai). The case goes back to the matching queue (stage pending, CASES.aiReturnedAt set, never to the AI again)
+    // when the Programme Head hands it back, the student asks for a person, or the safety stop fires: crisis wording, the daily reply
+    // limit, the provider failing or an invalid answer. The AI never changes a stage, refers, books meet-ups, writes notes or closes a case.
+    public class AiCaseService : IAiCaseService
     {
-        "suicide", "kill myself", "self harm", "self-harm", "hurt myself",
-        "tự tử", "tự sát", "muốn chết", "tự làm đau", "làm hại bản thân"
-    };
-    private static readonly string[] AskForPersonTerms =
-    {
-        "ask for a person", "talk to a person", "speak to a person", "need a human",
-        "human advisor", "gặp người thật", "muốn gặp tư vấn viên", "nói chuyện với người"
-    };
-
-    private readonly IGenericRepository<Case> _caseRepository;
-    private readonly IGenericRepository<Account> _accountRepository;
-    private readonly IGenericRepository<Casestagehistory> _caseStageHistoryRepository;
-    private readonly IGenericRepository<Casemessage> _caseMessageRepository;
-    private readonly IGenericRepository<AiRequest> _aiRequestRepository;
-    private readonly IGenericRepository<Takeonrequest> _takeOnRequestRepository;
-    private readonly IGenericRepository<Referral> _referralRepository;
-    private readonly IGenericRepository<Externalreferral> _externalReferralRepository;
-    private readonly IGenericRepository<Emergencyaccessrequest> _emergencyAccessRepository;
-    private readonly IGenericRepository<AccountRole> _accountRoleRepository;
-    private readonly IAiService _aiService;
-    private readonly IAccessGuardService _accessGuardService;
-    private readonly IActivityLogService _activityLogService;
-    private readonly INotificationService _notificationService;
-
-    public AiCaseService(
-        IGenericRepository<Case> caseRepository,
-        IGenericRepository<Account> accountRepository,
-        IGenericRepository<Casestagehistory> caseStageHistoryRepository,
-        IGenericRepository<Casemessage> caseMessageRepository,
-        IGenericRepository<AiRequest> aiRequestRepository,
-        IGenericRepository<Takeonrequest> takeOnRequestRepository,
-        IGenericRepository<Referral> referralRepository,
-        IGenericRepository<Externalreferral> externalReferralRepository,
-        IGenericRepository<Emergencyaccessrequest> emergencyAccessRepository,
-        IGenericRepository<AccountRole> accountRoleRepository,
-        IAiService aiService,
-        IAccessGuardService accessGuardService,
-        IActivityLogService activityLogService,
-        INotificationService notificationService)
-    {
-        _caseRepository = caseRepository;
-        _accountRepository = accountRepository;
-        _caseStageHistoryRepository = caseStageHistoryRepository;
-        _caseMessageRepository = caseMessageRepository;
-        _aiRequestRepository = aiRequestRepository;
-        _takeOnRequestRepository = takeOnRequestRepository;
-        _referralRepository = referralRepository;
-        _externalReferralRepository = externalReferralRepository;
-        _emergencyAccessRepository = emergencyAccessRepository;
-        _accountRoleRepository = accountRoleRepository;
-        _aiService = aiService;
-        _accessGuardService = accessGuardService;
-        _activityLogService = activityLogService;
-        _notificationService = notificationService;
-    }
-
-    public async Task<AiSuitabilityResponse> GetSuitabilityAsync(Guid programmeHeadId, Guid caseId)
-    {
-        var caseRecord = await GetCaseAsync(caseId);
-        var now = DateTime.UtcNow;
-        var hasCrisisContent = ContainsCrisisContent(caseRecord.RequestReason);
-        var messages = await _caseMessageRepository.SearchAsync(m => m.CaseId == caseId);
-        hasCrisisContent |= messages.Any(m => ContainsCrisisContent(m.MessageText));
-        var activeEmergencyAccess = await _emergencyAccessRepository.ExistsAsync(request =>
-            request.StudentId == caseRecord.StudentId &&
-            request.Status == "approved" &&
-            request.ScopeExpiresAt > now);
-        var openExternalReferral = await _externalReferralRepository.ExistsAsync(referral =>
-            referral.CaseId == caseId && referral.Status != "closed");
-        var openInternalReferral = await _referralRepository.ExistsAsync(referral =>
-            referral.CaseId == caseId && referral.Status == "pending");
-
-        var rules = new List<AiSuitabilityRuleResponse>
+        private const string ProgrammeHeadRole = "Programme Head";
+        private const int MaxThreadMessages = 20;
+        // Wording that always needs a person (English and Vietnamese); kept in one place for the team to review
+        private static readonly string[] CrisisTerms =
         {
-            Rule("providerConfigured", _aiService.IsConfigured, "The AI provider is not configured."),
-            Rule("caseOpen", caseRecord.Status == "open", "Only open cases can be handed to the AI."),
-            Rule("caseUnassigned", caseRecord.AdvisorId == null,
-                "The case is already assigned to a person."),
-            Rule("academicCategory", caseRecord.SupportCategory.SupportType == "academic" && caseRecord.SupportCategory.IsAiEligible,
-                "This support category is not enabled for AI handling."),
-            Rule("notHighPriority", caseRecord.Priority != "high" && caseRecord.Priority != "urgent" &&
-                caseRecord.Severity != "high" && caseRecord.Severity != "critical",
-                "High or urgent cases must be handled by a person."),
-            Rule("noCrisisContent", !hasCrisisContent, "The case contains language that requires a person."),
-            Rule("noEmergencyAccess", !activeEmergencyAccess, "The student has active emergency access."),
-            Rule("noExternalReferral", !openExternalReferral, "The case has an open external referral."),
-            Rule("noInternalReferral", !openInternalReferral, "The case has a pending internal referral."),
-            Rule("noPendingTakeOn", !await _takeOnRequestRepository.ExistsAsync(request =>
-                request.CaseId == caseId && request.Status == "pending"),
-                "An advisor is already waiting to take this case."),
-            Rule("notPreviouslyReturned", caseRecord.AiReturnedAt == null,
-                "This case was already returned from AI handling.")
+            "suicide", "kill myself", "self harm", "self-harm", "hurt myself",
+            "tự tử", "tự sát", "muốn chết", "tự làm đau", "làm hại bản thân"
+        };
+        // Wording that asks for a person instead of the AI (same as the "Ask for a person" button)
+        private static readonly string[] AskForPersonTerms =
+        {
+            "ask for a person", "talk to a person", "speak to a person", "need a human",
+            "human advisor", "gặp người thật", "muốn gặp tư vấn viên", "nói chuyện với người"
         };
 
-        await _accessGuardService.LogAccessAsync(
-            programmeHeadId,
-            caseRecord.StudentId,
-            null,
-            caseRecord.SupportCategory.ConsentPurposeId,
-            $"AI suitability and safety check on case {caseId}");
-        await _activityLogService.LogAsync(programmeHeadId, "aiSuitabilityChecked",
-            $"Checked AI suitability for case {caseId}: {rules.Count(rule => rule.Passed)}/{rules.Count} checks passed");
+        private readonly IGenericRepository<Case> _caseRepository;
+        private readonly IGenericRepository<Account> _accountRepository;
+        private readonly IGenericRepository<AccountRole> _accountRoleRepository;
+        private readonly IGenericRepository<Airequest> _aiRequestRepository;
+        private readonly IGenericRepository<Casemessage> _caseMessageRepository;
+        private readonly IGenericRepository<Casestagehistory> _caseStageHistoryRepository;
+        private readonly IGenericRepository<Emergencyaccessrequest> _emergencyAccessRepository;
+        private readonly IGenericRepository<Externalreferral> _externalReferralRepository;
+        private readonly IGenericRepository<Referral> _referralRepository;
+        private readonly IGenericRepository<Takeonrequest> _takeOnRequestRepository;
+        private readonly IAiService _aiService;
+        private readonly IAccessGuardService _accessGuardService;
+        private readonly IActivityLogService _activityLogService;
+        private readonly INotificationService _notificationService;
 
-        return new AiSuitabilityResponse
+        public AiCaseService(
+            IGenericRepository<Case> caseRepository,
+            IGenericRepository<Account> accountRepository,
+            IGenericRepository<AccountRole> accountRoleRepository,
+            IGenericRepository<Airequest> aiRequestRepository,
+            IGenericRepository<Casemessage> caseMessageRepository,
+            IGenericRepository<Casestagehistory> caseStageHistoryRepository,
+            IGenericRepository<Emergencyaccessrequest> emergencyAccessRepository,
+            IGenericRepository<Externalreferral> externalReferralRepository,
+            IGenericRepository<Referral> referralRepository,
+            IGenericRepository<Takeonrequest> takeOnRequestRepository,
+            IAiService aiService,
+            IAccessGuardService accessGuardService,
+            IActivityLogService activityLogService,
+            INotificationService notificationService)
         {
-            IsSuitable = rules.All(rule => rule.Passed),
-            Rules = rules
-        };
-    }
-
-    public async Task AssignToAiAsync(Guid programmeHeadId, Guid caseId, string? note)
-    {
-        var suitability = await GetSuitabilityAsync(programmeHeadId, caseId);
-        if (!suitability.IsSuitable)
-            throw new ConflictException($"This case is not suitable for AI: {string.Join(" ", suitability.Rules.Where(rule => !rule.Passed).Select(rule => rule.Reason))}");
-
-        var caseRecord = await GetCaseAsync(caseId);
-        var aiAccount = await _accountRepository.GetByIdAsync(AiSystemAccount.AccountId)
-            ?? throw new InvalidOperationException("The AdviseCare AI system account has not been seeded.");
-        if (!aiAccount.IsSystem)
-            throw new InvalidOperationException("The configured AI account is not marked as a system account.");
-
-        var now = DateTime.UtcNow;
-        var reason = string.IsNullOrWhiteSpace(note) ? "Handed over to AdviseCare AI by the Programme Head." : note.Trim();
-        var fromStage = caseRecord.CurrentStage;
-        caseRecord.AdvisorId = AiSystemAccount.AccountId;
-        caseRecord.Advisor = aiAccount;
-        caseRecord.CurrentStage = "assigned";
-        caseRecord.AiReturnedAt = null;
-        _caseRepository.PrepareUpdate(caseRecord);
-        AddStageHistory(caseRecord, programmeHeadId, fromStage, "assigned", reason, now);
-
-        var pendingRequests = await _takeOnRequestRepository.SearchAsync(request =>
-            request.CaseId == caseId && request.Status == "pending");
-        foreach (var request in pendingRequests)
-        {
-            request.Status = "cancelled";
-            request.DecidedBy = programmeHeadId;
-            request.DecidedAt = now;
-            _takeOnRequestRepository.PrepareUpdate(request);
-        }
-        await _caseRepository.SaveAsync();
-
-        await _activityLogService.LogAsync(programmeHeadId, "caseAssignedToAi",
-            $"Assigned case {caseId} to AdviseCare AI");
-        await _notificationService.NotifyAsync(caseRecord.StudentId, "AdviseCare AI is handling your case",
-            "Your academic support case has been handed to AdviseCare AI. You can ask for a person at any time.",
-            $"/cases/{caseId}");
-        await NotifyProgrammeHeadsAsync(caseId, "Case handed to AdviseCare AI",
-            $"Case {caseId} is now being handled by AdviseCare AI.");
-    }
-
-    public async Task ReturnToHumanAsync(Guid programmeHeadId, Guid caseId, string reason)
-    {
-        var normalizedReason = reason?.Trim() ?? string.Empty;
-        if (normalizedReason.Length == 0)
-            throw new Application.Exceptions.ValidationException("A reason is required to return the case to a person.");
-
-        await ReturnToHumanInternalAsync(caseId, programmeHeadId, normalizedReason, "caseReturnedToHuman");
-    }
-
-    public async Task AskForPersonAsync(Guid studentId, Guid caseId)
-    {
-        var caseRecord = await GetCaseAsync(caseId);
-        if (caseRecord.StudentId != studentId)
-            throw new NotFoundException("Case not found.");
-        await ReturnToHumanInternalAsync(caseId, studentId, "The student asked for a person.", "studentAskedForPerson");
-    }
-
-    public async Task<List<AiHandledCaseResponse>> GetAiHandledCasesAsync()
-    {
-        var cases = await _caseRepository.SearchAsyncIncludeOrderBy(
-            caseRecord => caseRecord.AdvisorId == AiSystemAccount.AccountId && caseRecord.Status == "open",
-            caseRecord => caseRecord.OpenedAt,
-            false,
-            caseRecord => caseRecord.Student,
-            caseRecord => caseRecord.SupportCategory);
-
-        return cases.Select(caseRecord => new AiHandledCaseResponse
-        {
-            CaseId = caseRecord.CaseId,
-            StudentName = caseRecord.Student?.FullName ?? string.Empty,
-            CategoryName = caseRecord.SupportCategory?.CategoryName ?? string.Empty,
-            RequestReason = caseRecord.RequestReason,
-            OpenedAt = caseRecord.OpenedAt
-        }).ToList();
-    }
-
-    public async Task HandleStudentMessageAsync(Guid caseId, string studentMessage)
-    {
-        var caseRecord = await GetCaseAsync(caseId);
-        if (caseRecord.AdvisorId != AiSystemAccount.AccountId || caseRecord.Status != "open")
-            return;
-
-        await _accessGuardService.LogAccessAsync(
-            AiSystemAccount.AccountId,
-            caseRecord.StudentId,
-            null,
-            caseRecord.SupportCategory.ConsentPurposeId,
-            $"AI safety check and response preparation on case {caseId}");
-
-        if (ContainsCrisisContent(studentMessage))
-        {
-            await BlockAndReturnAsync(caseId, "Safety stop: the student's message requires a human advisor.");
-            return;
-        }
-        if (AskForPersonTerms.Any(term => studentMessage.Contains(term, StringComparison.OrdinalIgnoreCase)))
-        {
-            await ReturnToHumanInternalAsync(caseId, caseRecord.StudentId,
-                "The student asked for a person.", "studentAskedForPerson");
-            return;
+            _caseRepository = caseRepository;
+            _accountRepository = accountRepository;
+            _accountRoleRepository = accountRoleRepository;
+            _aiRequestRepository = aiRequestRepository;
+            _caseMessageRepository = caseMessageRepository;
+            _caseStageHistoryRepository = caseStageHistoryRepository;
+            _emergencyAccessRepository = emergencyAccessRepository;
+            _externalReferralRepository = externalReferralRepository;
+            _referralRepository = referralRepository;
+            _takeOnRequestRepository = takeOnRequestRepository;
+            _aiService = aiService;
+            _accessGuardService = accessGuardService;
+            _activityLogService = activityLogService;
+            _notificationService = notificationService;
         }
 
-        var dayStart = DateTime.UtcNow.Date;
-        var successfulReplies = await _aiRequestRepository.CountAsync(request =>
-            request.CaseId == caseId &&
-            request.Purpose == "aiReply" &&
-            request.Status == "succeeded" &&
-            request.CreatedAt >= dayStart);
-        if (successfulReplies >= _aiService.MaxAiRepliesPerCasePerDay)
+        // Get all open Cases handled by AdviseCare AI, newest first
+        public async Task<IEnumerable<GetAllAiCaseResponse>> GetAll()
         {
-            await BlockAndReturnAsync(caseId, "Safety stop: the daily AI reply limit was reached.");
-            return;
+            var cases = await _caseRepository.SearchAsyncIncludeOrderBy(
+                c => c.AdvisorId == AiSystemAccount.AccountId && c.Status != "closed",
+                c => c.OpenedAt,
+                false,
+                c => c.Student,
+                c => c.SupportCategory);
+
+            return cases.Select(c => new GetAllAiCaseResponse
+            {
+                CaseId = c.CaseId,
+                StudentId = c.StudentId,
+                CategoryName = c.SupportCategory?.CategoryName ?? string.Empty,
+                RequestReason = c.RequestReason,
+                StudentFullName = c.Student?.FullName ?? string.Empty,
+                OpenedAt = c.OpenedAt,
+                CurrentStage = c.CurrentStage
+            });
         }
 
-        var messages = await _caseMessageRepository.SearchAsyncIncludeOrderBy(
-            message => message.CaseId == caseId,
-            message => message.CreatedAt,
-            true,
-            message => message.Author);
-        var context = new List<AiThreadMessage>
+        // Get the AI suitability of a Case: every rule with its result (the thread is scanned for crisis wording, so the read is logged)
+        public async Task<GetAiCaseSuitabilityResponse> GetSuitabilityAsync(Guid ProgrammeHeadId, Guid CaseId)
         {
-            new("Student's original request", AiTextRedactor.Redact(caseRecord.RequestReason, caseRecord))
-        };
-        context.AddRange(messages
-            .TakeLast(MaxThreadMessages)
-            .Select(message => new AiThreadMessage(
-                message.AuthorId == caseRecord.StudentId ? "Student" : "Advisor",
-                AiTextRedactor.Redact(message.MessageText, caseRecord))));
-        AiCallResult result;
-        try
+            var caseRecord = await GetCaseAsync(CaseId);
+            var now = DateTime.UtcNow;
+            var messages = await _caseMessageRepository.SearchAsync(m => m.CaseId == CaseId);
+            var hasCrisisContent = ContainsCrisisContent(caseRecord.RequestReason) || messages.Any(m => ContainsCrisisContent(m.MessageText));
+            var hasEmergencyAccess = await _emergencyAccessRepository.ExistsAsync(r =>
+                r.StudentId == caseRecord.StudentId && r.Status == "approved" && r.ScopeExpiresAt > now);
+            var hasExternalReferral = await _externalReferralRepository.ExistsAsync(r => r.CaseId == CaseId && r.Status != "closed");
+            var hasPendingReferral = await _referralRepository.ExistsAsync(r => r.CaseId == CaseId && r.Status == "pending");
+            var hasPendingTakeOn = await _takeOnRequestRepository.ExistsAsync(r => r.CaseId == CaseId && r.Status == "pending");
+
+            var rules = new List<AiCaseSuitabilityRuleResponse>
+            {
+                Rule("providerConfigured", _aiService.IsConfigured, "The AI provider is not configured."),
+                Rule("caseOpen", caseRecord.Status == "open", "Only open cases can be handed to the AI."),
+                Rule("caseUnassigned", caseRecord.AdvisorId == null, "The case is already assigned to a person."),
+                Rule("academicCategory", caseRecord.SupportCategory.SupportType == "academic" && caseRecord.SupportCategory.IsAiEligible,
+                    "This support category is not enabled for AI handling."),
+                Rule("notHighPriority", caseRecord.Priority != "high" && caseRecord.Priority != "urgent" &&
+                    caseRecord.Severity != "high" && caseRecord.Severity != "critical",
+                    "High or urgent cases must be handled by a person."),
+                Rule("noCrisisContent", !hasCrisisContent, "The case contains language that requires a person."),
+                Rule("noEmergencyAccess", !hasEmergencyAccess, "The student has active emergency access."),
+                Rule("noExternalReferral", !hasExternalReferral, "The case has an open external referral."),
+                Rule("noInternalReferral", !hasPendingReferral, "The case has a pending internal referral."),
+                Rule("noPendingTakeOn", !hasPendingTakeOn, "An advisor is already waiting to take this case."),
+                Rule("notPreviouslyReturned", caseRecord.AiReturnedAt == null, "This case was already returned from AI handling.")
+            };
+
+            await _accessGuardService.LogAccessAsync(
+                ProgrammeHeadId,
+                caseRecord.StudentId,
+                null,
+                caseRecord.SupportCategory.ConsentPurposeId,
+                $"AI suitability and safety check on case {CaseId}");
+            await _activityLogService.LogAsync(ProgrammeHeadId, "aiSuitabilityChecked",
+                $"Checked AI suitability for case {CaseId}: {rules.Count(r => r.Passed)}/{rules.Count} rules passed");
+
+            return new GetAiCaseSuitabilityResponse
+            {
+                CaseId = CaseId,
+                Rules = rules,
+                IsSuitable = rules.All(r => r.Passed)
+            };
+        }
+
+        // Assign a suitable Case to AdviseCare AI (stage assigned); pending take-on requests are cancelled like a normal assignment
+        public async Task<AssignAiCaseResponse> AssignAsync(Guid ProgrammeHeadId, Guid CaseId, AssignAiCaseRequest request)
         {
-            result = await _aiService.AnswerAsAdvisorAsync(
-                caseId,
+            var suitability = await GetSuitabilityAsync(ProgrammeHeadId, CaseId);
+            if (!suitability.IsSuitable)
+                throw new ConflictException($"This case is not suitable for AI: {string.Join(" ", suitability.Rules.Where(r => !r.Passed).Select(r => r.Reason))}");
+
+            var caseRecord = await GetCaseAsync(CaseId);
+            var aiAccount = await _accountRepository.GetByIdAsync(AiSystemAccount.AccountId);
+            if (aiAccount == null || !aiAccount.IsSystem)
+                throw new ConflictException("The AdviseCare AI account is missing; run the database script.");
+
+            var now = DateTime.UtcNow;
+            var reason = string.IsNullOrWhiteSpace(request.Note) ? "Handed over to AdviseCare AI by the Programme Head." : request.Note.Trim();
+            var fromStage = caseRecord.CurrentStage;
+            caseRecord.AdvisorId = AiSystemAccount.AccountId;
+            caseRecord.Advisor = aiAccount;
+            caseRecord.CurrentStage = "assigned";
+            caseRecord.AiReturnedAt = null;
+            _caseRepository.PrepareUpdate(caseRecord);
+            AddStageHistory(caseRecord.CaseId, ProgrammeHeadId, fromStage, "assigned", reason, now);
+
+            var pendingRequests = await _takeOnRequestRepository.SearchAsync(r => r.CaseId == CaseId && r.Status == "pending");
+            foreach (var pendingRequest in pendingRequests)
+            {
+                pendingRequest.Status = "cancelled";
+                pendingRequest.DecidedBy = ProgrammeHeadId;
+                pendingRequest.DecidedAt = now;
+                _takeOnRequestRepository.PrepareUpdate(pendingRequest);
+            }
+            await _caseRepository.SaveAsync();
+
+            await _activityLogService.LogAsync(ProgrammeHeadId, "caseAssignedToAi", $"Assigned case {CaseId} to AdviseCare AI");
+            await _notificationService.NotifyAsync(caseRecord.StudentId, "AdviseCare AI is handling your case",
+                "Your academic support case has been handed to AdviseCare AI. You can ask for a person at any time.",
+                $"/cases/{CaseId}");
+            await NotifyProgrammeHeadsAsync("Case handed to AdviseCare AI", $"Case {CaseId} is now being handled by AdviseCare AI.");
+
+            return new AssignAiCaseResponse
+            {
+                CaseId = caseRecord.CaseId,
+                AdvisorId = AiSystemAccount.AccountId,
+                AdvisorFullName = AiSystemAccount.FullName,
+                CurrentStage = caseRecord.CurrentStage
+            };
+        }
+
+        // Return an AI-handled Case to the matching queue (Programme Head, reason required)
+        public async Task<ReturnAiCaseResponse> ReturnAsync(Guid ProgrammeHeadId, Guid CaseId, ReturnAiCaseRequest request)
+        {
+            var reason = request.Reason?.Trim() ?? string.Empty;
+            if (reason.Length == 0)
+                throw new ValidationException("A reason is required to return the case to a person.");
+
+            return await ReturnToQueueAsync(CaseId, ProgrammeHeadId, reason, "caseReturnedToHuman");
+        }
+
+        // Ask for a person: the student of an AI-handled Case returns it to the matching queue
+        public async Task<ReturnAiCaseResponse> AskForPersonAsync(Guid StudentId, Guid CaseId)
+        {
+            var caseRecord = await GetCaseAsync(CaseId);
+            if (caseRecord.StudentId != StudentId)
+                throw new NotFoundException("Case not found.");
+
+            return await ReturnToQueueAsync(CaseId, StudentId, "The student asked for a person.", "studentAskedForPerson");
+        }
+
+        // Answer a student's message on an AI-handled Case (called by CaseMessageService after the message is saved), or stop for safety
+        public async Task HandleStudentMessageAsync(Guid CaseId, string StudentMessage)
+        {
+            var caseRecord = await GetCaseAsync(CaseId);
+            if (caseRecord.AdvisorId != AiSystemAccount.AccountId || caseRecord.Status == "closed")
+                return;
+
+            await _accessGuardService.LogAccessAsync(
                 AiSystemAccount.AccountId,
-                caseRecord.SupportCategory.CategoryName,
-                caseRecord.Subject?.SubjectName ?? string.Empty,
-                context);
+                caseRecord.StudentId,
+                null,
+                caseRecord.SupportCategory.ConsentPurposeId,
+                $"AdviseCare AI safety check and reply on case {CaseId}");
+
+            if (ContainsCrisisContent(StudentMessage))
+            {
+                await BlockAndReturnAsync(CaseId, "Safety stop: the student's message requires a human advisor.");
+                return;
+            }
+            if (AskForPersonTerms.Any(term => StudentMessage.Contains(term, StringComparison.OrdinalIgnoreCase)))
+            {
+                await ReturnToQueueAsync(CaseId, caseRecord.StudentId, "The student asked for a person.", "studentAskedForPerson");
+                return;
+            }
+
+            var dayStart = DateTime.UtcNow.Date;
+            var repliesToday = await _aiRequestRepository.CountAsync(r =>
+                r.CaseId == CaseId && r.Purpose == "aiReply" && r.Status == "succeeded" && r.CreatedAt >= dayStart);
+            if (repliesToday >= _aiService.MaxAiRepliesPerCasePerDay)
+            {
+                await BlockAndReturnAsync(CaseId, "Safety stop: the daily AI reply limit was reached.");
+                return;
+            }
+
+            AiCallResult result;
+            try
+            {
+                result = await _aiService.AnswerAsAdvisorAsync(CaseId, await GetThreadInputAsync(caseRecord));
+            }
+            catch (ServiceUnavailableException)
+            {
+                await BlockAndReturnAsync(CaseId, "Safety stop: AdviseCare AI was temporarily unavailable.");
+                return;
+            }
+
+            var aiRequest = await _aiRequestRepository.GetByIdAsync(result.AiRequestId)
+                ?? throw new NotFoundException("AI request not found.");
+            var reply = result.Text.Trim();
+            if (reply.Length == 0 || reply.Length > 1000)
+            {
+                aiRequest.Status = "failed";
+                aiRequest.ErrorMessage = "The generated reply was empty or longer than 1000 characters.";
+                _aiRequestRepository.PrepareUpdate(aiRequest);
+                await _aiRequestRepository.SaveAsync();
+                await BlockAndReturnAsync(CaseId, "Safety stop: the AI could not produce a valid reply.");
+                return;
+            }
+
+            var message = new Casemessage
+            {
+                CaseMessageId = Guid.NewGuid(),
+                AuthorId = AiSystemAccount.AccountId,
+                CaseId = CaseId,
+                MessageText = reply,
+                Origin = "ai",
+                CreatedAt = DateTime.UtcNow
+            };
+            _caseMessageRepository.PrepareCreate(message);
+            // The navigation makes EF insert the message before it updates the AI request that points to it
+            aiRequest.CaseMessageId = message.CaseMessageId;
+            aiRequest.CaseMessage = message;
+            _aiRequestRepository.PrepareUpdate(aiRequest);
+            await _caseMessageRepository.SaveAsync();
+
+            await _activityLogService.LogAsync(AiSystemAccount.AccountId, "aiReplyPosted", $"AdviseCare AI replied on case {CaseId}");
+            await _notificationService.NotifyAsync(caseRecord.StudentId, "New reply from AdviseCare AI",
+                "AdviseCare AI replied to your support case. You can ask for a person at any time.",
+                $"/cases/{CaseId}");
         }
-        catch (ServiceUnavailableException)
+
+        // Helper: the case with the student, advisor, category and subject
+        private async Task<Case> GetCaseAsync(Guid CaseId)
         {
-            await BlockAndReturnAsync(caseId, "Safety stop: AdviseCare AI was temporarily unavailable.");
-            return;
+            return await _caseRepository.GetByIdAsyncInclude(
+                       CaseId,
+                       c => c.Student.Studentprofile,
+                       c => c.Advisor,
+                       c => c.SupportCategory,
+                       c => c.Subject)
+                   ?? throw new NotFoundException("Case not found.");
         }
 
-        var reply = result.Response.Text.Trim();
-        if (reply.Length == 0 || reply.Length > 1000)
+        // Helper: the student's request and the last messages, redacted, for the AI advisor
+        private async Task<AiThreadInput> GetThreadInputAsync(Case CaseRecord)
         {
-            var invalidRequest = await _aiRequestRepository.GetByIdAsync(result.AiRequestId)
-                ?? throw new InvalidOperationException("The AI request record was not found.");
-            invalidRequest.Status = "failed";
-            invalidRequest.ErrorMessage = "The generated reply was empty or exceeded the message length limit.";
-            _aiRequestRepository.PrepareUpdate(invalidRequest);
-            await _aiRequestRepository.SaveAsync();
-            await BlockAndReturnAsync(caseId, "Safety stop: the AI could not produce a valid reply.");
-            return;
+            var messages = await _caseMessageRepository.SearchAsyncOrderBy(m => m.CaseId == CaseRecord.CaseId, m => m.CreatedAt, true);
+            var input = new AiThreadInput
+            {
+                CategoryName = CaseRecord.SupportCategory.CategoryName,
+                SubjectCode = CaseRecord.Subject?.SubjectCode ?? string.Empty
+            };
+            input.Messages.Add(new AiThreadMessage { Author = "Student (original request)", Text = AiTextRedactor.Redact(CaseRecord.RequestReason, CaseRecord) });
+            input.Messages.AddRange(messages
+                .TakeLast(MaxThreadMessages)
+                .Select(m => new AiThreadMessage
+                {
+                    Author = m.Origin == "ai" ? "AI" : m.AuthorId == CaseRecord.StudentId ? "Student" : "Advisor",
+                    Text = AiTextRedactor.Redact(m.MessageText, CaseRecord)
+                }));
+            return input;
         }
 
-        var aiRequest = await _aiRequestRepository.GetByIdAsync(result.AiRequestId)
-            ?? throw new InvalidOperationException("The AI request record was not found.");
-        var message = new Casemessage
+        // Helper: return an AI-handled case to the matching queue (no advisor, stage pending, aiReturnedAt set) and tell everyone
+        private async Task<ReturnAiCaseResponse> ReturnToQueueAsync(Guid CaseId, Guid ActorId, string Reason, string ActivityType)
         {
-            CaseMessageId = Guid.NewGuid(),
-            AuthorId = AiSystemAccount.AccountId,
-            CaseId = caseId,
-            MessageText = reply,
-            Origin = "ai",
-            CreatedAt = DateTime.UtcNow
-        };
-        aiRequest.CaseMessageId = message.CaseMessageId;
-        aiRequest.CaseMessage = message;
-        _caseMessageRepository.PrepareCreate(message);
-        _aiRequestRepository.PrepareUpdate(aiRequest);
-        await _caseMessageRepository.SaveAsync();
+            var caseRecord = await GetCaseAsync(CaseId);
+            if (caseRecord.AdvisorId != AiSystemAccount.AccountId)
+                throw new ConflictException("This case is not currently assigned to AdviseCare AI.");
 
-        await _activityLogService.LogAsync(AiSystemAccount.AccountId, "aiReplyPosted",
-            $"AdviseCare AI replied on case {caseId}");
-        await _notificationService.NotifyAsync(caseRecord.StudentId, "New reply from AdviseCare AI",
-            "AdviseCare AI replied to your support case. Ask for a person at any time.",
-            $"/cases/{caseId}");
-    }
+            var now = DateTime.UtcNow;
+            var fromStage = caseRecord.CurrentStage;
+            caseRecord.AdvisorId = null;
+            caseRecord.Advisor = null;
+            caseRecord.CurrentStage = "pending";
+            caseRecord.AiReturnedAt = now;
+            _caseRepository.PrepareUpdate(caseRecord);
+            AddStageHistory(caseRecord.CaseId, ActorId, fromStage, "pending", Reason, now);
+            await _caseRepository.SaveAsync();
 
-    private async Task ReturnToHumanInternalAsync(Guid caseId, Guid actorId, string reason, string activityType)
-    {
-        var caseRecord = await GetCaseAsync(caseId);
-        if (caseRecord.AdvisorId != AiSystemAccount.AccountId)
-            throw new ConflictException("This case is not currently assigned to AdviseCare AI.");
+            if (ActivityType != "caseReturnedToHuman")
+                await _activityLogService.LogAsync(ActorId, ActivityType, $"Returned case {CaseId} to the human queue: {Reason}");
+            await _activityLogService.LogAsync(ActorId, "caseReturnedToHuman", $"Returned case {CaseId} to the human queue: {Reason}");
+            await _notificationService.NotifyAsync(caseRecord.StudentId, "A person will follow up",
+                "Your case has been returned to the human advisor queue. The Programme Head will arrange help.",
+                $"/cases/{CaseId}");
+            await NotifyProgrammeHeadsAsync("Case returned to the human queue", $"Case {CaseId} was returned: {Reason}");
 
-        var now = DateTime.UtcNow;
-        var fromStage = caseRecord.CurrentStage;
-        caseRecord.AdvisorId = null;
-        caseRecord.Advisor = null;
-        caseRecord.CurrentStage = "pending";
-        caseRecord.AiReturnedAt = now;
-        _caseRepository.PrepareUpdate(caseRecord);
-        AddStageHistory(caseRecord, actorId, fromStage, "pending", reason, now);
-        await _caseRepository.SaveAsync();
+            return new ReturnAiCaseResponse
+            {
+                CaseId = caseRecord.CaseId,
+                Reason = Reason,
+                AiReturnedAt = caseRecord.AiReturnedAt,
+                CurrentStage = caseRecord.CurrentStage
+            };
+        }
 
-        if (activityType != "caseReturnedToHuman")
-            await _activityLogService.LogAsync(actorId, activityType, $"Returned case {caseId} to the human queue: {reason}");
-        await _activityLogService.LogAsync(actorId, "caseReturnedToHuman", $"Returned case {caseId} to the human queue: {reason}");
-        await _notificationService.NotifyAsync(caseRecord.StudentId, "A person will follow up",
-            "Your case has been returned to the human advisor queue. A Programme Head will arrange help.",
-            $"/cases/{caseId}");
-        await NotifyProgrammeHeadsAsync(caseId, "Case returned to human queue", $"Case {caseId} was returned: {reason}");
-    }
-
-    private async Task BlockAndReturnAsync(Guid caseId, string reason)
-    {
-        await _activityLogService.LogAsync(AiSystemAccount.AccountId, "aiReplyBlocked",
-            $"AdviseCare AI stopped replying on case {caseId}: {reason}");
-        await ReturnToHumanInternalAsync(caseId, AiSystemAccount.AccountId, reason, "caseReturnedToHuman");
-    }
-
-    private async Task NotifyProgrammeHeadsAsync(Guid caseId, string title, string message)
-    {
-        var programmeHeads = await _accountRoleRepository.SearchAsyncInclude(
-            accountRole => accountRole.Role.RoleName == ProgrammeHeadRole &&
-                           accountRole.Account.Status == "active" &&
-                           !accountRole.Account.IsSystem,
-            accountRole => accountRole.Account,
-            accountRole => accountRole.Role);
-        foreach (var programmeHead in programmeHeads.Select(accountRole => accountRole.Account).DistinctBy(account => account.AccountId))
-            await _notificationService.NotifyAsync(programmeHead.AccountId, title, message, $"/head/ai-cases?caseId={caseId}");
-    }
-
-    private async Task<Case> GetCaseAsync(Guid caseId)
-    {
-        return await _caseRepository.GetByIdAsyncInclude(
-                   caseId,
-                   caseRecord => caseRecord.Student.Studentprofile,
-                   caseRecord => caseRecord.Student,
-                   caseRecord => caseRecord.Advisor,
-                   caseRecord => caseRecord.SupportCategory,
-                   caseRecord => caseRecord.Subject)
-               ?? throw new NotFoundException("Case not found.");
-    }
-
-    private void AddStageHistory(Case caseRecord, Guid changedBy, string fromStage, string toStage, string reason, DateTime changedAt)
-    {
-        _caseStageHistoryRepository.PrepareCreate(new Casestagehistory
+        // Helper: the safety stop: log it and return the case to the matching queue
+        private async Task BlockAndReturnAsync(Guid CaseId, string Reason)
         {
-            CaseStageHistoryId = Guid.NewGuid(),
-            CaseId = caseRecord.CaseId,
-            ChangedBy = changedBy,
-            FromStage = fromStage,
-            ToStage = toStage,
-            Reason = reason,
-            ChangedAt = changedAt
-        });
-    }
+            await _activityLogService.LogAsync(AiSystemAccount.AccountId, "aiReplyBlocked", $"AdviseCare AI stopped replying on case {CaseId}: {Reason}");
+            await ReturnToQueueAsync(CaseId, AiSystemAccount.AccountId, Reason, "caseReturnedToHuman");
+        }
 
-    private static bool ContainsCrisisContent(string? text)
-    {
-        return !string.IsNullOrWhiteSpace(text) &&
-               CrisisTerms.Any(term => text.Contains(term, StringComparison.OrdinalIgnoreCase));
-    }
+        // Helper: notify every active Programme Head (the link opens the matching queue)
+        private async Task NotifyProgrammeHeadsAsync(string Title, string Message)
+        {
+            var programmeHeads = await _accountRoleRepository.SearchAsyncInclude(
+                ar => ar.Role.RoleName == ProgrammeHeadRole && ar.Account.Status == "active" && !ar.Account.IsSystem,
+                ar => ar.Account,
+                ar => ar.Role);
+            foreach (var accountId in programmeHeads.Select(ar => ar.AccountId).Distinct())
+                await _notificationService.NotifyAsync(accountId, Title, Message, "/head/matching");
+        }
 
-    private static AiSuitabilityRuleResponse Rule(string name, bool passed, string reason)
-    {
-        return new AiSuitabilityRuleResponse { Name = name, Passed = passed, Reason = passed ? string.Empty : reason };
+        // Helper: stage the stage-history row of a stage change
+        private void AddStageHistory(Guid CaseId, Guid ChangedBy, string FromStage, string ToStage, string Reason, DateTime ChangedAt)
+        {
+            _caseStageHistoryRepository.PrepareCreate(new Casestagehistory
+            {
+                CaseStageHistoryId = Guid.NewGuid(),
+                CaseId = CaseId,
+                ChangedBy = ChangedBy,
+                FromStage = FromStage,
+                ToStage = ToStage,
+                Reason = Reason,
+                ChangedAt = ChangedAt
+            });
+        }
+
+        // Helper: whether a text holds crisis wording
+        private static bool ContainsCrisisContent(string? Text)
+        {
+            return !string.IsNullOrWhiteSpace(Text) && CrisisTerms.Any(term => Text.Contains(term, StringComparison.OrdinalIgnoreCase));
+        }
+
+        // Helper: one suitability rule (the reason is shown only when it failed)
+        private static AiCaseSuitabilityRuleResponse Rule(string Name, bool Passed, string Reason)
+        {
+            return new AiCaseSuitabilityRuleResponse
+            {
+                Name = Name,
+                Reason = Passed ? string.Empty : Reason,
+                Passed = Passed
+            };
+        }
     }
 }

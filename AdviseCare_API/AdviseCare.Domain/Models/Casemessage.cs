@@ -17,6 +17,10 @@ public partial class Casemessage
 
     public DateTime CreatedAt { get; set; }
 
+    public string Origin { get; set; }
+
+    public virtual ICollection<Airequest> Airequests { get; set; } = new List<Airequest>();
+
     public virtual Account Author { get; set; }
 
     public virtual Case Case { get; set; }

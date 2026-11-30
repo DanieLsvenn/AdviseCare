@@ -181,8 +181,7 @@ namespace AdviseCare.Application.Services
             var categoryName = request.CategoryName.Trim();
             var purpose = await GetGoverningPurposeAsync(request.ConsentPurposeId);
             await EnsureUniqueNameAsync(categoryName, request.SupportType, SupportCategoryId);
-            var isAiEligible = request.IsAiEligible ?? category.IsAiEligible;
-            if (isAiEligible && request.SupportType != "academic")
+            if (request.IsAiEligible && request.SupportType != "academic")
                 throw new ValidationException("Only academic support categories can be eligible for AI handling.");
 
             // The support type decides which advisor role handles the category's cases, so it cannot change once cases use it
@@ -194,7 +193,7 @@ namespace AdviseCare.Application.Services
             category.CategoryName = categoryName;
             category.Description = string.IsNullOrWhiteSpace(request.Description) ? null : request.Description.Trim();
             category.SupportType = request.SupportType;
-            category.IsAiEligible = isAiEligible;
+            category.IsAiEligible = request.IsAiEligible;
             category.Status = request.Status;
             await _supportCategoryRepository.UpdateAsync(category);
 

@@ -32,7 +32,7 @@ public partial class AdviseCareContext : DbContext
 
     public virtual DbSet<Activitylog> Activitylogs { get; set; }
 
-    public virtual DbSet<AiRequest> AiRequests { get; set; }
+    public virtual DbSet<Airequest> Airequests { get; set; }
 
     public virtual DbSet<Attributekey> Attributekeys { get; set; }
 
@@ -282,6 +282,7 @@ public partial class AdviseCareContext : DbContext
             entity.Property(e => e.GoogleId)
                 .HasMaxLength(255)
                 .HasColumnName("googleId");
+            entity.Property(e => e.IsSystem).HasColumnName("isSystem");
             entity.Property(e => e.LinkStatus)
                 .IsRequired()
                 .HasMaxLength(30)
@@ -388,6 +389,57 @@ public partial class AdviseCareContext : DbContext
                 .HasConstraintName("FK_ACTIVITYLOGS_accountId");
         });
 
+        modelBuilder.Entity<Airequest>(entity =>
+        {
+            entity.ToTable("AIREQUESTS");
+
+            entity.HasIndex(e => new { e.CaseId, e.CreatedAt }, "IX_AIREQUESTS_caseId_createdAt");
+
+            entity.HasIndex(e => new { e.CreatedAt, e.Status }, "IX_AIREQUESTS_createdAt_status");
+
+            entity.Property(e => e.AiRequestId)
+                .HasDefaultValueSql("(newsequentialid())")
+                .HasColumnName("aiRequestId");
+            entity.Property(e => e.CaseId).HasColumnName("caseId");
+            entity.Property(e => e.CaseMessageId).HasColumnName("caseMessageId");
+            entity.Property(e => e.CreatedAt)
+                .HasPrecision(3)
+                .HasDefaultValueSql("(sysutcdatetime())")
+                .HasColumnName("createdAt");
+            entity.Property(e => e.ErrorMessage)
+                .HasMaxLength(2000)
+                .HasColumnName("errorMessage");
+            entity.Property(e => e.InputTokenCount).HasColumnName("inputTokenCount");
+            entity.Property(e => e.Model)
+                .IsRequired()
+                .HasMaxLength(100)
+                .HasColumnName("model");
+            entity.Property(e => e.OutputTokenCount).HasColumnName("outputTokenCount");
+            entity.Property(e => e.Purpose)
+                .IsRequired()
+                .HasMaxLength(30)
+                .HasColumnName("purpose");
+            entity.Property(e => e.RequestedBy).HasColumnName("requestedBy");
+            entity.Property(e => e.Status)
+                .IsRequired()
+                .HasMaxLength(30)
+                .HasColumnName("status");
+
+            entity.HasOne(d => d.Case).WithMany(p => p.Airequests)
+                .HasForeignKey(d => d.CaseId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_AIREQUESTS_caseId");
+
+            entity.HasOne(d => d.CaseMessage).WithMany(p => p.Airequests)
+                .HasForeignKey(d => d.CaseMessageId)
+                .HasConstraintName("FK_AIREQUESTS_caseMessageId");
+
+            entity.HasOne(d => d.RequestedByNavigation).WithMany(p => p.Airequests)
+                .HasForeignKey(d => d.RequestedBy)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_AIREQUESTS_requestedBy");
+        });
+
         modelBuilder.Entity<Attributekey>(entity =>
         {
             entity.ToTable("ATTRIBUTEKEYS");
@@ -461,6 +513,9 @@ public partial class AdviseCareContext : DbContext
                 .HasDefaultValueSql("(newsequentialid())")
                 .HasColumnName("caseId");
             entity.Property(e => e.AdvisorId).HasColumnName("advisorId");
+            entity.Property(e => e.AiReturnedAt)
+                .HasPrecision(3)
+                .HasColumnName("aiReturnedAt");
             entity.Property(e => e.ClosedAt)
                 .HasPrecision(3)
                 .HasColumnName("closedAt");
@@ -649,6 +704,11 @@ public partial class AdviseCareContext : DbContext
                 .IsRequired()
                 .HasMaxLength(1000)
                 .HasColumnName("messageText");
+            entity.Property(e => e.Origin)
+                .IsRequired()
+                .HasMaxLength(30)
+                .HasDefaultValue("human")
+                .HasColumnName("origin");
 
             entity.HasOne(d => d.Author).WithMany(p => p.Casemessages)
                 .HasForeignKey(d => d.AuthorId)
@@ -2013,6 +2073,7 @@ public partial class AdviseCareContext : DbContext
             entity.Property(e => e.ConsentPurposeId).HasColumnName("consentPurposeId");
             entity.Property(e => e.CreatedBy).HasColumnName("createdBy");
             entity.Property(e => e.Description).HasColumnName("description");
+            entity.Property(e => e.IsAiEligible).HasColumnName("isAiEligible");
             entity.Property(e => e.Status)
                 .IsRequired()
                 .HasMaxLength(30)

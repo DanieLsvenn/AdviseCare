@@ -169,7 +169,7 @@ export function CaseMessages({
     try {
       const payload = await clientApiRequest<unknown>("CaseMessages/ai/suggest-reply", {
         method: "POST",
-        body: { caseId, instruction: aiInstruction.trim() || null },
+        body: { caseId, instruction: aiInstruction.trim() },
         redirectOnUnauthorized: true,
         timeoutMs: 90_000,
       });

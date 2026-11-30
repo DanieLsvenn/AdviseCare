@@ -43,7 +43,7 @@ namespace AdviseCare.Application.Services
 
         private readonly IGenericRepository<Casemessage> _caseMessageRepository;
         private readonly IGenericRepository<Casemessageattachment> _attachmentRepository;
-        private readonly IGenericRepository<AiRequest> _aiRequestRepository;
+        private readonly IGenericRepository<Airequest> _aiRequestRepository;
         private readonly IGenericRepository<Case> _caseRepository;
         private readonly ICaseAccessService _caseAccessService;
         private readonly IActivityLogService _activityLogService;
@@ -53,7 +53,7 @@ namespace AdviseCare.Application.Services
         public CaseMessageService(
             IGenericRepository<Casemessage> caseMessageRepository,
             IGenericRepository<Casemessageattachment> attachmentRepository,
-            IGenericRepository<AiRequest> aiRequestRepository,
+            IGenericRepository<Airequest> aiRequestRepository,
             IGenericRepository<Case> caseRepository,
             ICaseAccessService caseAccessService,
             IActivityLogService activityLogService,
@@ -216,7 +216,7 @@ namespace AdviseCare.Application.Services
             if (messageText.Length > 1000)
                 throw new ValidationException("Message text cannot exceed 1000 characters.");
 
-            AiRequest? aiRequest = null;
+            Airequest? aiRequest = null;
             if (AiRequestId.HasValue)
             {
                 if (!isAdvisor)

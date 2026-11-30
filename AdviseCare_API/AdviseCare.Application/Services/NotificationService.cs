@@ -275,6 +275,9 @@ namespace AdviseCare.Application.Services
         {
             var account = await _accountRepository.GetByIdAsync(AccountId)
                 ?? throw new NotFoundException("Account not found.");
+            // The non-login AdviseCare AI account (isSystem) never receives notifications or emails
+            if (account.IsSystem)
+                return;
 
             if (await IsChannelEnabledAsync(AccountId, "inApp"))
             {

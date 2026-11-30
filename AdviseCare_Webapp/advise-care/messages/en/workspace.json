@@ -545,5 +545,7 @@
     "term": "Term",
     "validFrom": "Valid from",
     "subject": "Subject (per-subject data only)"
-  }
+  },
+  "isAiEligible": "AI advisor allowed",
+  "isAiEligibleHint": "Academic categories only. The Programme Head may hand a simple case of this category to AdviseCare AI."
 }

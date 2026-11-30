@@ -117,11 +117,11 @@ export function MatchingQueue() {
     setAiCasesLoading(true);
     setAiCasesError("");
     try {
-      const payload = await clientApiGet<unknown>("ai/cases/handled");
+      const payload = await clientApiGet<unknown>("AiCases");
       setAiCases(
         listOf(payload).map((item) => ({
           caseId: str(item.caseId),
-          studentName: str(item.studentName),
+          studentName: str(item.studentFullName),
           categoryName: str(item.categoryName),
           requestReason: str(item.requestReason),
           openedAt: str(item.openedAt),
@@ -151,7 +151,7 @@ export function MatchingQueue() {
       setAiSuitabilityLoading(true);
       setAiSuitabilityError("");
       setAiSuitability(null);
-      clientApiGet<unknown>(`ai/cases/${encodeURIComponent(selectedId)}/suitability`)
+      clientApiGet<unknown>(`AiCases/${encodeURIComponent(selectedId)}/suitability`)
         .then((payload) => {
           if (!active) return;
           const result = unwrap(payload);
@@ -343,9 +343,9 @@ export function MatchingQueue() {
     setAiAssigning(true);
     setAiAssignError("");
     try {
-      await clientApiRequest(`ai/cases/${encodeURIComponent(selected.caseId)}/assign`, {
-        method: "POST",
-        body: { note: aiNoteRef.current.trim() || null },
+      await clientApiRequest(`AiCases/${encodeURIComponent(selected.caseId)}/assign`, {
+        method: "PUT",
+        body: { note: aiNoteRef.current.trim() },
         redirectOnUnauthorized: true,
       });
       setAiAssignedNotice(t("ai.assigned", { student: selected.studentName }));
@@ -387,7 +387,7 @@ export function MatchingQueue() {
     setReturningAiCase(item.caseId);
     setReturnAiError("");
     try {
-      await clientApiRequest(`ai/cases/${encodeURIComponent(item.caseId)}/return`, {
+      await clientApiRequest(`AiCases/${encodeURIComponent(item.caseId)}/return`, {
         method: "PUT",
         body: { reason: returnReasonRef.current.trim() || t("ai.returnDefaultReason") },
         redirectOnUnauthorized: true,

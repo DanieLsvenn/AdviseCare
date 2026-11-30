@@ -1,6 +1,7 @@
 using AdviseCare.Application.Contracts.Requests.Case;
 using AdviseCare.Application.Contracts.Requests.Consent;
 using AdviseCare.Application.Contracts.Responses.Case;
+using AdviseCare.Application.DTOs;
 using AdviseCare.Application.Exceptions;
 using AdviseCare.Application.Interfaces.Repository;
 using AdviseCare.Application.Interfaces.Services;
@@ -89,7 +90,7 @@ namespace AdviseCare.Application.Services
                 SubjectId = c.SubjectId,
                 SupportCategoryId = c.SupportCategoryId,
                 AdvisorEmail = c.Advisor?.IsSystem == true ? string.Empty : c.Advisor?.Email ?? string.Empty,
-                AdvisorFullName = c.Advisor?.IsSystem == true ? "AdviseCare AI" : c.Advisor?.FullName ?? string.Empty,
+                AdvisorFullName = c.Advisor?.IsSystem == true ? AiSystemAccount.FullName : c.Advisor?.FullName ?? string.Empty,
                 CategoryName = c.SupportCategory.CategoryName,
                 OpenedByFullName = c.OpenedByNavigation?.FullName ?? string.Empty,
                 RequestReason = c.RequestReason,
@@ -130,7 +131,7 @@ namespace AdviseCare.Application.Services
                     SubjectId = c.SubjectId,
                     SupportCategoryId = c.SupportCategoryId,
                     AdvisorEmail = c.Advisor?.IsSystem == true ? string.Empty : c.Advisor?.Email ?? string.Empty,
-                    AdvisorFullName = c.Advisor?.IsSystem == true ? "AdviseCare AI" : c.Advisor?.FullName ?? string.Empty,
+                    AdvisorFullName = c.Advisor?.IsSystem == true ? AiSystemAccount.FullName : c.Advisor?.FullName ?? string.Empty,
                     CategoryName = c.SupportCategory.CategoryName,
                     OpenedByFullName = c.OpenedByNavigation?.FullName ?? string.Empty,
                     RequestReason = c.RequestReason,
@@ -177,7 +178,7 @@ namespace AdviseCare.Application.Services
                 SubjectId = caseRecord.SubjectId,
                 SupportCategoryId = caseRecord.SupportCategoryId,
                 AdvisorEmail = caseRecord.Advisor?.IsSystem == true ? string.Empty : caseRecord.Advisor?.Email ?? string.Empty,
-                AdvisorFullName = caseRecord.Advisor?.IsSystem == true ? "AdviseCare AI" : caseRecord.Advisor?.FullName ?? string.Empty,
+                AdvisorFullName = caseRecord.Advisor?.IsSystem == true ? AiSystemAccount.FullName : caseRecord.Advisor?.FullName ?? string.Empty,
                 CategoryName = caseRecord.SupportCategory.CategoryName,
                 OpenedByFullName = caseRecord.OpenedByNavigation?.FullName ?? string.Empty,
                 RequestReason = caseRecord.RequestReason,
@@ -224,7 +225,7 @@ namespace AdviseCare.Application.Services
                 SubjectId = c.SubjectId,
                 SupportCategoryId = c.SupportCategoryId,
                 AdvisorEmail = c.Advisor?.IsSystem == true ? string.Empty : c.Advisor?.Email ?? string.Empty,
-                AdvisorFullName = c.Advisor?.IsSystem == true ? "AdviseCare AI" : c.Advisor?.FullName ?? string.Empty,
+                AdvisorFullName = c.Advisor?.IsSystem == true ? AiSystemAccount.FullName : c.Advisor?.FullName ?? string.Empty,
                 CategoryName = c.SupportCategory.CategoryName,
                 OpenedByFullName = c.OpenedByNavigation?.FullName ?? string.Empty,
                 RequestReason = c.RequestReason,
@@ -435,7 +436,7 @@ namespace AdviseCare.Application.Services
                 SubjectId = c.SubjectId,
                 SupportCategoryId = c.SupportCategoryId,
                 AdvisorEmail = c.Advisor?.IsSystem == true ? string.Empty : c.Advisor?.Email ?? string.Empty,
-                AdvisorFullName = c.Advisor?.IsSystem == true ? "AdviseCare AI" : c.Advisor?.FullName ?? string.Empty,
+                AdvisorFullName = c.Advisor?.IsSystem == true ? AiSystemAccount.FullName : c.Advisor?.FullName ?? string.Empty,
                 CategoryName = c.SupportCategory.CategoryName,
                 OpenedByFullName = c.OpenedByNavigation?.FullName ?? string.Empty,
                 RequestReason = c.RequestReason,
