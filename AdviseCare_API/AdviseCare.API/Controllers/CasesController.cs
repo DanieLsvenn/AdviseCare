@@ -55,7 +55,7 @@ namespace AdviseCare.API.Controllers
         [SwaggerOperation(Summary = "[Programme Head] Search/Filter cases",
             Description = "Filters cases by student, advisor, support category, subject, support type, stage, priority, severity (low/moderate/high/critical, or notRated for cases not rated yet) and status. Empty fields are ignored. " +
                 "sortBy = openedAt (default, newest first) or urgency (severity with not rated right after critical, then priority, then oldest). " +
-                "E.g. ?studentId=...&status=open shows which advisors already handle the student (WF2 step 3.2.3).")]
+                "E.g. ?studentId=...&status=open shows which advisors already handle the student (WF4 step 1.2.3).")]
         [SwaggerResponse(StatusCodes.Status400BadRequest, "- One or more validation errors occurred (the errors field lists each invalid field).", typeof(ErrorResponse))]
         [SwaggerResponse(StatusCodes.Status401Unauthorized, "- No valid sign-in token (missing, expired, or its session was ended).", typeof(ErrorResponse))]
         [SwaggerResponse(StatusCodes.Status403Forbidden, "- Your role cannot use this route.", typeof(ErrorResponse))]
@@ -69,7 +69,7 @@ namespace AdviseCare.API.Controllers
         [HttpPost]
         [Authorize(Roles = "Student,Academic Advisor,Wellbeing Advisor")]
         [SwaggerOperation(Summary = "[Student, Academic Advisor, Wellbeing Advisor] Create case",
-            Description = "Student (WF2): leave studentId empty; subjectId only for academic categories; sharedAttributes (each a dataAttributeId with an optional shareReason of up to 1000 characters) must belong to the category's consent purpose; they are granted as consents and recorded on the case (CASE_ATTRIBUTE) in the same save, and requestReason holds only the overall story. " +
+            Description = "Student (WF3): leave studentId empty; subjectId only for academic categories; sharedAttributes (each a dataAttributeId with an optional shareReason of up to 1000 characters) must belong to the category's consent purpose; they are granted as consents and recorded on the case (CASE_ATTRIBUTE) in the same save, and requestReason holds only the overall story. " +
                 "The case starts at stage pending with priority medium and waits in the matching queue; the Programme Heads are notified.\n\n" +
                 "Advisor (EX3): give the studentId of an active student and a category of your own type; priority optional; sharedAttributes must stay empty. " +
                 "The case starts at stage assigned with you as its advisor, and the student is notified with your contact information.")]
@@ -104,7 +104,7 @@ namespace AdviseCare.API.Controllers
         [HttpGet("matching-queue")]
         [Authorize(Roles = "Programme Head")]
         [SwaggerOperation(Summary = "[Programme Head] Get the queue of unassigned cases",
-            Description = "Lists the cases without an advisor that are not closed, by severity (not rated right after critical), then priority, then oldest first (WF2 step 3.1). " +
+            Description = "Lists the cases without an advisor that are not closed, by severity (not rated right after critical), then priority, then oldest first (WF4 step 1.1). " +
                 "pendingTakeOnRequestCount is the number of advisors' take-on requests waiting for the case (the red dot on its Requests button; GET /api/TakeOnRequests/search?caseId=...).")]
         [SwaggerResponse(StatusCodes.Status401Unauthorized, "- No valid sign-in token (missing, expired, or its session was ended).", typeof(ErrorResponse))]
         [SwaggerResponse(StatusCodes.Status403Forbidden, "- Your role cannot use this route.", typeof(ErrorResponse))]
@@ -243,7 +243,7 @@ namespace AdviseCare.API.Controllers
         [HttpPut("{id}/priority")]
         [Authorize(Roles = "Academic Advisor,Wellbeing Advisor,Student Welfare Officer,Programme Head")]
         [SwaggerOperation(Summary = "[Academic Advisor, Wellbeing Advisor, Student Welfare Officer, Programme Head] Change the priority of a case",
-            Description = "priority = low, medium, high or urgent. Allowed for the case's advisor, the Programme Head, and a Welfare Officer who received a referral of the case (WF2b step 2.2).")]
+            Description = "priority = low, medium, high or urgent. Allowed for the case's advisor, the Programme Head, and a Welfare Officer who received a referral of the case (EX25 step 2.2).")]
         [SwaggerResponse(StatusCodes.Status400BadRequest, "- One or more validation errors occurred (the errors field lists each invalid field).", typeof(ErrorResponse))]
         [SwaggerResponse(StatusCodes.Status401Unauthorized, "- No valid sign-in token (missing, expired, or its session was ended).", typeof(ErrorResponse))]
         [SwaggerResponse(StatusCodes.Status403Forbidden, "- Your role cannot use this route.\n- You cannot change the priority of this case.", typeof(ErrorResponse))]

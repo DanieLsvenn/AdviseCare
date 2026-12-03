@@ -231,7 +231,7 @@ namespace AdviseCare.Application.Services
             };
         }
 
-        // Helper: the Welfare Officer may only act on an open case that was referred to them and that they accepted (WF2 8.2)
+        // Helper: the Welfare Officer may only act on an open case that was referred to them and that they accepted (WF4 6.2)
         private async Task EnsureWelfareCaseAsync(Guid OfficerId, Guid CaseId)
         {
             var caseRecord = await _caseRepository.GetByIdAsync(CaseId)

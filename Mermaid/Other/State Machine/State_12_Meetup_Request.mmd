@@ -1,0 +1,14 @@
+---
+title: AdviseCare - State Machine - Meet-up Request
+---
+
+stateDiagram-v2
+    direction LR
+    [*] --> pending : student or advisor requests a meet-up (case contacted or followUp)
+    pending --> pending : the other side changes the date (sent back, change count + 1)
+    pending --> accepted : the other side accepts (meet-up scheduled, contacted -> followUp)
+    pending --> declined : the other side declines with a reason
+    pending --> cancelled : the side that proposed the current date withdraws it, or the case is closed or changes advisor
+    accepted --> [*]
+    declined --> [*]
+    cancelled --> [*]

@@ -20,7 +20,7 @@ namespace AdviseCare.Application.Contracts.Requests.Case
         public string SortBy { get; set; } = "openedAt";
     }
 
-    // Student (WF2): leave StudentId empty; SharedAttributes optional (one per data attribute, each with an optional reason); the priority is always medium.
+    // Student (WF3): leave StudentId empty; SharedAttributes optional (one per data attribute, each with an optional reason); the priority is always medium.
     // Advisor (EX3): StudentId required; SharedAttributes must stay empty; Priority optional.
     public class CreateCaseRequest
     {

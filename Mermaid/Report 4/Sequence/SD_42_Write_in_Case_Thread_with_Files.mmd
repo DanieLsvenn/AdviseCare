@@ -1,0 +1,29 @@
+---
+title: AdviseCare - Sequence Diagram SD-42 - Write in the Case Thread with Files
+---
+%%{init: {"theme":"base","themeVariables":{"background":"#ffffff","textColor":"#000000","primaryColor":"#ffffff","primaryTextColor":"#000000","primaryBorderColor":"#000000","secondaryColor":"#ffffff","secondaryTextColor":"#000000","secondaryBorderColor":"#000000","tertiaryColor":"#ffffff","tertiaryTextColor":"#000000","tertiaryBorderColor":"#000000","lineColor":"#000000","mainBkg":"#ffffff","secondBkg":"#ffffff","nodeBorder":"#000000","clusterBkg":"#ffffff","clusterBorder":"#000000","defaultLinkColor":"#000000","actorBkg":"#ffffff","actorBorder":"#000000","actorTextColor":"#000000","actorLineColor":"#000000","signalColor":"#000000","signalTextColor":"#000000","labelBoxBkgColor":"#ffffff","labelBoxBorderColor":"#000000","labelTextColor":"#000000","noteBkgColor":"#ffffff","noteBorderColor":"#000000","noteTextColor":"#000000","activationBkgColor":"#ffffff","activationBorderColor":"#000000","sequenceNumberColor":"#000000","attributeBackgroundColor":"#ffffff","classBackground":"#ffffff","classBorder":"#000000"}}}%%
+sequenceDiagram
+    autonumber
+    actor U as Student or current Advisor
+    participant W as Web App
+    participant C as CaseMessageService
+    participant CA as CaseAccessService
+    participant AI as AiCaseService
+    participant N as NotificationService
+    participant DB as SQL Server
+    U->>W: Open the case page
+    W->>C: GET /api/CaseMessages/search?caseId=...
+    C->>CA: Caller is the case's student or its current advisor (QC-238)
+    C-->>W: Messages (origin human / aiAssisted / ai) with their file names
+    U->>W: Write a message (1-1000 characters), attach up to 5 files
+    W->>C: POST /api/CaseMessages/with-files (multipart)
+    C->>DB: Check an advisor is assigned and the case is not closed, then INSERT CASEMESSAGES + CASEMESSAGEATTACHMENTS (file bytes, name, type, size) in one save
+    C->>N: NotifyAsync(other side)
+    opt case handled by the AI advisor and the writer is the student
+        C->>AI: HandleStudentMessageAsync(caseId, text)
+        Note over AI: see SD-45
+    end
+    U->>W: Download a file
+    W->>C: GET /api/CaseMessages/attachments/{id}
+    C->>CA: Same reader check
+    C-->>W: File bytes

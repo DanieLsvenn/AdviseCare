@@ -12,7 +12,7 @@ sequenceDiagram
     participant K as AttributeKeyService
     participant N as NotificationService
     participant DB as SQL Server
-    ADM->>W: Import student data (WF5)
+    ADM->>W: Import student data (WF1 step 6)
     W->>SD: POST /api/StudentData/import
     SD->>DB: INSERT STUDENTDATA rows (one save)
     SD->>I: CheckAsync(adminId)

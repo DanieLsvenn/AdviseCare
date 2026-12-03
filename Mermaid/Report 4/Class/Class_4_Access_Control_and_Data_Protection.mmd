@@ -42,7 +42,7 @@ classDiagram
     AttributeKeysController --> IAttributeKeyService : uses
     class IAccessGuardService {
         +CheckAccessAsync(AccessorId, StudentId, DataAttributeIds, ConsentPurposeId) List~AccessDecision~
-        +CheckAccessForStudentsAsync(AccessorId, StudentIds, DataAttributeIds) List~AccessDecision~
+        +CheckAccessForStudentsAsync(AccessorId, StudentIds, DataAttributeIds, ConsentPurposeId) List~AccessDecision~
         +LogAccessAsync(AccessorId, StudentId, StudentDataId, ConsentPurposeId, AccessedResource) void
         +LogAccessBatchAsync(AccessorId, Entries) void
     }

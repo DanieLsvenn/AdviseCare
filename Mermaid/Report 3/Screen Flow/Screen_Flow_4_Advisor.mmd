@@ -1,0 +1,27 @@
+---
+title: AdviseCare - Screen Flow - Academic Advisor and Wellbeing Advisor
+---
+%%{init: {"theme":"base","themeVariables":{"background":"#ffffff","textColor":"#000000","primaryColor":"#ffffff","primaryTextColor":"#000000","primaryBorderColor":"#000000","lineColor":"#000000","mainBkg":"#ffffff","nodeBorder":"#000000","clusterBkg":"#ffffff","clusterBorder":"#000000","edgeLabelBackground":"#ffffff","fontSize":"13px"}}}%%
+flowchart LR
+    HOME(("Sign in")) --> MC["My cases<br/>/advisor/caseload"]
+    MC -->|"Open a case for a student"| OUT["Outreach form<br/>/advisor/outreach"]
+    OUT -->|"case starts assigned"| CP
+    MC -->|"open a case"| CP["Case page<br/>/advisor/cases/{id}"]
+    CP -->|"stage: contacted, followUp, closed"| CP
+    CP --> TH["Case thread: messages with files; AI Suggest a reply / Summarise"]
+    CP --> MU["Meet-ups: request, accept, change date, decline, cancel, held / missed"]
+    CP --> NT["Case notes: draft, finalize"]
+    CP -->|"Shared data"| SD["Student data<br/>/advisor/students/{id} (only shared values, logged)"]
+    SD --> HIS["View as of a date / compare<br/>/advisor/students/{id}/historical, /compare"]
+    CP -->|"Refer"| REFN["Referral form (advisor or Welfare Officer)"]
+    CP -->|"Ask for more data"| CRQ["Consent request form"]
+    CP --> CHG["Request a case advisor change"]
+    MC --> SIN["Students in need<br/>/advisor/students-in-need (flags and waiting cases of my type)"]
+    SIN -->|"Ask to take on (note)"| MYR["My requests: edit note, withdraw"]
+    MC --> SCH["My schedule<br/>/advisor/schedule (week, meet-up blocks)"]
+    SCH -->|"open a block"| CP
+    MC --> RF["Referrals<br/>/advisor/referrals (accept / return)"]
+    RF -->|"accepted"| CP
+    MC --> CR["Consent requests<br/>/advisor/consent-requests"]
+    MC --> COR["Corrections<br/>/advisor/corrections (approve / reject)"]
+    MC --> EMA["Emergency access<br/>/advisor/emergency-access (request, active)"]

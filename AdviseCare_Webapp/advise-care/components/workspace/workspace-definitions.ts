@@ -972,6 +972,8 @@ export function getWorkspaceDefinitions(
             emptyTitle: t("myCasesEmptyTitle"),
             emptyBody: t("myCasesEmptyBody"),
             rowHref: "/advisor/cases/:caseId",
+            // EX3: the advisor opens a case for a student they noticed, without waiting for a request
+            primaryLink: { label: t("openCaseForStudent"), href: "/advisor/outreach", icon: "person_add" },
             queryFields: [
               select("currentStage", caseStageOptions),
               select("priority", priorityOptions),

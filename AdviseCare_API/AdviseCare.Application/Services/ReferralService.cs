@@ -8,7 +8,7 @@ using System.Linq.Expressions;
 
 namespace AdviseCare.Application.Services
 {
-    // Referrals: the case's advisor refers it to another advisor (EX4) or to the Welfare Officer (WF2 step 8.2 / WF2b).
+    // Referrals: the case's advisor refers it to another advisor (EX4) or to the Welfare Officer (WF4 step 6.2 / EX25).
     // - an advisor who accepts becomes the case's advisor (stage referred -> assigned)
     // - the Welfare Officer who accepts does not take the case: the advisor keeps it and the stage stays referred
     // - a returned referral puts the case back to the stage it had before, with the reason in the stage history

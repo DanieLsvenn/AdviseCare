@@ -54,7 +54,7 @@ namespace AdviseCare.API.Controllers
         // Search Case notes of a case
         [HttpGet("search")]
         [SwaggerOperation(Summary = "[Academic Advisor, Wellbeing Advisor, Student Welfare Officer, Programme Head] Get the notes of a case",
-            Description = "caseId is required; isFinalized is optional. Lists the case's finalized notes plus the caller's own drafts, oldest first (staff of the case only), e.g. the Welfare Officer reading the advisor's notes (WF2b step 2.1).")]
+            Description = "caseId is required; isFinalized is optional. Lists the case's finalized notes plus the caller's own drafts, oldest first (staff of the case only), e.g. the Welfare Officer reading the advisor's notes (EX25 step 2.1).")]
         [SwaggerResponse(StatusCodes.Status400BadRequest, "- One or more validation errors occurred (the errors field lists each invalid field).", typeof(ErrorResponse))]
         [SwaggerResponse(StatusCodes.Status401Unauthorized, "- No valid sign-in token (missing, expired, or its session was ended).", typeof(ErrorResponse))]
         [SwaggerResponse(StatusCodes.Status403Forbidden, "- Your role cannot use this route.", typeof(ErrorResponse))]

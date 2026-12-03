@@ -28,6 +28,8 @@ classDiagram
         +Create() POST /
         +Update() PUT /:id
         +Import() POST /import
+        +PreviewImport() POST /import/preview
+        +SearchStaff() GET /staff/search
         +SendLinkingEmails() POST /linking-emails
         +Activate() PUT /:id/activate
         +Deactivate() PUT /:id/deactivate
@@ -37,6 +39,7 @@ classDiagram
         +GetAccountRoleById() GET /:accountId/roles/:roleId
         +SearchAccountRole() GET /roles/search
         +CreateAccountRole() POST /roles
+        +UpdateAccountRoles() PUT /:id/roles
         +DeleteAccountRole() DELETE /:accountId/roles/:roleId
     }
     AccountsController --> IAccountService : uses
@@ -81,6 +84,9 @@ classDiagram
         +CreateAsync(request) CreateAccountResponse
         +UpdateAsync(AccountId, request) UpdateAccountResponse
         +ImportAsync(request) ImportAccountResponse
+        +PreviewImportAsync(request) PreviewAccountImportResponse
+        +UpdateAccountRolesAsync(AccountId, request) UpdateAccountRolesResponse
+        +SearchStaffAsync(request) List~SearchStaffAccountResponse~
         +SendLinkingEmailsAsync(request) SendLinkingEmailResponse
         +ActivateAsync(AccountId) bool
         +DeactivateAsync(ActorId, AccountId) bool
@@ -207,6 +213,7 @@ classDiagram
         +DateTime? resetTokenExpiresAt
         +string userName
         +DateTime createdAt
+        +bool isSystem
         +string linkStatus
         +string preferredLanguage
         +string status

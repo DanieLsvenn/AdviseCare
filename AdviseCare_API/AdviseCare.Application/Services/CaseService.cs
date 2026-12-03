@@ -10,7 +10,7 @@ using System.Linq.Expressions;
 
 namespace AdviseCare.Application.Services
 {
-    // Cases: support requests by students (WF2), cases opened by advisors (EX3), matching by the Programme Head (WF2 step 3),
+    // Cases: support requests by students (WF3), cases opened by advisors (EX3), matching by the Programme Head (WF4 step 1),
     // the advisor's case workflow (stages, close, reopen, priority), the Programme Head's severity, the unassigned cases advisors may ask
     // to take on ("Students in need") and the case stage history (CASESTAGEHISTORIES, insert-only).
     // CASES.advisorId is the only advisor-student link: an advisor advises a student while holding one of their cases that is not closed.
@@ -246,7 +246,7 @@ namespace AdviseCare.Application.Services
         }
 
         // Create Case:
-        // - a student requests support (WF2): stage pending, priority medium, no advisor; the chosen data attributes of the category's purpose
+        // - a student requests support (WF3): stage pending, priority medium, no advisor; the chosen data attributes of the category's purpose
         //   are granted as consents and recorded on the case with the student's notes (CASE_ATTRIBUTE) in the same save; the Programme Heads are notified
         // - an advisor opens a case for a student (EX3): stage assigned with the advisor; the student is notified with the advisor's contact information
         public async Task<CreateCaseResponse> CreateAsync(Guid CreatorId, CreateCaseRequest request)

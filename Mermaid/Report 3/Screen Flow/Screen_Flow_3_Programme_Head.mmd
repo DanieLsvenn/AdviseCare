@@ -1,0 +1,22 @@
+---
+title: AdviseCare - Screen Flow - Programme Head
+---
+%%{init: {"theme":"base","themeVariables":{"background":"#ffffff","textColor":"#000000","primaryColor":"#ffffff","primaryTextColor":"#000000","primaryBorderColor":"#000000","lineColor":"#000000","mainBkg":"#ffffff","nodeBorder":"#000000","clusterBkg":"#ffffff","clusterBorder":"#000000","edgeLabelBackground":"#ffffff","fontSize":"13px"}}}%%
+flowchart LR
+    HOME(("Sign in")) --> MQ["Matching queue<br/>/head/matching (severity, priority, oldest)"]
+    MQ -->|"select a case"| CD["Case panel: reason, shared attribute names, severity and priority pickers"]
+    CD -->|"Assign advisor"| AS["Case assigned; student and advisor notified"]
+    CD -->|"Requests (red dot)"| RQ["Take-on requests pop-up: Approve / Decline with a reason"]
+    RQ -->|"Approve"| AS
+    CD -->|"AI suitability (11 rules)"| AIS["Send to AI advisor (optional note)"]
+    MQ -->|"Handled by AI"| AIL["AI cases list: Hand back with a reason"]
+    AIL -->|"back to the queue"| MQ
+    MQ --> SIN["Students in need<br/>/head/students-in-need (flags, Run check)"]
+    SIN -->|"Open case"| OC["Pick an advisor: case opened from the flag"]
+    SIN -->|"Dismiss"| DIS["Reason; flag dismissed"]
+    SIN -->|"Requests (red dot)"| RQ
+    MQ --> CCR["Case change requests<br/>/head/assignment-changes (approve / reject)"]
+    MQ --> ESC["Escalations<br/>/head/escalations (respond)"]
+    MQ --> ALL["All cases<br/>/head/cases (reassign, priority, history)"]
+    MQ --> WRK["Advisor workload<br/>/head/advisor-workload"]
+    MQ --> RPT["Case reports<br/>/head/reports (filters, caseload and closure, export Excel/CSV/PDF)"]

@@ -1,0 +1,26 @@
+---
+title: AdviseCare - Sequence Diagram SD-41 - Cancel or Record a Meet-up
+---
+%%{init: {"theme":"base","themeVariables":{"background":"#ffffff","textColor":"#000000","primaryColor":"#ffffff","primaryTextColor":"#000000","primaryBorderColor":"#000000","secondaryColor":"#ffffff","secondaryTextColor":"#000000","secondaryBorderColor":"#000000","tertiaryColor":"#ffffff","tertiaryTextColor":"#000000","tertiaryBorderColor":"#000000","lineColor":"#000000","mainBkg":"#ffffff","secondBkg":"#ffffff","nodeBorder":"#000000","clusterBkg":"#ffffff","clusterBorder":"#000000","defaultLinkColor":"#000000","actorBkg":"#ffffff","actorBorder":"#000000","actorTextColor":"#000000","actorLineColor":"#000000","signalColor":"#000000","signalTextColor":"#000000","labelBoxBkgColor":"#ffffff","labelBoxBorderColor":"#000000","labelTextColor":"#000000","noteBkgColor":"#ffffff","noteBorderColor":"#000000","noteTextColor":"#000000","activationBkgColor":"#ffffff","activationBorderColor":"#000000","sequenceNumberColor":"#000000","attributeBackgroundColor":"#ffffff","classBackground":"#ffffff","classBorder":"#000000"}}}%%
+sequenceDiagram
+    autonumber
+    actor U as Student or Advisor
+    actor ADV as Advisor
+    participant W as Web App
+    participant M as MeetupRequestService
+    participant N as NotificationService
+    participant DB as SQL Server
+    ADV->>W: My schedule (week view)
+    W->>M: GET /api/MeetupSchedules/search?from=...&to=...
+    M-->>W: Scheduled, held and missed blocks + pending requests (dashed)
+    alt cancel before it starts
+        U->>W: Cancel with a reason
+        W->>M: PUT /api/MeetupSchedules/{id}/cancel {cancelReason}
+        M->>DB: Check status scheduled and start time in the future, then UPDATE cancelled, cancelledBy, cancelledAt
+        M->>N: NotifyAsync(other side)
+    else after it started
+        ADV->>W: Mark held or missed
+        W->>M: PUT /api/MeetupSchedules/{id}/complete or /missed
+        M->>DB: Check caller is the meet-up's advisor and the start time passed, then UPDATE completed or missed
+    end
+    Note over M,DB: CaseService calls CancelOpenMeetupsForCaseAsync when a case closes or changes advisor: pending requests and meet-ups not started become cancelled

@@ -28,7 +28,7 @@ flowchart TB
             UC06(["UC-06<br/>Import Accounts"])
             UC07(["UC-07<br/>Send Account-Linking Emails"])
             UC08(["UC-08<br/>Manage Accounts"])
-            UC09(["UC-09<br/>Manage Account Roles"])
+            UC09(["UC-09<br/>Change Account Role"])
             UC10(["UC-10<br/>Manage Student Profiles"])
             UC01 ~~~ UC02 ~~~ UC03 ~~~ UC04 ~~~ UC05 ~~~ UC06 ~~~ UC07 ~~~ UC08 ~~~ UC09 ~~~ UC10
         end
@@ -58,7 +58,8 @@ flowchart TB
             UC27(["UC-27<br/>Decide Emergency Access"])
             UC28(["UC-28<br/>Execute Cryptographic Erasure"])
             UC29(["UC-29<br/>Rotate Master Key"])
-            UC18 ~~~ UC19 ~~~ UC20 ~~~ UC21 ~~~ UC22 ~~~ UC23 ~~~ UC24 ~~~ UC25 ~~~ UC26 ~~~ UC27 ~~~ UC28 ~~~ UC29
+            UC18 ~~~ UC19 ~~~ UC20 ~~~ UC21 ~~~ UC22 ~~~ UC23 ~~~ UC24 ~~~ UC25 ~~~ UC26 ~~~ UC27
+            UC28 ~~~ UC29
         end
         subgraph SDA["Student Data Management"]
             UC30(["UC-30<br/>Import Student Data"])
@@ -67,8 +68,9 @@ flowchart TB
             UC33(["UC-33<br/>View and Export Own Record"])
             UC34(["UC-34<br/>Request Data Correction"])
             UC35(["UC-35<br/>Review Correction Request"])
-            UC30 ~~~ UC31 ~~~ UC32 ~~~ UC33 ~~~ UC34 ~~~ UC35
             UC61(["UC-61<br/>Manage Early-Support Indicators"])
+            UC67(["UC-67<br/>Import Transcript PDFs"])
+            UC30 ~~~ UC31 ~~~ UC32 ~~~ UC33 ~~~ UC34 ~~~ UC35 ~~~ UC61 ~~~ UC67
         end
         subgraph SUP["Support Requests and Case Matching"]
             UC36(["UC-36<br/>Request Support"])
@@ -78,9 +80,14 @@ flowchart TB
             UC40(["UC-40<br/>Reassign Case"])
             UC41(["UC-41<br/>Request Case Advisor Change"])
             UC42(["UC-42<br/>Decide Case Advisor Change"])
-            UC36 ~~~ UC37 ~~~ UC38 ~~~ UC39 ~~~ UC40 ~~~ UC41 ~~~ UC42
             UC62(["UC-62<br/>Handle Early-Support Flags"])
-            UC63(["UC-63<br/>Request Flagged Student"])
+            UC63(["UC-63<br/>Request to Take On a Student"])
+            UC72(["UC-72<br/>Set Case Severity"])
+            UC74(["UC-74<br/>Send Case to AI Advisor"])
+            UC75(["UC-75<br/>Hand Back AI Case"])
+            UC77(["UC-77<br/>Decide Take-On Request"])
+            UC36 ~~~ UC37 ~~~ UC38 ~~~ UC39 ~~~ UC40 ~~~ UC41 ~~~ UC42 ~~~ UC62 ~~~ UC63 ~~~ UC72
+            UC74 ~~~ UC75 ~~~ UC77
         end
         subgraph CWF["Case Workflow and Referrals"]
             UC43(["UC-43<br/>View Assigned Cases"])
@@ -90,9 +97,16 @@ flowchart TB
             UC47(["UC-47<br/>Refer Case"])
             UC48(["UC-48<br/>Answer Referral"])
             UC49(["UC-49<br/>View Case History"])
-            UC43 ~~~ UC44 ~~~ UC45 ~~~ UC46 ~~~ UC47 ~~~ UC48 ~~~ UC49
             UC59(["UC-59<br/>Write in Case Thread"])
             UC60(["UC-60<br/>Rate Closed Case"])
+            UC68(["UC-68<br/>Request Meet-up"])
+            UC69(["UC-69<br/>Answer Meet-up Request"])
+            UC70(["UC-70<br/>Cancel or Record Meet-up"])
+            UC71(["UC-71<br/>View My Schedule"])
+            UC73(["UC-73<br/>Get AI Help in Case Thread"])
+            UC76(["UC-76<br/>Talk to AI Advisor"])
+            UC43 ~~~ UC44 ~~~ UC45 ~~~ UC46 ~~~ UC47 ~~~ UC48 ~~~ UC49 ~~~ UC59 ~~~ UC60 ~~~ UC68
+            UC69 ~~~ UC70 ~~~ UC71 ~~~ UC73 ~~~ UC76
         end
         subgraph WEL["Student Welfare"]
             UC50(["UC-50<br/>Record Interventions"])
@@ -107,10 +121,10 @@ flowchart TB
             UC56(["UC-56<br/>View Case Report"])
             UC57(["UC-57<br/>View Caseload and Closure Report"])
             UC58(["UC-58<br/>Export Report"])
-            UC56 ~~~ UC57 ~~~ UC58
             UC64(["UC-64<br/>View Welfare Statistics"])
             UC65(["UC-65<br/>View Cohort Data"])
             UC66(["UC-66<br/>Export Statistics"])
+            UC56 ~~~ UC57 ~~~ UC58 ~~~ UC64 ~~~ UC65 ~~~ UC66
         end
     end
     %% actor - use case associations
@@ -212,6 +226,25 @@ flowchart TB
     PH --- UC65
     SWO --- UC66
     PH --- UC66
+    ADM --- UC67
+    STU --- UC68
+    AA --- UC68
+    WA --- UC68
+    STU --- UC69
+    AA --- UC69
+    WA --- UC69
+    STU --- UC70
+    AA --- UC70
+    WA --- UC70
+    AA --- UC71
+    WA --- UC71
+    PH --- UC72
+    AA --- UC73
+    WA --- UC73
+    PH --- UC74
+    PH --- UC75
+    STU --- UC76
+    PH --- UC77
     linkStyle default stroke-width: 1pt;
     classDef actor fill:transparent,stroke:transparent,stroke-width:0px;
     class ALL,ADM,STW,PH,AA,WA,SWO,STU actor;

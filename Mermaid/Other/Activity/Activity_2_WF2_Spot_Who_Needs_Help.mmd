@@ -1,0 +1,22 @@
+---
+title: AdviseCare - Activity Diagram - WF2 The System Spots Who Needs Help and a Person Opens the Case
+---
+
+flowchart TD
+    S((Start: flags raised in WF1)) --> P1[Programme Head opens Students in need: flags by severity, priority, oldest - never the value]
+    S --> V1[Advisor opens Students in need: flags and waiting cases of their support type]
+    V1 --> V2[Advisor asks to take a student on, with a note; Programme Heads notified]
+    V2 --> P1
+    P1 --> D1{Decision on the flag}
+    D1 -->|Approve a request| P2[Approve in the Requests pop-up: case opened for that advisor, other requests cancelled]
+    D1 -->|Open case directly| P3[Pick an advisor of the rule's support type: case opened]
+    D1 -->|Not needed| P4[Dismiss with a reason: flag dismissed]
+    D1 -->|Decline a request| P5[Decline with a reason: advisor notified, flag stays open] --> P1
+    O1[Advisor notices a student on their own] --> O2[My cases - Open a case for a student: student, category, subject, priority, reason]
+    P2 --> C1[Case in stage assigned with the rule's category, the flag's severity, priority and subject]
+    P3 --> C1
+    O2 --> C2[Case in stage assigned with that advisor]
+    C1 --> N1[Student notified with the advisor's contact information]
+    C2 --> N1
+    N1 --> X((End: continue in WF4 step 3))
+    P4 --> X2((End))

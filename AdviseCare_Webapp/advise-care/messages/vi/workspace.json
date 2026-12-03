@@ -547,5 +547,6 @@
     "subject": "Môn học (chỉ dữ liệu theo môn)"
   },
   "isAiEligible": "Cho phép cố vấn AI",
-  "isAiEligibleHint": "Chỉ áp dụng cho danh mục học tập. Trưởng chương trình có thể giao trường hợp đơn giản thuộc danh mục này cho AdviseCare AI."
+  "isAiEligibleHint": "Chỉ áp dụng cho danh mục học tập. Trưởng chương trình có thể giao trường hợp đơn giản thuộc danh mục này cho AdviseCare AI.",
+  "openCaseForStudent": "Mở hồ sơ cho sinh viên"
 }

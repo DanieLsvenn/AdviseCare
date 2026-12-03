@@ -1,21 +1,21 @@
 ﻿Student,Data attribute,Value,Term,Valid from,Subject
-ngophanthanhcong123456@gmail.com,GPA,"7,2",Fall 2026,2026-11-12,
-ngophanthanhcong123456@gmail.com,Subject mark,7.5,Fall 2026,2026-11-12,PRN212
-ngophanthanhcong123456@gmail.com,Subject mark,6.9,Fall 2026,2026-11-12,SWP391
-ngophanthanhcong123456@gmail.com,Attendance rate,88,Fall 2026,2026-11-12,PRN212
-ngophanthanhcong123456@gmail.com,Attendance rate,92,Fall 2026,2026-11-12,SWP391
-ngophanthanhcong123456@gmail.com,Credits earned,96,Fall 2026,2026-11-12,
-ngophanthanhcong123456@gmail.com,Failed subjects,0,Fall 2026,2026-11-12,
-ngophanthanhcong123456@gmail.com,Absent slots,4,Fall 2026,2026-11-12,PRN212
-ngophanthanhcong123456@gmail.com,Absent slots,2,Fall 2026,2026-11-12,SWP391
-ngophanthanhcong123456@gmail.com,Late submissions,1,Fall 2026,2026-11-12,PRN212
-ngophanthanhcong123456@gmail.com,Late submissions,0,Fall 2026,2026-11-12,SWP391
-ngophanthanhcong123456@gmail.com,LMS logins per week,6.5,Fall 2026,2026-11-12,
+ngophanthanhcong123456@gmail.com,GPA,"4,6",Fall 2026,2026-11-12,
+ngophanthanhcong123456@gmail.com,Subject mark,3.8,Fall 2026,2026-11-12,PRN212
+ngophanthanhcong123456@gmail.com,Subject mark,4.2,Fall 2026,2026-11-12,SWP391
+ngophanthanhcong123456@gmail.com,Attendance rate,72,Fall 2026,2026-11-12,PRN212
+ngophanthanhcong123456@gmail.com,Attendance rate,85,Fall 2026,2026-11-12,SWP391
+ngophanthanhcong123456@gmail.com,Credits earned,84,Fall 2026,2026-11-12,
+ngophanthanhcong123456@gmail.com,Failed subjects,2,Fall 2026,2026-11-12,
+ngophanthanhcong123456@gmail.com,Absent slots,11,Fall 2026,2026-11-12,PRN212
+ngophanthanhcong123456@gmail.com,Absent slots,5,Fall 2026,2026-11-12,SWP391
+ngophanthanhcong123456@gmail.com,Late submissions,4,Fall 2026,2026-11-12,PRN212
+ngophanthanhcong123456@gmail.com,Late submissions,2,Fall 2026,2026-11-12,SWP391
+ngophanthanhcong123456@gmail.com,LMS logins per week,3.9,Fall 2026,2026-11-12,
 ngophanthanhcong123456@gmail.com,Tuition outstanding,0,Fall 2026,2026-11-12,
 ngophanthanhcong123456@gmail.com,Part-time work hours,0,Fall 2026,2026-11-12,
 ngophanthanhcong123456@gmail.com,Commute time,20,Fall 2026,2026-11-12,
 ngophanthanhcong123456@gmail.com,Accommodation status,family,Fall 2026,2026-11-12,
-ngophanthanhcong123456@gmail.com,Academic warning level,none,Fall 2026,2026-11-12,
+ngophanthanhcong123456@gmail.com,Academic warning level,level1,Fall 2026,2026-11-12,
 ngophanthanhcong123456@gmail.com,Family income bracket,middle,Fall 2026,2026-11-12,
 ngophanthanhcong123456@gmail.com,Transport mode,bus,Fall 2026,2026-11-12,
 ngophanthanhcong123456@gmail.com,Financial difficulty,false,Fall 2026,2026-11-12,
@@ -25,7 +25,7 @@ ngophanthanhcong123456@gmail.com,First-generation student,false,Fall 2026,2026-1
 ngophanthanhcong123456@gmail.com,Scholarship status,partial,Fall 2026,2026-11-12,
 t3nt3nyulie@gmail.com,GPA,4.8,Fall 2026,2026-11-12,
 t3nt3nyulie@gmail.com,Subject mark,4.5,Fall 2026,2026-11-12,DBI202
-t3nt3nyulie@gmail.com,Subject mark,5.6,Fall 2026,2026-11-12,CSD201
+t3nt3nyulie@gmail.com,Subject mark,4.1,Fall 2026,2026-11-12,CSD201
 t3nt3nyulie@gmail.com,Attendance rate,68,Fall 2026,2026-11-12,DBI202
 t3nt3nyulie@gmail.com,Attendance rate,80,Fall 2026,2026-11-12,CSD201
 t3nt3nyulie@gmail.com,Credits earned,54,Fall 2026,2026-11-12,

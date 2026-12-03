@@ -117,7 +117,7 @@ namespace AdviseCare.API.Controllers
         [Authorize(Roles = "Academic Advisor,Wellbeing Advisor,Student Welfare Officer")]
         [SwaggerOperation(Summary = "[Academic Advisor, Wellbeing Advisor, Student Welfare Officer] Accept a pending referral sent to me",
             Description = "An advisor receiver becomes the case's advisor (stage referred -> assigned) and the student gets the new contact information. " +
-                "A Welfare Officer receiver works on the case while the advisor keeps it (stage stays referred, WF2b step 6). The sender is notified.")]
+                "A Welfare Officer receiver works on the case while the advisor keeps it (stage stays referred, EX25 step 6). The sender is notified.")]
         [SwaggerResponse(StatusCodes.Status401Unauthorized, "- No valid sign-in token (missing, expired, or its session was ended).", typeof(ErrorResponse))]
         [SwaggerResponse(StatusCodes.Status403Forbidden, "- Your role cannot use this route.\n- Only the receiver can answer a referral.", typeof(ErrorResponse))]
         [SwaggerResponse(StatusCodes.Status404NotFound, "- Account not found.\n- Referral not found.\n- Case not found.", typeof(ErrorResponse))]

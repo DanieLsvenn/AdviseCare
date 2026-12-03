@@ -1,0 +1,17 @@
+---
+title: AdviseCare - Screen Flow - Data Protection Steward
+---
+%%{init: {"theme":"base","themeVariables":{"background":"#ffffff","textColor":"#000000","primaryColor":"#ffffff","primaryTextColor":"#000000","primaryBorderColor":"#000000","lineColor":"#000000","mainBkg":"#ffffff","nodeBorder":"#000000","clusterBkg":"#ffffff","clusterBorder":"#000000","edgeLabelBackground":"#ffffff","fontSize":"13px"}}}%%
+flowchart LR
+    HOME(("Sign in")) --> PUR["Consent purposes<br/>/steward/purposes"]
+    PUR -->|"create, attach attributes, activate, retire"| PUR
+    PUR --> POL["Access policies<br/>/steward/policies (draft, activate, revoke, test)"]
+    PUR --> ATT["Data attributes<br/>/steward/attributes (data type, per subject, summary method, archive)"]
+    PUR --> CHI["Consent history<br/>/steward/consents"]
+    PUR --> ALG["Access and processing records<br/>/steward/access-records"]
+    ALG -->|"flagged entry"| REV["Review the entry (resolved / dismissed); export processing records"]
+    PUR --> ERA["Erasure queue<br/>/steward/erasure"]
+    ERA -->|"verify and execute"| DONE["Key destroyed, values erased, student notified"]
+    PUR --> EMR["Emergency access review<br/>/steward/emergency-reviews"]
+    EMR -->|"approve with a time limit / reject with a reason"| EMR
+    PUR --> KEY["Encryption key status<br/>/steward/keys (rewrap)"]

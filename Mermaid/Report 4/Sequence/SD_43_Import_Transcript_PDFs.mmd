@@ -1,0 +1,32 @@
+---
+title: AdviseCare - Sequence Diagram SD-43 - Import Transcript PDFs
+---
+%%{init: {"theme":"base","themeVariables":{"background":"#ffffff","textColor":"#000000","primaryColor":"#ffffff","primaryTextColor":"#000000","primaryBorderColor":"#000000","secondaryColor":"#ffffff","secondaryTextColor":"#000000","secondaryBorderColor":"#000000","tertiaryColor":"#ffffff","tertiaryTextColor":"#000000","tertiaryBorderColor":"#000000","lineColor":"#000000","mainBkg":"#ffffff","secondBkg":"#ffffff","nodeBorder":"#000000","clusterBkg":"#ffffff","clusterBorder":"#000000","defaultLinkColor":"#000000","actorBkg":"#ffffff","actorBorder":"#000000","actorTextColor":"#000000","actorLineColor":"#000000","signalColor":"#000000","signalTextColor":"#000000","labelBoxBkgColor":"#ffffff","labelBoxBorderColor":"#000000","labelTextColor":"#000000","noteBkgColor":"#ffffff","noteBorderColor":"#000000","noteTextColor":"#000000","activationBkgColor":"#ffffff","activationBorderColor":"#000000","sequenceNumberColor":"#000000","attributeBackgroundColor":"#ffffff","classBackground":"#ffffff","classBorder":"#000000"}}}%%
+sequenceDiagram
+    autonumber
+    actor ADM as System Administrator
+    participant W as Web App
+    participant S as StudentDataService
+    participant R as TranscriptPdfReader
+    participant K as AttributeKeyService
+    participant I as IndicatorFlagService
+    participant DB as SQL Server
+    ADM->>W: Academic results import - drop grade and attendance PDFs, Read and check
+    W->>S: POST /api/StudentData/transcripts/preview (files)
+    loop each PDF
+        S->>R: Read(bytes)
+        R-->>S: Student ID, semesters, subject rows (mark or attendance)
+        S->>DB: Check the student is active, each term and subject exists, ranges, duplicates, one file per student and type
+    end
+    S-->>W: Per file: rows, errors, warnings (nothing stored)
+    ADM->>W: Remove the files with errors, Import
+    W->>S: POST /api/StudentData/transcripts/import (files)
+    S->>S: Read and check again
+    alt any file has errors
+        S-->>W: 400 with the errors, nothing imported
+    else all valid
+        S->>K: Get or create each student's key for Subject mark / Attendance rate
+        S->>DB: INSERT STUDENTDATA rows (encrypted, per subject and term, provenanceNote = file name), ACTIVITYLOGS transcriptImported (one save)
+        S->>I: Run the early-support check
+        S-->>W: Imported count per file
+    end

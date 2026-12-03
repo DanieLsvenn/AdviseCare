@@ -1,0 +1,32 @@
+---
+title: AdviseCare - Activity Diagram - WF4 The Case Is Matched and Advised Under Consent
+---
+
+flowchart TD
+    S((Start: case in the matching queue)) --> B1[Programme Head opens the matching queue, sets severity and priority]
+    B1 --> D0{Who takes the case?}
+    D0 -->|Advisor's take-on request| B2[Approve the request in the pop-up]
+    D0 -->|Pick an advisor| B3[Assign an advisor of the case's type]
+    D0 -->|Simple academic case| B4[Send to the AI advisor - WF6]
+    B2 --> B5[Stage assigned; student gets the advisor's contact information, advisor notified]
+    B3 --> B5
+    B5 --> C1[Advisor opens the case and the student's data: only shared values, the rest exists-not-shared, every value shown logged]
+    C1 --> D2{More data needed?}
+    D2 -->|Yes| C2[Send a consent request - EX7] --> C3
+    D2 -->|No| C3[Advisor moves the case to contacted]
+    C3 --> C4[Write in the thread; optional AI Suggest a reply - sent message labelled AI-assisted]
+    C4 --> C5[Student or advisor requests a meet-up; the other side accepts, changes the date or declines]
+    C5 --> D3{Accepted?}
+    D3 -->|No, change date| C5
+    D3 -->|Yes| C6[Meet-up scheduled on My schedule; stage followUp]
+    D3 -->|Declined| C4
+    C6 --> C7[Advisor records case notes and finalizes them]
+    C7 --> D4{Needs someone else?}
+    D4 -->|Another advisor| C8[Refer the case - EX4]
+    D4 -->|Money matter| C9[Refer to the Welfare Officer - EX25]
+    D4 -->|No| C10
+    C8 --> C10
+    C9 --> C10[Advisor follows up and closes the case; open meet-ups cancelled; student notified]
+    C10 --> C11[Student may rate the case - EX19]
+    C11 --> X((End))
+    B4 --> X2((End: WF6))

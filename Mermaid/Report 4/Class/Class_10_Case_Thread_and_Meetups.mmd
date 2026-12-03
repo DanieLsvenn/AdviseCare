@@ -1,0 +1,160 @@
+---
+title: AdviseCare - Class Diagram - Case Thread and Meet-ups
+---
+%%{init: {"theme":"base","themeVariables":{"background":"#ffffff","textColor":"#000000","primaryColor":"#ffffff","primaryTextColor":"#000000","primaryBorderColor":"#000000","secondaryColor":"#ffffff","secondaryTextColor":"#000000","secondaryBorderColor":"#000000","tertiaryColor":"#ffffff","tertiaryTextColor":"#000000","tertiaryBorderColor":"#000000","lineColor":"#000000","mainBkg":"#ffffff","secondBkg":"#ffffff","nodeBorder":"#000000","clusterBkg":"#ffffff","clusterBorder":"#000000","defaultLinkColor":"#000000","actorBkg":"#ffffff","actorBorder":"#000000","actorTextColor":"#000000","actorLineColor":"#000000","signalColor":"#000000","signalTextColor":"#000000","labelBoxBkgColor":"#ffffff","labelBoxBorderColor":"#000000","labelTextColor":"#000000","noteBkgColor":"#ffffff","noteBorderColor":"#000000","noteTextColor":"#000000","activationBkgColor":"#ffffff","activationBorderColor":"#000000","sequenceNumberColor":"#000000","attributeBackgroundColor":"#ffffff","classBackground":"#ffffff","classBorder":"#000000"}}}%%
+classDiagram
+    direction LR
+    class CaseMessagesController {
+        +GetAll() GET /
+        +GetById() GET /:id
+        +Search() GET /search
+        +Create() POST /
+        +CreateWithFiles() POST /with-files
+        +DownloadAttachment() GET /attachments/:id
+    }
+    CaseMessagesController --> ICaseMessageService : uses
+    class MeetupRequestsController {
+        +GetAll() GET /
+        +GetById() GET /:id
+        +Search() GET /search
+        +Create() POST /
+        +Update() PUT /:id
+        +Accept() PUT /:id/accept
+        +Decline() PUT /:id/decline
+        +Cancel() PUT /:id/cancel
+    }
+    MeetupRequestsController --> IMeetupRequestService : uses
+    class MeetupSchedulesController {
+        +GetAll() GET /
+        +GetById() GET /:id
+        +Search() GET /search
+        +Cancel() PUT /:id/cancel
+        +Complete() PUT /:id/complete
+        +MarkMissed() PUT /:id/missed
+    }
+    MeetupSchedulesController --> IMeetupRequestService : uses
+    class ICaseMessageService {
+        +GetAll(AuthorId) IEnumerable~GetAllCaseMessageResponse~
+        +GetAllWithPaginationAsync(AuthorId, page, pageSize) IEnumerable~GetAllCaseMessageWithPaginationResponse~
+        +GetByIdAsync(CallerId, CaseMessageId) GetCaseMessageByIdResponse
+        +SearchAsync(CallerId, request) List~SearchCaseMessageResponse~
+        +CreateAsync(CreatorId, request) CreateCaseMessageResponse
+        +CreateWithFilesAsync(CreatorId, request) CreateCaseMessageResponse
+        +DownloadAttachmentAsync(CallerId, CaseMessageAttachmentId) DownloadCaseMessageAttachmentResponse
+    }
+    class CaseMessageService {
+    }
+    CaseMessageService ..|> ICaseMessageService
+    CaseMessageService --> Casemessage : IGenericRepository
+    CaseMessageService --> Casemessageattachment : IGenericRepository
+    CaseMessageService --> Airequest : IGenericRepository
+    CaseMessageService --> Case : IGenericRepository
+    CaseMessageService --> ICaseAccessService : uses
+    CaseMessageService --> IActivityLogService : uses
+    CaseMessageService --> INotificationService : uses
+    CaseMessageService --> IAiCaseService : uses
+    class IMeetupRequestService {
+        +GetAll(CallerId) IEnumerable~GetAllMeetupRequestResponse~
+        +GetAllWithPaginationAsync(CallerId, page, pageSize) IEnumerable~GetAllMeetupRequestWithPaginationResponse~
+        +GetByIdAsync(CallerId, MeetupRequestId) GetMeetupRequestByIdResponse
+        +SearchAsync(CallerId, request) List~SearchMeetupRequestResponse~
+        +CreateAsync(CreatorId, request) CreateMeetupRequestResponse
+        +UpdateAsync(CallerId, MeetupRequestId, request) UpdateMeetupRequestResponse
+        +AcceptAsync(CallerId, MeetupRequestId) AcceptMeetupRequestResponse
+        +DeclineAsync(CallerId, MeetupRequestId, request) DeclineMeetupRequestResponse
+        +CancelAsync(CallerId, MeetupRequestId) CancelMeetupRequestResponse
+        +GetAllScheduleAsync(CallerId) IEnumerable~GetAllMeetupScheduleResponse~
+        +GetAllScheduleWithPaginationAsync(CallerId, page, pageSize) IEnumerable~GetAllMeetupScheduleWithPaginationResponse~
+        +GetScheduleByIdAsync(CallerId, MeetupScheduleId) GetMeetupScheduleByIdResponse
+        +SearchScheduleAsync(CallerId, request) List~SearchMeetupScheduleResponse~
+        +CancelScheduleAsync(CallerId, MeetupScheduleId, request) CancelMeetupScheduleResponse
+        +CompleteScheduleAsync(AdvisorId, MeetupScheduleId) CompleteMeetupScheduleResponse
+        +MarkMissedScheduleAsync(AdvisorId, MeetupScheduleId) MarkMissedMeetupScheduleResponse
+        +CancelOpenMeetupsForCaseAsync(CaseId, ChangedBy, Reason) void
+    }
+    class MeetupRequestService {
+    }
+    MeetupRequestService ..|> IMeetupRequestService
+    MeetupRequestService --> Meetuprequest : IGenericRepository
+    MeetupRequestService --> Meetupschedule : IGenericRepository
+    MeetupRequestService --> Case : IGenericRepository
+    MeetupRequestService --> Casestagehistory : IGenericRepository
+    MeetupRequestService --> ICaseAccessService : uses
+    MeetupRequestService --> IActivityLogService : uses
+    MeetupRequestService --> INotificationService : uses
+    class ICaseAccessService {
+        <<interface, other module>>
+    }
+    class IActivityLogService {
+        <<interface, other module>>
+    }
+    class INotificationService {
+        <<interface, other module>>
+    }
+    class IAiCaseService {
+        <<interface, other module>>
+    }
+    class Case {
+        <<entity, other module>>
+    }
+    class Casestagehistory {
+        <<entity, other module>>
+    }
+    class Airequest {
+        <<entity, other module>>
+    }
+    class Casemessage {
+        +Guid caseMessageId
+        +Guid authorId
+        +Guid caseId
+        +string messageText
+        +DateTime createdAt
+        +string origin
+    }
+    class Casemessageattachment {
+        +Guid caseMessageAttachmentId
+        +Guid caseMessageId
+        +Guid uploadedBy
+        +string contentType
+        +byte[] fileContent
+        +string fileName
+        +int fileSize
+        +DateTime createdAt
+    }
+    class Meetuprequest {
+        +Guid meetupRequestId
+        +Guid advisorId
+        +Guid caseId
+        +Guid proposedBy
+        +Guid requestedBy
+        +Guid? respondedBy
+        +string declineReason
+        +string location
+        +string reason
+        +string room
+        +int durationMinutes
+        +int rescheduleCount
+        +DateTime createdAt
+        +DateTime proposedStartAt
+        +DateTime? respondedAt
+        +DateTime? updatedAt
+        +string status
+    }
+    class Meetupschedule {
+        +Guid meetupScheduleId
+        +Guid? cancelledBy
+        +Guid meetupRequestId
+        +string cancelReason
+        +string location
+        +string room
+        +int durationMinutes
+        +DateTime? cancelledAt
+        +DateTime createdAt
+        +DateTime scheduledStartAt
+        +string status
+    }
+    Case "1" -- "*" Casemessage : caseId
+    Casemessage "1" -- "*" Casemessageattachment : caseMessageId
+    Case "1" -- "*" Meetuprequest : caseId
+    Meetuprequest "1" -- "0..1" Meetupschedule : meetupRequestId
+    Casemessage "0..1" -- "*" Airequest : caseMessageId

@@ -181,7 +181,9 @@ classDiagram
         +Guid dataAttributeId
         +string attributeDescription
         +string attributeName
+        +bool isSubjectSpecific
         +string dataType
+        +string summaryMethod
         +string status
     }
     class Consentpurpose {
@@ -189,6 +191,7 @@ classDiagram
         +Guid createdBy
         +string description
         +string purposeName
+        +bool isForStatistics
         +string status
     }
     class Accesspolicy {

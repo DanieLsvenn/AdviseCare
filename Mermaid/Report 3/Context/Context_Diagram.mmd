@@ -14,30 +14,32 @@ flowchart LR
     GOO[Google Identity Services]
     MAIL[Email Service - Gmail SMTP]
     STO[File Storage - Supabase Storage]
+    AI[AI Provider - Google Gemini]
     EXT[External Support Services]
 
-    ADM -->|"Accounts, roles, student profiles, account and student data imports, terms, faculties, subjects, support categories, external services"| SYS
+    ADM -->|"Accounts, roles, student profiles, account and student data imports, transcript PDFs, terms, faculties, subjects, support categories (AI-eligible), external services"| SYS
     SYS -->|"Account dashboard, import results, linking status, import history"| ADM
 
-    STW -->|"Data attributes, consent purposes, access policies, emergency access decisions, erasure execution, key rotation"| SYS
+    STW -->|"Data attributes (per subject, summary method), consent purposes, access policies, emergency access decisions, erasure execution, key rotation"| SYS
     SYS -->|"Access log, flagged entries, processing records, erasure queue, key status"| STW
 
-    PH -->|"Case matching and reassignment, case change decisions, escalation responses, report filters"| SYS
-    SYS -->|"Matching queue, suggested advisors, case and caseload reports, exported files"| PH
+    PH -->|"Case matching, severity and priority, flag handling, take-on decisions, AI hand-over and hand-back, case change decisions, escalation responses, report filters"| SYS
+    SYS -->|"Matching queue, Students in need (flags, take-on requests), AI suitability, case and caseload reports, statistics, exported files"| PH
 
-    AA -->|"Case notes, stage changes, referrals, consent requests, correction reviews, outreach cases"| SYS
-    SYS -->|"Assigned cases, consented student data, past-date views, notifications"| AA
+    AA -->|"Case notes, stage changes, thread messages and files, meet-ups, take-on requests, referrals, consent requests, correction reviews, outreach cases"| SYS
+    SYS -->|"Assigned cases, Students in need, consented student data, past-date views, AI drafts and summaries, schedule, notifications"| AA
 
-    WA -->|"Case notes, stage changes, referrals, consent requests, correction reviews, outreach cases"| SYS
-    SYS -->|"Assigned cases, consented student data, past-date views, notifications"| WA
+    WA -->|"Case notes, stage changes, thread messages and files, meet-ups, take-on requests, referrals, consent requests, correction reviews, outreach cases"| SYS
+    SYS -->|"Assigned cases, Students in need, consented student data, past-date views, AI drafts and summaries, schedule, notifications"| WA
 
     SWO -->|"Referral answers, interventions, support grants, external referrals, escalations"| SYS
     SYS -->|"Incoming referrals, case notes, overdue follow-ups, escalation responses"| SWO
 
-    STU -->|"Support requests, consent choices, consent request answers, correction requests, access log flags"| SYS
-    SYS -->|"Advisor contact information, case progress, own data and sources, own access log, JSON export"| STU
+    STU -->|"Support requests, consent choices, thread messages and files, meet-up requests and answers, consent request answers, correction requests, access log flags, Ask for a person"| SYS
+    SYS -->|"Advisor contact information, case progress, AI advisor answers, own data by term, own access log, JSON export"| STU
 
     SYS <-->|"Google ID token validation for account linking and sign-in"| GOO
     SYS -->|"Account-linking, password reset and notification emails"| MAIL
     SYS <-->|"Avatar upload and public URL"| STO
+    SYS <-->|"Redacted case thread text in, reply drafts, summaries and AI advisor answers out"| AI
     SWO -.->|"Refers the student offline; the follow-up outcome is recorded in AdviseCare"| EXT

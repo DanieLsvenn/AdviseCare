@@ -1,0 +1,136 @@
+---
+title: AdviseCare - Class Diagram - AI Assistance and AI Advisor
+---
+%%{init: {"theme":"base","themeVariables":{"background":"#ffffff","textColor":"#000000","primaryColor":"#ffffff","primaryTextColor":"#000000","primaryBorderColor":"#000000","secondaryColor":"#ffffff","secondaryTextColor":"#000000","secondaryBorderColor":"#000000","tertiaryColor":"#ffffff","tertiaryTextColor":"#000000","tertiaryBorderColor":"#000000","lineColor":"#000000","mainBkg":"#ffffff","secondBkg":"#ffffff","nodeBorder":"#000000","clusterBkg":"#ffffff","clusterBorder":"#000000","defaultLinkColor":"#000000","actorBkg":"#ffffff","actorBorder":"#000000","actorTextColor":"#000000","actorLineColor":"#000000","signalColor":"#000000","signalTextColor":"#000000","labelBoxBkgColor":"#ffffff","labelBoxBorderColor":"#000000","labelTextColor":"#000000","noteBkgColor":"#ffffff","noteBorderColor":"#000000","noteTextColor":"#000000","activationBkgColor":"#ffffff","activationBorderColor":"#000000","sequenceNumberColor":"#000000","attributeBackgroundColor":"#ffffff","classBackground":"#ffffff","classBorder":"#000000"}}}%%
+classDiagram
+    direction LR
+    class AiAssistController {
+        +SuggestReply() POST /suggest-reply
+        +Summarize() POST /summary
+    }
+    AiAssistController --> IAiAssistService : uses
+    class AiCasesController {
+        +GetAll() GET /
+        +GetSuitability() GET /:id/suitability
+        +Assign() PUT /:id/assign
+        +Return() PUT /:id/return
+        +AskForPerson() PUT /:id/ask-for-person
+    }
+    AiCasesController --> IAiCaseService : uses
+    class IAiAssistService {
+        +SuggestReplyAsync(AdvisorId, request) SuggestReplyAiAssistResponse
+        +SummarizeAsync(AdvisorId, request) SummarizeAiAssistResponse
+    }
+    class AiAssistService {
+    }
+    AiAssistService ..|> IAiAssistService
+    AiAssistService --> Case : IGenericRepository
+    AiAssistService --> Casemessage : IGenericRepository
+    AiAssistService --> IAiService : uses
+    AiAssistService --> IAccessGuardService : uses
+    AiAssistService --> IActivityLogService : uses
+    AiAssistService --> AiTextRedactor : uses
+    class IAiCaseService {
+        +GetAll() IEnumerable~GetAllAiCaseResponse~
+        +GetSuitabilityAsync(ProgrammeHeadId, CaseId) GetAiCaseSuitabilityResponse
+        +AssignAsync(ProgrammeHeadId, CaseId, request) AssignAiCaseResponse
+        +ReturnAsync(ProgrammeHeadId, CaseId, request) ReturnAiCaseResponse
+        +AskForPersonAsync(StudentId, CaseId) ReturnAiCaseResponse
+        +HandleStudentMessageAsync(CaseId, StudentMessage) void
+    }
+    class AiCaseService {
+    }
+    AiCaseService ..|> IAiCaseService
+    AiCaseService --> Case : IGenericRepository
+    AiCaseService --> Account : IGenericRepository
+    AiCaseService --> AccountRole : IGenericRepository
+    AiCaseService --> Airequest : IGenericRepository
+    AiCaseService --> Casemessage : IGenericRepository
+    AiCaseService --> Casestagehistory : IGenericRepository
+    AiCaseService --> Emergencyaccessrequest : IGenericRepository
+    AiCaseService --> Externalreferral : IGenericRepository
+    AiCaseService --> Referral : IGenericRepository
+    AiCaseService --> Takeonrequest : IGenericRepository
+    AiCaseService --> IAiService : uses
+    AiCaseService --> IAccessGuardService : uses
+    AiCaseService --> IActivityLogService : uses
+    AiCaseService --> INotificationService : uses
+    AiCaseService --> AiTextRedactor : uses
+    class IAiService {
+        +SuggestReplyAsync(CaseId, RequestedBy, Input, Instruction) AiCallResult
+        +SummarizeAsync(CaseId, RequestedBy, Input) AiCallResult
+        +AnswerAsAdvisorAsync(CaseId, Input) AiCallResult
+    }
+    class AiService {
+    }
+    AiService ..|> IAiService
+    AiService --> Airequest : IGenericRepository
+    AiService --> IAiProvider : uses
+    class IAccessGuardService {
+        <<interface, other module>>
+    }
+    class IActivityLogService {
+        <<interface, other module>>
+    }
+    class INotificationService {
+        <<interface, other module>>
+    }
+    class AiTextRedactor {
+        <<static helper: removes names, emails, codes, phones, long numbers>>
+    }
+    class Case {
+        <<entity, other module>>
+    }
+    class Casemessage {
+        <<entity, other module>>
+    }
+    class Account {
+        <<entity, other module>>
+    }
+    class AccountRole {
+        <<entity, other module>>
+    }
+    class Casestagehistory {
+        <<entity, other module>>
+    }
+    class Emergencyaccessrequest {
+        <<entity, other module>>
+    }
+    class Externalreferral {
+        <<entity, other module>>
+    }
+    class Referral {
+        <<entity, other module>>
+    }
+    class Takeonrequest {
+        <<entity, other module>>
+    }
+    class Airequest {
+        +Guid aiRequestId
+        +Guid caseId
+        +Guid? caseMessageId
+        +Guid requestedBy
+        +string errorMessage
+        +string model
+        +DateTime createdAt
+        +int inputTokenCount
+        +int outputTokenCount
+        +string purpose
+        +string status
+    }
+    Case "1" -- "*" Airequest : caseId
+    Casemessage "0..1" -- "*" Airequest : caseMessageId
+    Account "1" -- "*" Airequest : requestedBy
+    class IAiProvider {
+        <<interface>>
+        +GenerateAsync(request) AiProviderResponse
+    }
+    class GeminiAiProvider {
+        <<infrastructure, Ai:UseFakeAi = false>>
+    }
+    class FakeAiProvider {
+        <<infrastructure, Ai:UseFakeAi = true>>
+    }
+    GeminiAiProvider ..|> IAiProvider
+    FakeAiProvider ..|> IAiProvider
+    note for AiService "infrastructure; picks the provider from AiSettings, enforces daily limits and the token budget, writes AIREQUESTS"

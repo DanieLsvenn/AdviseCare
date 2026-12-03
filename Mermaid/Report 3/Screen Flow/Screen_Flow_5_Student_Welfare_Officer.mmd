@@ -1,0 +1,13 @@
+---
+title: AdviseCare - Screen Flow - Student Welfare Officer
+---
+%%{init: {"theme":"base","themeVariables":{"background":"#ffffff","textColor":"#000000","primaryColor":"#ffffff","primaryTextColor":"#000000","primaryBorderColor":"#000000","lineColor":"#000000","mainBkg":"#ffffff","nodeBorder":"#000000","clusterBkg":"#ffffff","clusterBorder":"#000000","edgeLabelBackground":"#ffffff","fontSize":"13px"}}}%%
+flowchart LR
+    HOME(("Sign in")) --> INC["Incoming referrals<br/>/welfare/referrals"]
+    INC -->|"accept (priority) / return with a reason"| INC
+    INC -->|"accepted"| WC["Welfare casework<br/>/welfare/cases"]
+    WC --> INT["Interventions: log, outcome, close"]
+    INT --> GR["Support grants: record, revoke"]
+    WC --> EXR["External referrals<br/>/welfare/external-referrals (follow-up date, outcome, overdue)"]
+    EXR --> EXS["External services<br/>/welfare/external-services"]
+    WC --> ESC["Escalations<br/>/welfare/escalations (raise, see the response)"]

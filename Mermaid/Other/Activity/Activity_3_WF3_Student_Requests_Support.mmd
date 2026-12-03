@@ -1,0 +1,18 @@
+---
+title: AdviseCare - Activity Diagram - WF3 Student Requests Support and Chooses What to Share
+---
+
+flowchart TD
+    S((Start)) --> A1[Student signs in and opens Request support]
+    A1 --> A2[Choose support type and category, and the subject for an academic request]
+    A2 --> A3[Write the reason]
+    A3 --> A4[System offers the active attributes of the category's consent purpose]
+    A4 --> D1{Share any data?}
+    D1 -->|Yes| A5[Tick attributes, each with an optional note; each becomes a consent for that purpose and a CASE_ATTRIBUTE row]
+    D1 -->|No| A6
+    A5 --> A6[Submit: case created, stage pending, priority medium, severity not rated; Programme Heads notified]
+    A6 --> A7[Case waits in the matching queue; advisors of its type see it in Students in need]
+    A7 --> D2{Look at own data?}
+    D2 -->|Yes| A8[Private data: own values by term, total or average per attribute, per-subject panel]
+    D2 -->|No| X((End: continue in WF4))
+    A8 --> X

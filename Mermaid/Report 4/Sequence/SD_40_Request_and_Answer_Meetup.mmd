@@ -1,0 +1,34 @@
+---
+title: AdviseCare - Sequence Diagram SD-40 - Request and Answer a Meet-up
+---
+%%{init: {"theme":"base","themeVariables":{"background":"#ffffff","textColor":"#000000","primaryColor":"#ffffff","primaryTextColor":"#000000","primaryBorderColor":"#000000","secondaryColor":"#ffffff","secondaryTextColor":"#000000","secondaryBorderColor":"#000000","tertiaryColor":"#ffffff","tertiaryTextColor":"#000000","tertiaryBorderColor":"#000000","lineColor":"#000000","mainBkg":"#ffffff","secondBkg":"#ffffff","nodeBorder":"#000000","clusterBkg":"#ffffff","clusterBorder":"#000000","defaultLinkColor":"#000000","actorBkg":"#ffffff","actorBorder":"#000000","actorTextColor":"#000000","actorLineColor":"#000000","signalColor":"#000000","signalTextColor":"#000000","labelBoxBkgColor":"#ffffff","labelBoxBorderColor":"#000000","labelTextColor":"#000000","noteBkgColor":"#ffffff","noteBorderColor":"#000000","noteTextColor":"#000000","activationBkgColor":"#ffffff","activationBorderColor":"#000000","sequenceNumberColor":"#000000","attributeBackgroundColor":"#ffffff","classBackground":"#ffffff","classBorder":"#000000"}}}%%
+sequenceDiagram
+    autonumber
+    actor A as Student or Advisor (requester)
+    actor B as Other side
+    participant W as Web App
+    participant M as MeetupRequestService
+    participant CA as CaseAccessService
+    participant N as NotificationService
+    participant DB as SQL Server
+    A->>W: Case page - Request a meet-up (date, start time, duration, location, room, reason)
+    W->>M: POST /api/MeetupRequests
+    M->>CA: Caller is the case's student or current advisor
+    M->>DB: Check stage contacted/followUp, Mon-Fri 08:30-11:30 or 13:30-18:00 Vietnam time, 15-minute steps, no pending request, no overlap with a scheduled meet-up
+    M->>DB: INSERT MEETUPREQUESTS (pending, proposedBy = requester, advisorId)
+    M->>N: NotifyAsync(other side)
+    B->>W: Open the request
+    alt accept
+        W->>M: PUT /api/MeetupRequests/{id}/accept
+        M->>DB: Check caller is not proposedBy, the time is still free
+        M->>DB: UPDATE request accepted + INSERT MEETUPSCHEDULES (scheduled) + case contacted -> followUp with a CASESTAGEHISTORIES row (one save)
+        M->>N: NotifyAsync(requester)
+    else change date
+        W->>M: PUT /api/MeetupRequests/{id} (new date, time, duration, location, room)
+        M->>DB: UPDATE request (proposedBy = this side, rescheduleCount + 1, still pending)
+        M->>N: NotifyAsync(other side)
+    else decline
+        W->>M: PUT /api/MeetupRequests/{id}/decline {declineReason}
+        M->>DB: UPDATE request declined, respondedBy
+        M->>N: NotifyAsync(requester) with the reason
+    end

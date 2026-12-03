@@ -11,10 +11,10 @@
 ## Mục lục
 
 1. [Chuẩn bị trước khi demo](#1-chuẩn-bị-trước-khi-demo)
-2. [Bức tranh tổng thể & kịch bản demo gợi ý](#2-bức-tranh-tổng-thể--kịch-bản-demo-gợi-ý)
+2. [Sáu luồng chính & thứ tự demo](#2-sáu-luồng-chính--thứ-tự-demo)
 3. [Phần A — Quản trị viên (Admin): dựng dữ liệu nền](#3-phần-a--quản-trị-viên-admin-dựng-dữ-liệu-nền)
 4. [Phần B — Cán bộ bảo vệ dữ liệu (Steward): thiết lập quy tắc truy cập](#4-phần-b--cán-bộ-bảo-vệ-dữ-liệu-steward-thiết-lập-quy-tắc-truy-cập)
-5. [Phần C — LUỒNG CHÍNH: Sinh viên xin hỗ trợ → Trưởng chương trình ghép → Cố vấn xử lý](#5-phần-c--luồng-chính)
+5. [Phần C — Luồng chính WF3–WF4: Sinh viên xin hỗ trợ → Trưởng chương trình ghép → Cố vấn xử lý](#5-phần-c--luồng-chính-wf3wf4)
 6. [Phần D — Các tình huống mở rộng](#6-phần-d--các-tình-huống-mở-rộng)
 7. [Phần E — Quyền riêng tư của sinh viên](#7-phần-e--quyền-riêng-tư-của-sinh-viên)
 8. [Phần F — Steward giám sát](#8-phần-f--steward-giám-sát)
@@ -60,7 +60,7 @@ Thư mục `demo-samples` cũ đã được thay bằng `AdviseCare_Mock_Data` (
 | ---- | ---------- | ---------------- |
 | [`account_import.xlsx`](./AdviseCare_Mock_Data/account_import.xlsx) (hoặc `.csv`) | Admin → "Tài khoản" → "Nhập từ Excel" | 2 tài khoản sinh viên Google thật của nhóm (`ngophanthanhcong123456@gmail.com`, `t3nt3nyulie@gmail.com`). **Lần đầu bị từ chối** vì ô `academicStatus` dòng 3 là `eenrolled` → sửa thành `enrolled` rồi nhập lại → tạo 2 tài khoản |
 | [`mock_data_sum2026.xlsx`](./AdviseCare_Mock_Data/mock_data_sum2026.xlsx) (hoặc `.csv`) | Admin → "Nhập dữ liệu sinh viên" | 56 dòng Summer 2026 cho 2 sinh viên trên. **Lần đầu bị từ chối** vì `Financial difficulty` của Công là `no` → sửa thành `false` → nhập 56 dòng |
-| [`mock_data_fall2026.xlsx`](./AdviseCare_Mock_Data/mock_data_fall2026.xlsx) (hoặc `.csv`) | cùng chỗ trên | 48 dòng Fall 2026 (mỗi sinh viên thiếu 4 mục để thấy "thiếu dữ liệu"). **Lần đầu bị từ chối** vì GPA của Công là `7,2` → sửa thành `7.2` → nhập 48 dòng; Thành bị 4 cờ hỗ trợ sớm |
+| [`mock_data_fall2026.xlsx`](./AdviseCare_Mock_Data/mock_data_fall2026.xlsx) (hoặc `.csv`) | cùng chỗ trên | 48 dòng Fall 2026 (mỗi sinh viên thiếu 4 mục để thấy "thiếu dữ liệu"). **Lần đầu bị từ chối** vì GPA của Công là `4,6` → sửa thành `4.6` → nhập 48 dòng; cả hai sinh viên đều trượt 2 môn kỳ Fall 2026 (Công: PRN212 3.8, SWP391 4.2; Thành: DBI202 4.5, CSD201 4.1) nên cả hai bị cờ hỗ trợ sớm (điểm danh thấp, GPA thấp, trượt 2 môn); riêng Thành thêm cờ nợ học phí |
 | [`Transcripts/`](./AdviseCare_Mock_Data/Transcripts) (5 file PDF) | Admin → "Nhập kết quả học tập" | Bảng điểm (`Transcript_…`) và file điểm danh (`Attendance_…`) của 2 sinh viên trên, cùng điểm môn và tỉ lệ điểm danh như 2 file trên. Tải cả 5 file cùng lúc: **`Transcript_SE182739_invalid.pdf` bị lỗi** (DBI202 ghi `45`) nên cả đợt không nhập được → gỡ file đó → nhập 4 file → 16 giá trị |
 
 > Dữ liệu mẫu trong script SQL (các tài khoản giả, các ca, đồng ý...) vẫn giữ nguyên để hệ thống trông như thật; các file import chỉ dùng 2 tài khoản Google thật để demo liên kết và đăng nhập. Cột `Subject` (mã môn, ví dụ `PRN212`) chỉ điền cho các mục theo môn: Attendance rate, Absent slots, Late submissions, Subject mark.
@@ -74,34 +74,39 @@ Tài khoản `student@gmail.com` hiện **đã có dữ liệu thử** (2 yêu c
 
 ---
 
-## 2. Bức tranh tổng thể & kịch bản demo gợi ý
+## 2. Sáu luồng chính & thứ tự demo
 
-### 2.1. Luồng nghiệp vụ trong một câu
+### 2.1. Sáu luồng chính (chính thức từ 03/12/2026, giống `AdviseCare_Workflow_List.txt` WF1–WF6)
 
-> Admin dựng tài khoản & dữ liệu sinh viên → Steward quy định "ai được xem dữ liệu gì, vì mục đích gì" → **Sinh viên gửi yêu cầu & tự chọn dữ liệu chia sẻ** → Trưởng chương trình **ghép cố vấn** → Cố vấn **liên hệ, theo dõi, ghi chú, đóng ca** (xem dữ liệu đã được sinh viên cho phép, mọi lần xem đều bị ghi log) → Sinh viên xem lại **ai đã xem dữ liệu của mình** → Steward giám sát.
+> Dữ liệu vào (WF1) → hệ thống và nhân viên phát hiện sinh viên cần giúp (WF2) → sinh viên xin hỗ trợ và tự chọn dữ liệu chia sẻ (WF3) → ca được ghép và tư vấn trong phạm vi đồng ý (WF4) → sinh viên dùng quyền riêng tư (WF5) → AI hỗ trợ ca đơn giản và Trưởng chương trình báo cáo (WF6).
+
+Chuẩn bị (không thuộc luồng chính): Admin dựng danh mục (EX11, mục A.3, A.4, A.6) và Steward thiết lập dữ liệu, mục đích, chính sách (EX26, Phần B).
+
+| Luồng | Ai | Làm gì | Mục |
+| --- | --- | --- | --- |
+| WF1 | Admin | Import tài khoản (sửa ô lỗi rồi import), gửi email liên kết, import dữ liệu Hè + Thu 2026 (sửa ô lỗi), tuỳ chọn: bảng điểm PDF; sau import hệ thống chạy kiểm tra cờ | A.1, A.5, A.5b |
+| WF2 | Trưởng CT, Cố vấn | "Sinh viên cần hỗ trợ": cố vấn xin nhận cờ của Thành, Trưởng CT duyệt → ca mở cho cố vấn; Trưởng CT "Mở ca" trực tiếp trên cờ của Công; cố vấn tự "Mở ca cho sinh viên" (outreach) | D.1 + tab "Sinh viên cần hỗ trợ" |
+| WF3 | Sinh viên | Gửi yêu cầu hỗ trợ học tập, chia sẻ Attendance rate + Subject mark kèm ghi chú; xem "Dữ liệu riêng tư" theo kỳ | C.1 |
+| WF4 | Trưởng CT, Cố vấn, Sinh viên | Đặt mức nghiêm trọng, ghép cố vấn; cố vấn chỉ thấy dữ liệu được chia sẻ (có ghi log), nhắn tin với "Gợi ý trả lời" bằng AI, chuyển "Đã liên hệ", hẹn gặp (chấp nhận → "Đang theo dõi"), ghi chú, đóng ca | C.2, C.3 |
+| WF5 | Sinh viên, Steward | "Lịch sử xem", rút đồng ý một thuộc tính, cố vấn thấy "không được chia sẻ", Steward thực hiện xoá mật mã | E, F |
+| WF6 | Trưởng CT, Sinh viên | Kiểm tra 11 điều kiện AI, giao ca cho AI, sinh viên hỏi, "Gặp người thật" → ca về hàng chờ; xuất báo cáo Excel | G |
+
+Vòng đời một ca hỗ trợ:
 
 ```
 Sinh viên ── gửi yêu cầu (+ chọn dữ liệu chia sẻ) ──► [Chờ ghép]
-Trưởng CT ── ghép cố vấn ────────────────────────► [Đã ghép]
+Trưởng CT ── ghép cố vấn / duyệt xin nhận / mở ca từ cờ ─► [Đã ghép]   (cố vấn tự mở ca: vào thẳng [Đã ghép])
 Cố vấn ── liên hệ SV ────────────────────────────► [Đã liên hệ]
-Cố vấn ── theo dõi tiếp ─────────────────────────► [Đang theo dõi]
+Hai bên ── chấp nhận lịch hẹn ───────────────────► [Đang theo dõi]
 Cố vấn ── đóng ca ───────────────────────────────► [Đã đóng]   (có thể "Mở lại")
-          └─ nhánh: chuyển tuyến sang Welfare ───► [Đã chuyển tuyến] ─ Welfare xử lý xong ─► quay về cố vấn
+          └─ nhánh: chuyển tuyến sang Welfare (EX25) ─► [Đã chuyển tuyến] ─ Welfare xử lý xong ─► quay về cố vấn
 ```
 
-### 2.2. Thứ tự demo gợi ý
+### 2.2. Thứ tự demo
 
-**Bản ngắn (~15 phút) — "xương sống" của app**
+**Bản Review 3 (~18 phút):** chạy WF1 → WF6 theo bảng trên (kịch bản bấm từng bước nằm trong kịch bản thuyết trình chi tiết).
 
-| #   | Ai        | Làm gì                                                      | Mục |
-| --- | --------- | ----------------------------------------------------------- | --- |
-| 1   | Admin     | Import `studentdata_demo.csv` (để cố vấn có dữ liệu mà xem) | A.5 |
-| 2   | Sinh viên | Gửi yêu cầu hỗ trợ học tập + chia sẻ GPA, Attendance        | C.1 |
-| 3   | Trưởng CT | Ghép cố vấn                                                 | C.2 |
-| 4   | Cố vấn    | Mở ca, xem dữ liệu được chia sẻ, ghi chú, chuyển giai đoạn  | C.3 |
-| 5   | Sinh viên | Xem tiến độ ca + "Lịch sử xem" (cố vấn đã xem gì)           | C.4 |
-
-**Bản đầy đủ (30+ phút):** bản ngắn + Phần B (Steward) + Phần D (outreach, yêu cầu đồng ý, chuyển tuyến Welfare, đổi cố vấn) + Phần E (quyền riêng tư) + Phần F (giám sát) + Phần G (báo cáo).
+**Bản đầy đủ (30+ phút):** sáu luồng chính + Phần D (yêu cầu đồng ý, chuyển tuyến Welfare EX25, đổi cố vấn, chuyển cấp, truy cập khẩn cấp) + Phần F (giám sát) + "cỗ máy thời gian" và yêu cầu sửa dữ liệu.
 
 ---
 
@@ -186,7 +191,7 @@ Thao tác (file `.xlsx` hoặc `.csv`):
    | Có hiệu lực từ          | `Valid from`                                                         |
    | Cột môn học             | `Subject` _(chỉ cần cho dữ liệu theo môn)_                           |
 
-3. Bấm **"Kiểm tra dữ liệu"** (chạy thử) → lần đầu báo **1 lỗi**: GPA của Công là `7,2` (dấu phẩy không phải số). Sửa thành `7.2` trong bảng xem trước rồi kiểm tra lại → **48 dòng hợp lệ**.
+3. Bấm **"Kiểm tra dữ liệu"** (chạy thử) → lần đầu báo **1 lỗi**: GPA của Công là `4,6` (dấu phẩy không phải số). Sửa thành `4.6` trong bảng xem trước rồi kiểm tra lại → **48 dòng hợp lệ**.
 4. Bấm **"Nhập dữ liệu"** (chỉ bấm được sau khi kiểm tra thành công).
 5. Cuộn xuống **"Sổ dữ liệu sinh viên"** → thấy 48 giá trị vừa nhập và các dòng "thiếu" của những mục bị bỏ trống.
 
@@ -252,7 +257,7 @@ Nếu muốn demo việc **tạo mới** (thứ tự đúng: mục đích → g�
 
 ---
 
-## 5. Phần C — LUỒNG CHÍNH
+## 5. Phần C — Luồng chính WF3–WF4
 
 > Đây là phần nên demo kỹ nhất. Điều kiện: đã làm **A.5** (import dữ liệu sinh viên).
 

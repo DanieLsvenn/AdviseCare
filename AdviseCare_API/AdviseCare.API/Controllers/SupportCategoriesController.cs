@@ -49,7 +49,7 @@ namespace AdviseCare.API.Controllers
         [HttpGet("search")]
         [SwaggerOperation(Summary = "[All roles] Search/Filter support categories",
             Description = "Filters support categories by name (contains), governing consent purpose, support type (academic/wellbeing) and status (active/archived). Empty fields are ignored. " +
-                "The request form uses ?supportType=academic&status=active (WF2 step 2.2).")]
+                "The request form uses ?supportType=academic&status=active (WF3 step 2.2).")]
         [SwaggerResponse(StatusCodes.Status400BadRequest, "- One or more validation errors occurred (the errors field lists each invalid field).", typeof(ErrorResponse))]
         [SwaggerResponse(StatusCodes.Status401Unauthorized, "- No valid sign-in token (missing, expired, or its session was ended).", typeof(ErrorResponse))]
         public async Task<IActionResult> Search([FromQuery] SearchSupportCategoryRequest request)
@@ -96,7 +96,7 @@ namespace AdviseCare.API.Controllers
         // Get the data attributes a student may share with a request in a Support category
         [HttpGet("{id}/shareable-attributes")]
         [SwaggerOperation(Summary = "[All roles] Get the data attributes a student may share with a request in this category",
-            Description = "Lists the active data attributes of the category's consent purpose (WF2 step 2.4.1); empty with canShare = false when the purpose is not active. " +
+            Description = "Lists the active data attributes of the category's consent purpose (WF3 step 2.4.1); empty with canShare = false when the purpose is not active. " +
                 "For a student, alreadyShared marks the attributes they already granted under that purpose.")]
         [SwaggerResponse(StatusCodes.Status401Unauthorized, "- No valid sign-in token (missing, expired, or its session was ended).", typeof(ErrorResponse))]
         [SwaggerResponse(StatusCodes.Status404NotFound, "- Support category not found.\n- The consent purpose of this category was not found.", typeof(ErrorResponse))]

@@ -52,7 +52,7 @@ faculties SE/BA, programme BSE, the 4 terms, 12 subjects, 25 data attributes, th
 The 6 staff accounts above are kept clean (no cases, consents or logs), so the workflows below still start from zero for them.
 student@gmail.com has its own mock data (QC-203): a closed wellbeing case with wa.ngocbt (messages, a 5-star feedback), an open PRN212 case with aa.hungpt (stage contacted) and 4 consents;
 the cases and consents created below for the student come on top of these, so lists for the student show the seeded rows too.
-Master data already seeded: the create steps of EX11 and WF3 for these names are an unhappy case: they return 409 with the reason
+Master data already seeded: the create steps of EX11 and EX26 for these names are an unhappy case: they return 409 with the reason
 (e.g. 409 "A faculty with code 'SE' already exists."); record that result, then save the ids with the GET/search routes, or create with a new name.
 
 Accounts created during testing
@@ -65,7 +65,7 @@ Master data (created in EX11)
 - Terms: Summer 2026 (2026-05-04 to 2026-08-23, past) -> {termSummer2026Id}; Fall 2026 (2026-09-07 to 2026-12-27, current) -> {termFall2026Id}; Spring 2027 (2027-01-04 to 2027-04-25, upcoming) -> {termSpring2027Id}
 - Subjects: PRN212 - Basic Cross-Platform Application Programming With .NET (SE) -> {subjectPrn212Id}; SWP391 - Software Development Project (SE) -> {subjectSwp391Id}; MKT101 - Marketing Principles (BA) -> {subjectMkt101Id}
 
-Consent data (created in WF3)
+Consent data (created in EX26)
 - Data attributes: GPA (numeric) -> {attrGpaId}; Attendance rate (numeric) -> {attrAttendanceId}; Accommodation status (categorical) -> {attrAccommodationId}; Financial difficulty (boolean) -> {attrFinancialId}
 - Purposes: Academic advising (GPA, Attendance rate) -> {purposeAcademicId}; Wellbeing support (Attendance rate, Accommodation status) -> {purposeWellbeingId}; Financial support (Financial difficulty, Accommodation status) -> {purposeFinancialId}
 - Access policies (all active): Academic Advisor - Academic advising; Wellbeing Advisor - Wellbeing support; Wellbeing Advisor - Financial support; Student Welfare Officer - Financial support
@@ -78,25 +78,25 @@ Support categories (created in EX11 step 4)
 
 Files to prepare (keep them in a TestFiles folder next to this file)
 - accounts_valid.xlsx, accounts_invalid.xlsx (WF1)
-- studentdata_fall2026.xlsx, studentdata_fall2026_update.xlsx, studentdata_invalid.xlsx, studentdata_archived.xlsx (WF5)
+- studentdata_fall2026.xlsx, studentdata_fall2026_update.xlsx, studentdata_invalid.xlsx, studentdata_archived.xlsx (WF1 step 6)
 - avatar.png (under 2 MB), avatar_too_big.png (over 2 MB), avatar.bmp (EX16)
 Ready-made demo files in Documentation/AdviseCare_Mock_Data (the team's two real Google accounts; each file has one invalid cell on purpose, expected results in its guide):
 - account_import.xlsx / .csv (WF1)
-- mock_data_sum2026.xlsx / .csv and mock_data_fall2026.xlsx / .csv (WF5)
-- Transcripts/Transcript_SE180099.pdf, Attendance_SE180099.pdf, Transcript_SE182739.pdf, Attendance_SE182739.pdf and Transcript_SE182739_invalid.pdf (WF5 step 7.1)
+- mock_data_sum2026.xlsx / .csv and mock_data_fall2026.xlsx / .csv (WF1 step 6)
+- Transcripts/Transcript_SE180099.pdf, Attendance_SE180099.pdf, Transcript_SE182739.pdf, Attendance_SE182739.pdf and Transcript_SE182739_invalid.pdf (WF1 step 7)
 
 ==========
 RECOMMENDED RUN ORDER
 ==========
 
-EX11 steps 1-3 (faculties, programmes, terms, subjects) -> WF1 -> EX1 -> EX2 -> EX12 -> WF3 -> EX11 step 4 (support categories) -> WF5 -> EX17 -> EX22 -> WF2 -> EX18 -> EX23 -> EX24 -> EX21 -> EX7 -> EX4 -> WF2b -> EX5 -> EX6 -> EX3 -> EX8 -> EX9 -> EX10 -> EX13 -> EX14 -> EX15 -> WF4 -> EX20 -> EX19 -> EX16
+EX11 steps 1-3 (faculties, programmes, terms, subjects) -> WF1 steps 1-5 (accounts, linking emails) -> EX1 -> EX2 -> EX12 -> EX26 (consent set-up) -> EX11 step 4 (support categories) -> WF1 steps 6-10 (student data, transcripts, flags) -> WF2 (EX17, EX22, EX3) -> WF3 -> WF4 (EX18, EX23, EX21, EX7) -> WF5 (EX9, EX8, EX14, EX15) -> WF6 (EX24, reports, EX20) -> EX4 -> EX25 -> EX5 -> EX6 -> EX10 -> EX13 -> EX19 -> EX16
 Everything is [EXISTS] except EX17 step 1 (indicator set-up, Member A; the seed has 6 indicators) and EX19 (case feedback, Member D), which are [PLANNED].
 
 ==========
 MAIN WORKFLOWS
 ==========
 
-WF1: Admin creates accounts
+WF1: Admin brings in accounts and student data (main workflow; steps 6-8 were the old WF5)
 1. Admin signs in with the admin account
    POST /api/Auth/login [EXISTS]
    Auth: none
@@ -203,7 +203,116 @@ WF1: Admin creates accounts
    Expect: 200, sentCount = 3, skippedAccountIds = [], failedAccountIds = []; the 3 accounts now have linkStatus = emailSent; 3 emails arrive in your Gmail inbox
    Negative: include an already linked account (e.g. after EX1) -> it is listed in skippedAccountIds
 5. (User side) the user links the account -> see EX1
-6. Admin views the account dashboard
+6. Admin imports student data from a file (signs in and opens "Import student data")
+   POST /api/Auth/login [EXISTS] with admin@gmail.com / 123456 -> {adminToken}
+   Unhappy:
+   - a required field empty or out of range -> 400 (errors per field)
+   - 401 "Invalid email/username or password."
+   - 403 "Account is not active. Current status: {Status}."
+6.1. Admin uploads an Excel/CSV file
+6.2. Admin maps file columns to data attributes
+   POST /api/StudentData/import/preview [EXISTS]
+   Auth: {adminToken}
+   Form (multipart/form-data): file = studentdata_fall2026.xlsx
+   Expect: the header row and up to five sample rows, so the web app can show the column mapping; nothing is written
+   studentdata_fall2026.xlsx:
+   Student email      | Data attribute       | Value     | Term      | Valid from | Subject
+   student@gmail.com  | GPA                  | 6.8       | Fall 2026 | 2026-10-15 |
+   student@gmail.com  | Attendance rate      | 72        | Fall 2026 | 2026-10-15 | PRN212
+   student@gmail.com  | Attendance rate      | 86        | Fall 2026 | 2026-10-15 | SWP391
+   student@gmail.com  | Accommodation status | rented    | Fall 2026 | 2026-09-07 |
+   student@gmail.com  | Financial difficulty | true      | Fall 2026 | 2026-10-01 |
+   (no rows for student01: every imported per-term data attribute becomes missing for them; Attendance rate is per subject, so it gets no missing row)
+   The Subject column holds subject codes; it is filled only for per-subject data attributes (Attendance rate here) and left empty for the others
+   The student column accepts an email, a username or a student code
+   Google Sheet import is extra scope (ES6)
+   Unhappy:
+   - a required field empty or out of range -> 400 (errors per field)
+   - 400 "The file has no data rows under the header row."
+   - 400 "A non-empty .xlsx or .csv file is required."
+   - 400 "Only .xlsx and .csv files can be imported."
+   - 400 "The file could not be read as {extension} data."
+   - 400 "(details of the failing rows or file)"
+   - no token or an ended session -> 401
+   - {studentToken} -> 403 "Your role cannot use this route."
+6.3. System validates the whole file
+   Dry run: POST /api/StudentData/import/validate [EXISTS] with the same form -> validRowCount, rejectedRows, errors, isValid; nothing is written
+   POST /api/StudentData/import [EXISTS]
+   Auth: {adminToken}
+   Form (multipart/form-data):
+   file = studentdata_fall2026.xlsx
+   columnMapping = { "studentIdentifier": "Student email", "dataAttribute": "Data attribute", "value": "Value", "term": "Term", "validFrom": "Valid from", "subject": "Subject" }
+   ("subject" is optional; it only has to be mapped when the file holds per-subject data attributes)
+   Unhappy:
+   - a required field empty or out of range -> 400 (errors per field)
+   - 400 "Column mapping must be a JSON object."
+   - 400 "Column mapping must be valid JSON."
+   - 400 "A non-empty .xlsx or .csv file is required."
+   - 400 "Only .xlsx and .csv files can be imported."
+   - 400 "The file could not be read as {extension} data."
+   - 400 "(details of the failing rows or file)"
+   - no token or an ended session -> 401
+   - ... and 1 more in the route's Swagger error list
+6.3.1. If any row is invalid, nothing is imported
+   Form: file = studentdata_invalid.xlsx (same mapping)
+   studentdata_invalid.xlsx:
+   Student email          | Data attribute  | Value | Term      | Valid from | Subject
+   student@gmail.com      | GPA             | 7.2   | Fall 2026 | 2026-10-20 |            (valid row)
+   nobody@gmail.com       | GPA             | 5.0   | Fall 2026 | 2026-10-20 |            (student does not exist)
+   student@gmail.com      | Height          | 170   | Fall 2026 | 2026-10-20 |            (data attribute does not exist)
+   student@gmail.com      | GPA             | abc   | Fall 2026 | 2026-10-20 |            (not numeric)
+   student@gmail.com      | Attendance rate | 80    | Winter 99 | 2026-10-20 | PRN212     (term does not exist)
+   student@gmail.com      | Attendance rate | 80    | Fall 2026 | 2026-10-20 |            ("subject is empty, but 'Attendance rate' is recorded per subject")
+   student@gmail.com      | GPA             | 7.0   | Fall 2026 | 2026-10-20 | PRN212     ("'GPA' is recorded per term, so its subject must be empty")
+   student@gmail.com      | Attendance rate | 80    | Fall 2026 | 2026-10-20 | XYZ999     ("subject 'XYZ999' does not exist")
+   Expect: isSuccess = false, the 7 invalid rows with their reasons in errors, no STUDENTDATA rows added (not even the valid one); activity log studentDataImportFailed
+6.3.2. Rows of an archived data attribute are left out, the rest is imported
+   Form: file = studentdata_archived.xlsx
+   student@gmail.com | GPA                | 7.0  | Fall 2026 | 2026-10-25
+   student@gmail.com | Old test attribute | true | Fall 2026 | 2026-10-25     ({attrOldId}, archived in EX26 2.2)
+   Expect: isSuccess = true, insertedCount = 1, rejectedRows lists row 2 with "data attribute 'Old test attribute' is archived, so this row was not imported"; the activity log message mentions the left-out rows
+6.3.3. If all rows are valid, every value is inserted as a new row
+   Form: file = studentdata_fall2026.xlsx
+   Expect: isSuccess = true, insertedCount = 5, missingCount = one per per-term data attribute (GPA, Accommodation status, Financial difficulty) for every other enrolled, active student (e.g. student01), none for Attendance rate; each row has dataSourceId = null, status = original, provenanceNote like "Imported from studentdata_fall2026.xlsx on 2026-10-21"; activity log studentDataImported
+   Values are stored encrypted in STUDENTDATA.dataValue (VARBINARY, AES-256-GCM with the student's key for that attribute; the key is created on the first value). Member C calls IAttributeKeyService.EncryptValuesAsync
+   Check: GET /api/AttributeKeys/search?studentId={studentId} [EXISTS] with {stewardToken} -> one active key per imported attribute, with masterKeyVersion (the key itself is never returned)
+   For EX13, import studentdata_fall2026_update.xlsx afterwards (new rows, never updates):
+   student@gmail.com | GPA             | 7.5 | Fall 2026 | 2026-11-20
+   student@gmail.com | Attendance rate | 85  | Fall 2026 | 2026-11-20 | PRN212     (SWP391 keeps 86)
+6.4. Data missing for a student is flagged
+   GET /api/StudentData/search?termId={termFall2026Id}&isMissing=true [EXISTS]
+   Auth: {adminToken}
+   Expect: rows with isMissing = true for every enrolled student without a value of a per-term data attribute (e.g. student01); values are never returned by these admin lists
+   Unhappy:
+   - a required field empty or out of range -> 400 (errors per field)
+   - no token or an ended session -> 401
+   - {studentToken} -> 403 "Your role cannot use this route."
+7. Admin imports transcript PDFs (per-subject Subject mark and Attendance rate)
+   (Needs the two demo accounts from account_import, i.e. SE180099 and SE182739. Nothing is kept on the server between the preview and the import.)
+   POST /api/StudentData/transcripts/preview [EXISTS]
+   Auth: {adminToken}
+   Form (multipart/form-data): files = Transcript_SE180099.pdf, Attendance_SE180099.pdf, Transcript_SE182739_invalid.pdf, Transcript_SE182739.pdf, Attendance_SE182739.pdf (up to 200 per request)
+   Expect: isValid = false; per file (same order as sent) the student matched by the printed Student ID, importType grade/attendance, rowCount = 4, skippedRowCount = 1 (SWE201, not started) with a warning;
+   Transcript_SE182739_invalid.pdf has isValid = false with "Row 3 (DBI202): grade 45 is not between 0 and 10."; the other 4 are valid with insertCount = 4 each and replaceCount = how many of their subjects already have a value
+   (e.g. after the mock_data_* imports); insertCount = 16 for the valid files; nothing is written
+   Unhappy:
+   - 400 "At least one PDF file is required."
+   - 400 "Send at most 200 transcript files at a time."
+   - 400 "Data attribute 'Subject mark' is archived, so transcripts cannot be imported." (same for 'Attendance rate', or when either is missing or not per subject)
+   - a file that is not a PDF, empty or over 5 MB, without a readable table, with an unknown Student ID, a semester like "Winter 99", a term or subject code not in AdviseCare ("term 'Fall 2022' does not exist", "subject 'OTP101' does not exist"), a subject twice in a term, a second valid file of the same student and type, or the same file twice -> that file is invalid (errors listed), the others are still read
+   - no token or an ended session -> 401
+   - {studentToken} -> 403 "Your role cannot use this route."
+   POST /api/StudentData/transcripts/import [EXISTS] with the same 5 files
+   Expect: isSuccess = false with the same file errors; nothing written (all-or-nothing); activity log transcriptImportFailed
+   POST /api/StudentData/transcripts/import [EXISTS] with the 4 valid files (Transcript_SE182739_invalid.pdf removed)
+   Expect: isSuccess = true, importedFileCount = 4, insertedCount = 16, replacedCount = how many already had a value; 16 new STUDENTDATA rows (Subject mark from the grade files, Attendance rate from the attendance files, one per student, subject and term) with
+   dataSourceId = null, status = original, provenanceNote "Imported from transcript Transcript_SE180099.pdf on {date}", validFrom = the import day kept inside the term (Summer 2026 rows: 2026-08-23); activity log transcriptImported
+   Unhappy: same as the preview
+   Check: GET /api/StudentData/me with the demo student's token -> Subject mark and Attendance rate per subject; the Private data tab shows them in "Academic results" (pass/fail worked out from mark >= 5 and attendance >= 80)
+   History: GET /api/ActivityLogs/search?activityType=transcriptImported [EXISTS] (the list on the transcript import screen)
+8. Early-support flags are raised or cleared (see EX17) [EXISTS]
+   Expect: the import response has raisedFlagCount and clearedFlagCount; after the 4.2 import, student@gmail.com (Attendance rate 72 in PRN212, 86 in SWP391) gets one open flag of the "Low attendance" indicator (< 75) for Fall 2026 and PRN212 (GET /api/IndicatorFlags/search?studentId={studentId}); activity log indicatorFlagsChecked; the Programme Heads get "New students in need"
+9. Admin views the import result and history, and the account dashboard
    GET /api/Accounts?page=1&pageSize=20 [EXISTS]
    Auth: {adminToken}
    Expect: 200, newest first, each item has roles, linkStatus, status, hasPassword
@@ -211,7 +320,7 @@ WF1: Admin creates accounts
    - page=0 -> 400 "Page and page size must be at least 1."
    - no token or an ended session -> 401
    - {studentToken} -> 403 "Your role cannot use this route."
-6.1. Sort/filter accounts
+9.1. Sort/filter accounts
    GET /api/Accounts/search?roleName=Student&linkStatus=emailSent [EXISTS]
    GET /api/Accounts/search?facultyId={facultySeId}&status=active [EXISTS]
    GET /api/Accounts/search?fullName=nguyen [EXISTS]
@@ -222,7 +331,7 @@ WF1: Admin creates accounts
    - a required field empty or out of range -> 400 (errors per field)
    - no token or an ended session -> 401
    - {studentToken} -> 403 "Your role cannot use this route."
-6.2. Resend the linking email to accounts still in emailSent
+9.2. Resend the linking email to accounts still in emailSent
    POST /api/Accounts/linking-emails [EXISTS]
    Auth: {adminToken}
    Body: { "accountIds": ["{student01Id}"] }
@@ -231,15 +340,37 @@ WF1: Admin creates accounts
    - a required field empty or out of range -> 400 (errors per field)
    - no token or an ended session -> 401
    - {studentToken} -> 403 "Your role cannot use this route."
-6.3. Open an account to edit it, change its role, deactivate or ban it -> see EX12
+9.3. Open an account to edit it, change its role, deactivate or ban it -> see EX12
    GET /api/Accounts/{student01Id} [EXISTS]
    Auth: {adminToken}
    Unhappy:
    - no token or an ended session -> 401
    - {studentToken} -> 403 "Your role cannot use this route."
    - an unknown or someone else's id -> 404 "Account not found."
+9.4. Admin views the import result and the import history
+   GET /api/ActivityLogs/search?activityType=studentDataImported [EXISTS]
+   Auth: {adminToken}
+   Expect: one entry per successful import with the file name and the row counts
+   Unhappy:
+   - a required field empty or out of range -> 400 (errors per field)
+   - no token or an ended session -> 401
+   - {studentToken} -> 403 "Your role cannot use this route."
+10. Scheduled automatic ingestion is extra scope (ES1) [NO API]
 
-WF2: Student requests support and gets advised
+WF2: The system spots who needs help, and a person opens the case (main workflow; the routes are in EX17, EX22 and EX3)
+1. Programme Head opens "Students in need" and sees the open flags -> see EX17 step 4
+2. Advisors ask to take a flagged student or a waiting case on -> see EX22 steps 1-3
+3. Programme Head handles each flag
+3.1. Approves an advisor's request -> see EX22 step 4.1
+3.2. Or opens a case directly for an advisor -> see EX17 step 4.1
+3.3. The case gets the rule's category and the flag's severity, priority and subject, stage assigned (part of 3.1 and 3.2, no separate call)
+3.4. Or dismisses the flag with a reason -> see EX17 step 4.2
+3.5. Declines a request with a reason -> see EX22 step 4.2
+4. An advisor opens a case on their own (outreach) -> see EX3
+5. Cases are never opened automatically [NO API]
+6. The student is notified, and the case continues as WF4 from step 3
+
+WF3: Student requests support and chooses what to share (main workflow; was old WF2 steps 1-2)
 1. Student signs in
    POST /api/Auth/login [EXISTS]
    Body: { "identifier": "student@gmail.com", "password": "123456", "deviceInfo": "Chrome 141 on Windows 11" }
@@ -296,7 +427,7 @@ WF2: Student requests support and gets advised
    }
    Expect: 200, currentStage = pending, status = open, advisorId = null, openedBy = studentId; 2 CONSENTS rows (purpose Academic advising, status granted); 2 CASE_ATTRIBUTE rows (the GPA one with its note, the attendance one with shareReason = null); sharedAttributes in the response; 1 stage history row (pending)
    Save: caseId -> {caseAcademicId}
-   Second case for the wellbeing path (used in WF2 step 8.2 and WF2b):
+   Second case for the wellbeing path (used in WF4 step 6.2 and EX25):
    {
      "subjectId": null,
      "supportCategoryId": "{catMoneyId}",
@@ -305,7 +436,14 @@ WF2: Student requests support and gets advised
    }
    Save: caseId -> {caseWellbeingId}
    Negative: subjectId with a wellbeing category -> 400; an attribute outside the category's purpose (e.g. {attrAccommodationId} for Course content question) -> 400; a shareReason over 1000 characters -> 400
-3. Programme Head matches the case (manual for now)
+3. The student opens "Private data" (own data by term, totals or averages per attribute, a side panel per subject)
+   GET /api/StudentData/me [EXISTS]
+   Auth: {studentToken}
+   Expect: every own value, shared or not, grouped by term in the web app
+4. The case waits in the matching queue -> WF4 step 1
+
+WF4: The case is matched and advised under consent (main workflow; was old WF2 steps 3-10, numbers shifted by 2)
+1. Programme Head matches the case (manual for now)
    POST /api/Auth/login [EXISTS]
    Body: { "identifier": "programmehead@gmail.com", "password": "123456", "deviceInfo": "Edge 141 on Windows 11" }
    Save: token -> {programmeHeadToken}
@@ -313,7 +451,7 @@ WF2: Student requests support and gets advised
    - a required field empty or out of range -> 400 (errors per field)
    - 401 "Invalid email/username or password."
    - 403 "Account is not active. Current status: {Status}."
-3.1. Programme Head sees the case in the matching queue
+1.1. Programme Head sees the case in the matching queue
    GET /api/Cases/matching-queue [EXISTS]
    Auth: {programmeHeadToken}
    Expect: both cases with currentStage = pending and severity = null (not rated), ordered by severity (not rated right after critical), then priority, then openedAt; pendingTakeOnRequestCount = advisors' take-on requests waiting (EX22)
@@ -322,7 +460,7 @@ WF2: Student requests support and gets advised
    Unhappy:
    - no token or an ended session -> 401
    - {studentToken} -> 403 "Your role cannot use this route."
-3.2. Programme Head picks a suitable advisor
+1.2. Programme Head picks a suitable advisor
    GET /api/Cases/{caseAcademicId}/suggested-advisors [EXISTS]
    Auth: {programmeHeadToken}
    Expect (3.2.1): academicadvisor first (linked to PRN212 in EX11 step 3), then general academic advisors of faculty SE (advisor01, staff01); each with current caseload
@@ -335,7 +473,7 @@ WF2: Student requests support and gets advised
    - an unknown or someone else's id -> 404 "Case not found."
    Unhappy (GET /api/Cases/search):
    - a required field empty or out of range -> 400 (errors per field)
-3.3. System sets the case's advisor and moves the case to assigned
+1.3. System sets the case's advisor and moves the case to assigned
    PUT /api/Cases/{caseAcademicId}/assign [EXISTS]
    Auth: {programmeHeadToken}
    Body:
@@ -346,14 +484,14 @@ WF2: Student requests support and gets advised
    Expect: 200, advisorId set, currentStage = assigned; stage history pending -> assigned (the advisor of a case is the case's advisorId, there is no separate assignment record)
    Repeat for {caseWellbeingId} with "advisorId": "{wellbeingAdvisorId}", "reason": "Financial worry, wellbeing advisor first"
    Negative: assign a wellbeing advisor to the academic case -> 400; assign an already assigned case -> 409 (use EX6 to change it)
-4. System notifies both sides
-4.1. Student receives the advisor's contact information by email and in-app
+2. System notifies both sides
+2.1. Student receives the advisor's contact information by email and in-app
    GET /api/Notifications/me [EXISTS]
    Auth: {studentToken}
    Expect: a new unread notification with the advisor's name and email, redirectUrl to the case; an email in the student's inbox if the email channel is on
    Unhappy:
    - no token or an ended session -> 401
-4.2. Advisor receives a notification of the new case
+2.2. Advisor receives a notification of the new case
    POST /api/Auth/login [EXISTS]
    Body: { "identifier": "academicadvisor@gmail.com", "password": "123456", "deviceInfo": "Firefox 143 on Ubuntu" }
    Save: token -> {academicAdvisorToken}
@@ -366,8 +504,8 @@ WF2: Student requests support and gets advised
    - 403 "Account is not active. Current status: {Status}."
    Unhappy (GET /api/Notifications/me/unread-count):
    - no token or an ended session -> 401
-5. Advisor reviews the case
-5.1. Opens the case: reason, category, subject
+3. Advisor reviews the case
+3.1. Opens the case: reason, category, subject
    GET /api/Cases/assigned?currentStage=assigned [EXISTS]
    GET /api/Cases/{caseAcademicId} [EXISTS]
    Auth: {academicAdvisorToken}
@@ -379,16 +517,15 @@ WF2: Student requests support and gets advised
    - {studentToken} -> 403 "Your role cannot use this route."
    Unhappy (GET /api/Cases/{id}):
    - an unknown or someone else's id -> 404 "Case not found."
-5.2. Opens the student profile and the student's data: only consented data, with source and missing-data notices
+3.2. Opens the student profile and the student's data: only consented data, with source and missing-data notices
    GET /api/StudentProfiles/{studentId} [EXISTS] (directory data: name, student code, programme, contact; open to all staff, not logged)
    GET /api/StudentData/students/{studentId}?caseId={caseAcademicId} [EXISTS] (through Member B's IAccessGuardService with the case category's purpose; only the case's advisor)
    Auth: {academicAdvisorToken}
-   Expect: GPA and Attendance rate with value and provenanceNote (from WF5), isShared = true; Accommodation status and Financial difficulty with isShared = false and value = null ("exists, not shared"); missing values flagged with isMissing = true; one ACCESSLOGS row per value shown, with studentDataId and the purpose
+   Expect: GPA and Attendance rate with value and provenanceNote (from WF1 step 6), isShared = true; Accommodation status and Financial difficulty with isShared = false and value = null ("exists, not shared"); missing values flagged with isMissing = true; one ACCESSLOGS row per value shown, with studentDataId and the purpose
    Negative: another advisor (not the case's advisor) with ?caseId={caseAcademicId} -> 403
-5.3. If more data is needed, the advisor sends a consent request -> see EX7
-6. Advisor and student meet
-6.1. They decide when and how to meet, outside the app [NO API]
-6.2. Advisor moves the case to stage = contacted
+3.3. If more data is needed, the advisor sends a consent request -> see EX7
+4. Advisor and student talk and meet
+4.1. Advisor moves the case to stage = contacted
    PUT /api/Cases/{caseAcademicId}/stage [EXISTS]
    Auth: {academicAdvisorToken}
    Body:
@@ -398,7 +535,10 @@ WF2: Student requests support and gets advised
    }
    Expect: 200, currentStage = contacted; stage history assigned -> contacted
    Negative: "toStage": "pending" -> 400 (not allowed to go back to pending)
-7. Advisor records case notes and finalizes them
+4.2. Advisor and student write in the case thread (with files) -> see EX18
+4.3. The advisor asks AdviseCare AI to suggest a reply or summarise -> see EX23
+4.4. The student or the advisor requests a meet-up; accepting moves the case to followUp -> see EX21
+5. Advisor records case notes and finalizes them
    POST /api/CaseNotes [EXISTS]
    Auth: {academicAdvisorToken}
    Body:
@@ -414,9 +554,9 @@ WF2: Student requests support and gets advised
    PUT /api/CaseNotes/{caseNoteId}/finalize [EXISTS]
    Expect: isFinalized = true
    Negative: PUT /api/CaseNotes/{caseNoteId} after finalizing -> 409
-8. If the case needs someone else
-8.1. Advisor refers it to another advisor -> see EX4
-8.2. Wellbeing Advisor refers money matters to the Welfare Officer
+6. If the case needs someone else
+6.1. Advisor refers it to another advisor -> see EX4
+6.2. Wellbeing Advisor refers money matters to the Welfare Officer
    POST /api/Auth/login [EXISTS]
    Body: { "identifier": "wellbeingadvisor@gmail.com", "password": "123456", "deviceInfo": "Chrome 141 on macOS" }
    Save: token -> {wellbeingAdvisorToken}
@@ -430,7 +570,7 @@ WF2: Student requests support and gets advised
      "priority": "high"
    }
    Expect: 200, status = pending; case currentStage = referred; the Welfare Officer is notified
-   Save: referralId -> {referralWelfareId} -> continue in WF2b
+   Save: referralId -> {referralWelfareId} -> continue in EX25
    Unhappy (POST /api/Auth/login):
    - a required field empty or out of range -> 400 (errors per field)
    - 401 "Invalid email/username or password."
@@ -445,7 +585,7 @@ WF2: Student requests support and gets advised
    - 403 "Only the case's current advisor can refer it."
    - an unknown or someone else's id -> 404 "Case not found."
    - ... and 4 more in the route's Swagger error list
-9. Advisor follows up and closes the case
+7. Advisor follows up and closes the case
    PUT /api/Cases/{caseAcademicId}/stage [EXISTS]
    Auth: {academicAdvisorToken}
    Body: { "toStage": "followUp", "reason": "Checking lab 3 resubmission" }
@@ -464,7 +604,7 @@ WF2: Student requests support and gets advised
    - an unknown or someone else's id -> 404 "Case not found."
    - an unknown or someone else's id -> 404 "Account not found."
    - ... and 2 more in the route's Swagger error list
-10. Every stage change is recorded in the case's stage history
+8. Every stage change is recorded in the case's stage history
    GET /api/CaseStageHistories/search?caseId={caseAcademicId} [EXISTS]
    Auth: {academicAdvisorToken} (also {studentToken} for own cases)
    Expect: pending -> assigned -> contacted -> followUp -> closed (-> assigned on reopen), each with changedBy, reason and changedAt
@@ -472,340 +612,44 @@ WF2: Student requests support and gets advised
    - a required field empty or out of range -> 400 (errors per field)
    - no token or an ended session -> 401
    - an unknown or someone else's id -> 404 "Case not found."
+9. After closing, the student may rate the case once -> see EX19 [PLANNED]
 
-WF2b: Welfare Officer handles a financial referral (continuation of WF2 step 8.2)
-1. Welfare Officer sees the referral in the incoming queue
-   POST /api/Auth/login [EXISTS]
-   Body: { "identifier": "welfareofficer@gmail.com", "password": "123456", "deviceInfo": "Chrome 141 on Windows 11" }
-   Save: token -> {welfareOfficerToken}
-   GET /api/Referrals/me/incoming?status=pending [EXISTS]
-   Auth: {welfareOfficerToken}
-   Expect: {referralWelfareId} with the case, the sender and priority high
-   Unhappy (POST /api/Auth/login):
-   - a required field empty or out of range -> 400 (errors per field)
-   - 401 "Invalid email/username or password."
-   - 403 "Account is not active. Current status: {Status}."
-   Unhappy (GET /api/Referrals/me/incoming):
-   - no token or an ended session -> 401
-   - {studentToken} -> 403 "Your role cannot use this route."
-2. Welfare Officer triages it
-2.1. Opens the referral and the advisor's notes
-   GET /api/Referrals/{referralWelfareId} [EXISTS]
-   GET /api/CaseNotes/search?caseId={caseWellbeingId} [EXISTS]
-   Auth: {welfareOfficerToken}
-   Unhappy (GET /api/Referrals/{id}):
-   - no token or an ended session -> 401
-   - {studentToken} -> 403 "Your role cannot use this route."
-   - an unknown or someone else's id -> 404 "Referral not found."
-   Unhappy (GET /api/CaseNotes/search):
-   - a required field empty or out of range -> 400 (errors per field)
-   - an unknown or someone else's id -> 404 "Case not found."
-2.2. Sets the priority
-   PUT /api/Cases/{caseWellbeingId}/priority [EXISTS]
-   Auth: {welfareOfficerToken}
-   Body: { "priority": "urgent" }
-   Expect: case priority = urgent
-   Unhappy:
-   - a required field empty or out of range -> 400 (errors per field)
-   - no token or an ended session -> 401
-   - {studentToken} -> 403 "Your role cannot use this route."
-   - 403 "You cannot change the priority of this case."
-   - an unknown or someone else's id -> 404 "Case not found."
-   - 409 "The case is closed."
-2.3. Accepts it, or returns it with a reason
-   PUT /api/Referrals/{referralWelfareId}/accept [EXISTS]
-   Auth: {welfareOfficerToken}
-   Expect: status = accepted, acceptedAt set; the wellbeing advisor is notified
-   Return test (on a second referral): PUT /api/Referrals/{id}/return [EXISTS]
-   Body: { "reason": "Not a financial matter, the student needs accommodation support" }
-   Expect: status = returned; case back to the sender
-   Unhappy:
-   - no token or an ended session -> 401
-   - {studentToken} -> 403 "Your role cannot use this route."
-   - 403 "Only the receiver can answer a referral."
-   - an unknown or someone else's id -> 404 "Account not found."
-   - an unknown or someone else's id -> 404 "Referral not found."
-   - an unknown or someone else's id -> 404 "Case not found."
-   - 409 "The referral was already {Status}."
-3. Welfare Officer works with the student
-3.1. Logs each intervention
-   POST /api/Interventions [EXISTS]
-   Auth: {welfareOfficerToken}
-   Body:
-   {
-     "caseId": "{caseWellbeingId}",
-     "interventionDate": "2026-10-23T02:00:00Z",
-     "notes": "Met the student and checked the family income documents. Prepared the tuition support application.",
-     "interventionType": "financialAid",
-     "status": "inProgress"
-   }
-   Expect: 200, isClosed = false, officerId = welfare officer
-   Save: interventionId -> {interventionId}
-   PUT /api/Interventions/{interventionId} [EXISTS]
-   Body: { "interventionDate": "2026-10-23T02:00:00Z", "notes": "Application sent to the finance office on 2026-10-24.", "outcome": "", "interventionType": "financialAid", "status": "inProgress" }
-   Unhappy (POST /api/Interventions):
-   - a required field empty or out of range -> 400 (errors per field)
-   - no token or an ended session -> 401
-   - {studentToken} -> 403 "Your role cannot use this route."
-   - 403 "This case has not been referred to you (or you have not accepted the referral yet)."
-   - an unknown or someone else's id -> 404 "Case not found."
-   - 409 "The case is closed."
-   Unhappy (PUT /api/Interventions/{id}):
-   - 403 "Only the Welfare Officer who logged the intervention can change it."
-   - an unknown or someone else's id -> 404 "Intervention not found."
-   - 409 "A closed intervention cannot be changed."
-3.2. Records any support grant issued
-   POST /api/SupportGrants [EXISTS]
-   Auth: {welfareOfficerToken}
-   Body:
-   {
-     "interventionId": "{interventionId}",
-     "grantDescription": "50% tuition reduction for Fall 2026",
-     "grantType": "Tuition reduction",
-     "issuedAt": "2026-10-28T03:00:00Z"
-   }
-   Expect: status = issued
-   Save: supportGrantId -> {supportGrantId}
-   Revoke test (on a second grant): PUT /api/SupportGrants/{id}/revoke [EXISTS] -> status = revoked
-   Unhappy:
-   - a required field empty or out of range -> 400 (errors per field)
-   - no token or an ended session -> 401
-   - {studentToken} -> 403 "Your role cannot use this route."
-   - 403 "Only the Welfare Officer of the intervention can record a grant under it."
-   - an unknown or someone else's id -> 404 "Intervention not found."
-   - 409 "A support grant cannot be added to a closed intervention."
-3.3. Records the outcome
-   PUT /api/Interventions/{interventionId} [EXISTS] (the outcome is part of the update)
-   Body: { "interventionDate": "2026-10-23T02:00:00Z", "notes": "Application sent to the finance office on 2026-10-24.", "outcome": "Tuition reduction granted; student can stay enrolled this term.", "interventionType": "financialAid", "status": "inProgress" }
-   Unhappy:
-   - a required field empty or out of range -> 400 (errors per field)
-   - no token or an ended session -> 401
-   - {studentToken} -> 403 "Your role cannot use this route."
-   - 403 "Only the Welfare Officer who logged the intervention can change it."
-   - an unknown or someone else's id -> 404 "Intervention not found."
-   - 409 "A closed intervention cannot be changed."
-4. If an outside service is needed
-4.1. Welfare Officer records the external referral with an expected follow-up date
-   GET /api/ExternalServices/search?isActive=true [EXISTS]
-   POST /api/ExternalServices [EXISTS] (if the service is not in the list yet)
-   Body:
-   {
-     "contactInfo": "Hotline 1900 1234, studentloan@examplebank.vn",
-     "serviceName": "Example Bank Student Loan Desk",
-     "serviceType": "Bank"
-   }
-   Expect: isActive = true (deactivate later with PUT /api/ExternalServices/{id} [EXISTS] and "isActive": false)
-   Save: externalServiceId -> {externalServiceId}
-   POST /api/ExternalReferrals [EXISTS]
-   Auth: {welfareOfficerToken}
-   Body:
-   {
-     "caseId": "{caseWellbeingId}",
-     "externalServiceId": "{externalServiceId}",
-     "followUpDueAt": "2026-11-15T00:00:00Z"
-   }
-   Expect: status = sent, isOverdue = false
-   Save: externalReferralId -> {externalReferralId}
-   Unhappy (GET /api/ExternalServices/search):
-   - a required field empty or out of range -> 400 (errors per field)
-   - no token or an ended session -> 401
-   Unhappy (POST /api/ExternalServices):
-   - {studentToken} -> 403 "Your role cannot use this route."
-   Unhappy (POST /api/ExternalReferrals):
-   - 403 "This case has not been referred to you (or you have not accepted the referral yet)."
-   - an unknown or someone else's id -> 404 "External service not found."
-   - an unknown or someone else's id -> 404 "Case not found."
-   - 409 "New referrals can only be sent to an active external service."
-   - 409 "The case is closed."
-4.2. System flags it as overdue if the date passes without an outcome (background check)
-   Test: create a second referral with "followUpDueAt": "2026-10-01T00:00:00Z" (already past), wait for the background check (or restart the API), then
-   GET /api/ExternalReferrals/search?isOverdue=true [EXISTS]
-   Expect: that referral has isOverdue = true
-   Unhappy:
-   - a required field empty or out of range -> 400 (errors per field)
-   - no token or an ended session -> 401
-   - {studentToken} -> 403 "Your role cannot use this route."
-4.3. Welfare Officer logs the follow-up outcome
-   PUT /api/ExternalReferrals/{externalReferralId} [EXISTS] (the update is the follow-up)
-   Body: { "followUpOutcome": "Bank approved a student loan of 20,000,000 VND for the remaining tuition." }
-   Expect: status = followedUp, isOverdue = false
-   Close it once nothing more is expected: PUT /api/ExternalReferrals/{externalReferralId}/close [EXISTS] -> status = closed
-   Unhappy:
-   - a required field empty or out of range -> 400 (errors per field)
-   - no token or an ended session -> 401
-   - {studentToken} -> 403 "Your role cannot use this route."
-   - an unknown or someone else's id -> 404 "External referral not found."
-   - 409 "Only a sent referral can receive a follow-up outcome."
-5. If the case goes beyond the Welfare Officer's authority -> see EX5
-6. Welfare Officer closes the intervention; the case goes back to the advisor
-   PUT /api/Interventions/{interventionId}/close [EXISTS]
-   Auth: {welfareOfficerToken}
-   Body: { "outcome": "Tuition reduced and bank loan approved. Handing back to the wellbeing advisor." }
-   Expect: isClosed = true, status = completed; the wellbeing advisor is notified
-   Then the wellbeing advisor continues with WF2 step 9 on {caseWellbeingId}
-   Unhappy:
-   - a required field empty or out of range -> 400 (errors per field)
-   - no token or an ended session -> 401
-   - {studentToken} -> 403 "Your role cannot use this route."
-   - 403 "Only the Welfare Officer who logged the intervention can change it."
-   - an unknown or someone else's id -> 404 "Intervention not found."
-   - an unknown or someone else's id -> 404 "Account not found."
-   - 409 "A closed intervention cannot be changed."
+WF5: Student uses their privacy rights (main workflow; the routes are in EX9, EX8, EX14 and EX15)
+1. Student opens "Access history" and may flag an entry -> see EX9 step 2
+2. Student withdraws consent for a purpose or single attributes -> see EX8 steps 1-4.1
+3. An erasure request is queued -> see EX8 step 4.2
+4. Steward executes the erasure -> see EX8 steps 4.3-4.4
+5. Student is notified -> see EX8 step 4.5
+6. Export own record -> see EX14; correction request -> see EX15
 
-WF3: Steward sets up consent
-1. Steward signs in
-   POST /api/Auth/login [EXISTS]
-   Body: { "identifier": "steward@gmail.com", "password": "123456", "deviceInfo": "Chrome 141 on Windows 11" }
-   Save: token -> {stewardToken}
-   Unhappy:
-   - a required field empty or out of range -> 400 (errors per field)
-   - 401 "Invalid email/username or password."
-   - 403 "Account is not active. Current status: {Status}."
-2. Steward defines the shareable data
-2.1. Creates a data attribute (a piece of student data that is only shown with consent)
-   POST /api/DataAttributes [EXISTS]
-   Auth: {stewardToken}
-   Body (one call per data attribute):
-   {
-     "attributeDescription": "Your cumulative grade point average for the term, on a 10-point scale",
-     "attributeName": "GPA",
-     "isSubjectSpecific": false,
-     "dataType": "numeric"
-   }
-   Expect: 200, dataAttributeId, isSubjectSpecific = false (one value per term), status = active
-   Save: -> {attrGpaId}
-   Other three:
-   { "attributeDescription": "How often you attended the classes of this subject this term (percentage of attended slots, 0-100)", "attributeName": "Attendance rate", "isSubjectSpecific": true, "dataType": "numeric" } -> {attrAttendanceId} (one value per subject and term)
-   { "attributeDescription": "Where you are living this term (dormitory / rented / family / other)", "attributeName": "Accommodation status", "dataType": "categorical" } -> {attrAccommodationId}
-   { "attributeDescription": "Whether you have reported financial difficulty", "attributeName": "Financial difficulty", "dataType": "boolean" } -> {attrFinancialId}
-   Negative: "dataType": "text" -> 400; the same attributeName again -> 409; called with {academicAdvisorToken} -> 403
-   isSubjectSpecific cannot be changed later (PUT only edits the description)
-   Edit: PUT /api/DataAttributes/{attrGpaId} [EXISTS]
-   Body: { "attributeDescription": "Your cumulative GPA (10-point scale) for the current term" }
-   Lists: GET /api/DataAttributes, GET /api/DataAttributes/search?status=active [EXISTS] (open to every signed-in role)
-   Activity log: dataAttributeCreated, dataAttributeUpdated
-2.2. Archives data attributes that are no longer used
-   POST /api/DataAttributes [EXISTS] with "attributeName": "Old test attribute", "dataType": "boolean" -> {attrOldId}
-   PUT /api/DataAttributes/{attrOldId}/archive [EXISTS]
-   Expect: true, status = archived, activity log dataAttributeArchived; archiving it again -> 409; PUT /api/DataAttributes/{attrOldId} -> 409; attaching {attrOldId} to a purpose (3.2) -> 409; its rows in an import are left out (WF5 4.3)
-   Unhappy (POST /api/DataAttributes):
-   - a required field empty or out of range -> 400 (errors per field)
-   - no token or an ended session -> 401
-   - {studentToken} -> 403 "Your role cannot use this route."
-   - 409 "A data attribute named '{attributeName}' already exists."
-   Unhappy (PUT /api/DataAttributes/{id}/archive):
-   - an unknown or someone else's id -> 404 "Data attribute not found."
-   - 409 "This data attribute is already archived."
-3. Steward defines consent purposes
-3.1. Creates a purpose
-   POST /api/ConsentPurposes [EXISTS]
-   Auth: {stewardToken}
-   Body:
-   {
-     "description": "Lets your academic advisor see your study results so they can help with your subjects",
-     "purposeName": "Academic advising"
-   }
-   Expect: status = inactive
-   Save: -> {purposeAcademicId}
-   Also: "Wellbeing support" ("Lets your wellbeing advisor understand your situation outside class") -> {purposeWellbeingId}; "Financial support" ("Lets the welfare officer and your wellbeing advisor check your financial situation to arrange support") -> {purposeFinancialId}
-   Negative: the same purposeName again -> 409
-3.2. Attaches the data attributes the purpose covers
-   POST /api/ConsentPurposes/purpose-attributes [EXISTS]
-   Auth: {stewardToken}
-   Body: { "consentPurposeId": "{purposeAcademicId}", "dataAttributeId": "{attrGpaId}" }
-   Repeat: Academic advising + {attrAttendanceId}; Wellbeing support + {attrAttendanceId}, {attrAccommodationId}; Financial support + {attrFinancialId}, {attrAccommodationId}
-   Expect: GET /api/ConsentPurposes/purpose-attributes/search?dataAttributeId={attrAccommodationId} [EXISTS] -> 2 purposes
-   Remove test: DELETE /api/ConsentPurposes/purpose-attributes/{purposeAcademicId}/{attrAttendanceId} [EXISTS], then add it back
-   Negative: the same pair twice -> 409; an archived attribute -> 409
-3.3. Activates the purpose
-   PUT /api/ConsentPurposes/{purposeAcademicId}/activate [EXISTS] (repeat for the other two)
-   Expect: true, status = active; a purpose with no active attribute -> 400
-   Detail: GET /api/ConsentPurposes/{purposeAcademicId} [EXISTS] -> the purpose with its dataAttributes
-   Unhappy:
-   - 400 "Attach at least one active data attribute before activating the purpose."
-   - no token or an ended session -> 401
-   - {studentToken} -> 403 "Your role cannot use this route."
-   - an unknown or someone else's id -> 404 "Consent purpose not found."
-   - 409 "A retired consent purpose cannot be brought back."
-   - 409 "This consent purpose is already active."
-   - 409 "Another active consent purpose is already the statistics purpose; deactivate it first."
-4. Steward configures access policies
-4.1. Links a role to a purpose (the student's consent must be granted)
-   GET /api/Roles [EXISTS] (open to the Steward)
-   Auth: {stewardToken}
-   Save: roleId of Academic Advisor -> {roleAcademicAdvisorId}, Wellbeing Advisor -> {roleWellbeingAdvisorId}, Student Welfare Officer -> {roleWelfareOfficerId}
-   POST /api/AccessPolicies [EXISTS]
-   Auth: {stewardToken}
-   Body:
-   {
-     "consentPurposeId": "{purposeAcademicId}",
-     "roleId": "{roleAcademicAdvisorId}"
-   }
-   Expect: status = draft
-   Save: accessPolicyId -> {policyAcademicId}
-   Also: Wellbeing support -> Wellbeing Advisor ({policyWellbeingId}); Financial support -> Wellbeing Advisor ({policyFinancialWbId}, the wellbeing advisor handles the Money case first); Financial support -> Student Welfare Officer ({policyFinancialId})
-   Negative: the same role and purpose again -> 409; the Student role -> 400
-   Edit test: PUT /api/AccessPolicies/{policyAcademicId} [EXISTS] with the same body while it is a draft -> 200; after activating -> 409
-4.2. Activates the policy
-   PUT /api/AccessPolicies/{policyAcademicId}/activate [EXISTS] (repeat for the other three)
-   Expect: true, status = active
-   Unhappy:
-   - no token or an ended session -> 401
-   - {studentToken} -> 403 "Your role cannot use this route."
-   - an unknown or someone else's id -> 404 "Access policy not found."
-   - 409 "Only a draft access policy can be activated."
-   - 409 "The purpose of this policy is retired."
-4.3. Tests the policy against a sample case
-   POST /api/AccessPolicies/{policyAcademicId}/test [EXISTS]
-   Auth: {stewardToken}
-   Body: { "studentId": "{studentId}" }
-   Expect: one line per attribute of the purpose with hasConsent, hasValue and result (allowed / allowedOnceActive / notShared); before WF2 the student has shared nothing, so every result is notShared; nothing is logged in ACCESSLOGS
-   Unhappy:
-   - a required field empty or out of range -> 400 (errors per field)
-   - 400 "The sample account is not a student."
-   - no token or an ended session -> 401
-   - {studentToken} -> 403 "Your role cannot use this route."
-   - an unknown or someone else's id -> 404 "Access policy not found."
-   - an unknown or someone else's id -> 404 "Student not found."
-   - an unknown or someone else's id -> 404 "Consent purpose not found."
-5. Admin links each support category to its purpose -> see EX11 step 4
-6. Later changes
-   POST /api/ConsentPurposes [EXISTS] "Old purpose" -> {purposeOldId}; PUT /api/ConsentPurposes/{purposeOldId}/retire [EXISTS]
-   Expect: status = retired; activate, edit or attach on it -> 409
-   PUT /api/AccessPolicies/{id}/revoke [EXISTS] (on a test policy)
-   Expect: status = revoked; there is no DELETE and no edit of an active policy (revoke it and create a new one instead)
-   Unhappy (POST /api/ConsentPurposes):
-   - a required field empty or out of range -> 400 (errors per field)
-   - no token or an ended session -> 401
-   - {studentToken} -> 403 "Your role cannot use this route."
-   - 409 "A consent purpose named '{purposeName}' already exists."
-   Unhappy (PUT /api/AccessPolicies/{id}/revoke):
-   - an unknown or someone else's id -> 404 "Access policy not found."
-   - 409 "This access policy is already revoked."
-
-WF4: Programme Head lists, reports and exports
-1. Programme Head signs in and opens the reports page
+WF6: AI backup and reporting (main workflow; steps 1-4 are EX24, steps 5-6 were the old WF4)
+1. Programme Head opens a waiting case and checks the AI suitability rules -> see EX24 step 1
+2. Programme Head sends the case to AdviseCare AI -> see EX24 step 2
+3. The student writes and AdviseCare AI answers -> see EX24 step 3
+4. The case goes back to the matching queue ("Ask for a person", hand back, safety stop) -> see EX24 step 4; it then continues as WF4 from step 1
+5. Programme Head reports
+5.1. Programme Head signs in and opens the reports page
    POST /api/Auth/login [EXISTS] with programmehead@gmail.com / 123456 -> {programmeHeadToken}
    Unhappy:
    - a required field empty or out of range -> 400 (errors per field)
    - 401 "Invalid email/username or password."
    - 403 "Account is not active. Current status: {Status}."
-2. Chooses a time range
-3. Filters by advisor, support type, category, subject or stage
-4. Views the result
-4.1. List of cases in the range
+5.2. Chooses a time range
+5.3. Filters by advisor, support type, category, subject or stage
+5.4. Views the result
+5.4.1. List of cases in the range
    GET /api/Reports/cases?from=2026-09-07&to=2026-12-27 [EXISTS]
    GET /api/Reports/cases?from=2026-09-07&to=2026-12-27&advisorId={academicAdvisorId}&supportType=academic&subjectId={subjectPrn212Id}&currentStage=closed [EXISTS]
    Auth: {programmeHeadToken}
-   Expect: the cases from WF2/EX3 that match
+   Expect: the cases from WF2, WF4 and EX3 that match
    Unhappy (GET /api/Reports/cases):
    - a required field empty or out of range -> 400 (errors per field)
    - 400 "Both from and to dates are required."
    - 400 "The to date must not be before the from date."
    - no token or an ended session -> 401
    - {studentToken} -> 403 "Your role cannot use this route."
-4.2. Caseload volume per advisor
-4.3. Average time to close a case per advisor
+5.4.2. Caseload volume per advisor
+5.4.3. Average time to close a case per advisor
    GET /api/Reports/caseload-closure?from=2026-09-07&to=2026-12-27 [EXISTS]
    Auth: {programmeHeadToken}
    Expect: per advisor: open cases, closed cases, average days to close (closed cases only)
@@ -815,132 +659,13 @@ WF4: Programme Head lists, reports and exports
    - 400 "The to date must not be before the from date."
    - no token or an ended session -> 401
    - {studentToken} -> 403 "Your role cannot use this route."
-5. Exports the list/report
+5.5. Exports the list/report
    GET /api/Reports/cases/export?from=2026-09-07&to=2026-12-27&format=xlsx [EXISTS]
    GET /api/Reports/caseload-closure/export?from=2026-09-07&to=2026-12-27&format=pdf [EXISTS]
    Auth: {programmeHeadToken}
    Expect: a file download (xlsx / csv / pdf), generated on the fly, nothing stored
    Negative: "to" before "from" -> 400; "format=docx" -> 400
-
-WF5: Admin imports student data
-1. Admin signs in and opens "Import student data"
-   POST /api/Auth/login [EXISTS] with admin@gmail.com / 123456 -> {adminToken}
-   Unhappy:
-   - a required field empty or out of range -> 400 (errors per field)
-   - 401 "Invalid email/username or password."
-   - 403 "Account is not active. Current status: {Status}."
-2. Admin uploads an Excel/CSV file
-3. Admin maps file columns to data attributes
-   POST /api/StudentData/import/preview [EXISTS]
-   Auth: {adminToken}
-   Form (multipart/form-data): file = studentdata_fall2026.xlsx
-   Expect: the header row and up to five sample rows, so the web app can show the column mapping; nothing is written
-   studentdata_fall2026.xlsx:
-   Student email      | Data attribute       | Value     | Term      | Valid from | Subject
-   student@gmail.com  | GPA                  | 6.8       | Fall 2026 | 2026-10-15 |
-   student@gmail.com  | Attendance rate      | 72        | Fall 2026 | 2026-10-15 | PRN212
-   student@gmail.com  | Attendance rate      | 86        | Fall 2026 | 2026-10-15 | SWP391
-   student@gmail.com  | Accommodation status | rented    | Fall 2026 | 2026-09-07 |
-   student@gmail.com  | Financial difficulty | true      | Fall 2026 | 2026-10-01 |
-   (no rows for student01: every imported per-term data attribute becomes missing for them; Attendance rate is per subject, so it gets no missing row)
-   The Subject column holds subject codes; it is filled only for per-subject data attributes (Attendance rate here) and left empty for the others
-   The student column accepts an email, a username or a student code
-   Google Sheet import is extra scope (ES6)
-   Unhappy:
-   - a required field empty or out of range -> 400 (errors per field)
-   - 400 "The file has no data rows under the header row."
-   - 400 "A non-empty .xlsx or .csv file is required."
-   - 400 "Only .xlsx and .csv files can be imported."
-   - 400 "The file could not be read as {extension} data."
-   - 400 "(details of the failing rows or file)"
-   - no token or an ended session -> 401
-   - {studentToken} -> 403 "Your role cannot use this route."
-4. System validates the whole file
-   Dry run: POST /api/StudentData/import/validate [EXISTS] with the same form -> validRowCount, rejectedRows, errors, isValid; nothing is written
-   POST /api/StudentData/import [EXISTS]
-   Auth: {adminToken}
-   Form (multipart/form-data):
-   file = studentdata_fall2026.xlsx
-   columnMapping = { "studentIdentifier": "Student email", "dataAttribute": "Data attribute", "value": "Value", "term": "Term", "validFrom": "Valid from", "subject": "Subject" }
-   ("subject" is optional; it only has to be mapped when the file holds per-subject data attributes)
-   Unhappy:
-   - a required field empty or out of range -> 400 (errors per field)
-   - 400 "Column mapping must be a JSON object."
-   - 400 "Column mapping must be valid JSON."
-   - 400 "A non-empty .xlsx or .csv file is required."
-   - 400 "Only .xlsx and .csv files can be imported."
-   - 400 "The file could not be read as {extension} data."
-   - 400 "(details of the failing rows or file)"
-   - no token or an ended session -> 401
-   - ... and 1 more in the route's Swagger error list
-4.1. If any row is invalid, nothing is imported
-   Form: file = studentdata_invalid.xlsx (same mapping)
-   studentdata_invalid.xlsx:
-   Student email          | Data attribute  | Value | Term      | Valid from | Subject
-   student@gmail.com      | GPA             | 7.2   | Fall 2026 | 2026-10-20 |            (valid row)
-   nobody@gmail.com       | GPA             | 5.0   | Fall 2026 | 2026-10-20 |            (student does not exist)
-   student@gmail.com      | Height          | 170   | Fall 2026 | 2026-10-20 |            (data attribute does not exist)
-   student@gmail.com      | GPA             | abc   | Fall 2026 | 2026-10-20 |            (not numeric)
-   student@gmail.com      | Attendance rate | 80    | Winter 99 | 2026-10-20 | PRN212     (term does not exist)
-   student@gmail.com      | Attendance rate | 80    | Fall 2026 | 2026-10-20 |            ("subject is empty, but 'Attendance rate' is recorded per subject")
-   student@gmail.com      | GPA             | 7.0   | Fall 2026 | 2026-10-20 | PRN212     ("'GPA' is recorded per term, so its subject must be empty")
-   student@gmail.com      | Attendance rate | 80    | Fall 2026 | 2026-10-20 | XYZ999     ("subject 'XYZ999' does not exist")
-   Expect: isSuccess = false, the 7 invalid rows with their reasons in errors, no STUDENTDATA rows added (not even the valid one); activity log studentDataImportFailed
-4.2. If all rows are valid, every value is inserted as a new row
-   Form: file = studentdata_fall2026.xlsx
-   Expect: isSuccess = true, insertedCount = 5, missingCount = one per per-term data attribute (GPA, Accommodation status, Financial difficulty) for every other enrolled, active student (e.g. student01), none for Attendance rate; each row has dataSourceId = null, status = original, provenanceNote like "Imported from studentdata_fall2026.xlsx on 2026-10-21"; activity log studentDataImported
-   Values are stored encrypted in STUDENTDATA.dataValue (VARBINARY, AES-256-GCM with the student's key for that attribute; the key is created on the first value). Member C calls IAttributeKeyService.EncryptValuesAsync
-   Check: GET /api/AttributeKeys/search?studentId={studentId} [EXISTS] with {stewardToken} -> one active key per imported attribute, with masterKeyVersion (the key itself is never returned)
-   For EX13, import studentdata_fall2026_update.xlsx afterwards (new rows, never updates):
-   student@gmail.com | GPA             | 7.5 | Fall 2026 | 2026-11-20
-   student@gmail.com | Attendance rate | 85  | Fall 2026 | 2026-11-20 | PRN212     (SWP391 keeps 86)
-4.3. Rows of an archived data attribute are left out, the rest is imported
-   Form: file = studentdata_archived.xlsx
-   student@gmail.com | GPA                | 7.0  | Fall 2026 | 2026-10-25
-   student@gmail.com | Old test attribute | true | Fall 2026 | 2026-10-25     ({attrOldId}, archived in WF3 2.2)
-   Expect: isSuccess = true, insertedCount = 1, rejectedRows lists row 2 with "data attribute 'Old test attribute' is archived, so this row was not imported"; the activity log message mentions the left-out rows
-5. Data missing for a student is flagged
-   GET /api/StudentData/search?termId={termFall2026Id}&isMissing=true [EXISTS]
-   Auth: {adminToken}
-   Expect: rows with isMissing = true for every enrolled student without a value of a per-term data attribute (e.g. student01); values are never returned by these admin lists
-   Unhappy:
-   - a required field empty or out of range -> 400 (errors per field)
-   - no token or an ended session -> 401
-   - {studentToken} -> 403 "Your role cannot use this route."
-6. Early-support flags are raised or cleared (see EX17) [EXISTS]
-   Expect: the import response has raisedFlagCount and clearedFlagCount; after the 4.2 import, student@gmail.com (Attendance rate 72 in PRN212, 86 in SWP391) gets one open flag of the "Low attendance" indicator (< 75) for Fall 2026 and PRN212 (GET /api/IndicatorFlags/search?studentId={studentId}); activity log indicatorFlagsChecked; the Programme Heads get "New students in need"
-7. Admin views the import result and the import history
-   GET /api/ActivityLogs/search?activityType=studentDataImported [EXISTS]
-   Auth: {adminToken}
-   Expect: one entry per successful import with the file name and the row counts
-   Unhappy:
-   - a required field empty or out of range -> 400 (errors per field)
-   - no token or an ended session -> 401
-   - {studentToken} -> 403 "Your role cannot use this route."
-7.1. Admin imports transcript PDFs (per-subject Subject mark and Attendance rate)
-   (Needs the two demo accounts from account_import, i.e. SE180099 and SE182739. Nothing is kept on the server between the preview and the import.)
-   POST /api/StudentData/transcripts/preview [EXISTS]
-   Auth: {adminToken}
-   Form (multipart/form-data): files = Transcript_SE180099.pdf, Attendance_SE180099.pdf, Transcript_SE182739_invalid.pdf, Transcript_SE182739.pdf, Attendance_SE182739.pdf (up to 200 per request)
-   Expect: isValid = false; per file (same order as sent) the student matched by the printed Student ID, importType grade/attendance, rowCount = 4, skippedRowCount = 1 (SWE201, not started) with a warning;
-   Transcript_SE182739_invalid.pdf has isValid = false with "Row 3 (DBI202): grade 45 is not between 0 and 10."; the other 4 are valid with insertCount = 4 each and replaceCount = how many of their subjects already have a value
-   (e.g. after the mock_data_* imports); insertCount = 16 for the valid files; nothing is written
-   Unhappy:
-   - 400 "At least one PDF file is required."
-   - 400 "Send at most 200 transcript files at a time."
-   - 400 "Data attribute 'Subject mark' is archived, so transcripts cannot be imported." (same for 'Attendance rate', or when either is missing or not per subject)
-   - a file that is not a PDF, empty or over 5 MB, without a readable table, with an unknown Student ID, a semester like "Winter 99", a term or subject code not in AdviseCare ("term 'Fall 2022' does not exist", "subject 'OTP101' does not exist"), a subject twice in a term, a second valid file of the same student and type, or the same file twice -> that file is invalid (errors listed), the others are still read
-   - no token or an ended session -> 401
-   - {studentToken} -> 403 "Your role cannot use this route."
-   POST /api/StudentData/transcripts/import [EXISTS] with the same 5 files
-   Expect: isSuccess = false with the same file errors; nothing written (all-or-nothing); activity log transcriptImportFailed
-   POST /api/StudentData/transcripts/import [EXISTS] with the 4 valid files (Transcript_SE182739_invalid.pdf removed)
-   Expect: isSuccess = true, importedFileCount = 4, insertedCount = 16, replacedCount = how many already had a value; 16 new STUDENTDATA rows (Subject mark from the grade files, Attendance rate from the attendance files, one per student, subject and term) with
-   dataSourceId = null, status = original, provenanceNote "Imported from transcript Transcript_SE180099.pdf on {date}", validFrom = the import day kept inside the term (Summer 2026 rows: 2026-08-23); activity log transcriptImported
-   Unhappy: same as the preview
-   Check: GET /api/StudentData/me with the demo student's token -> Subject mark and Attendance rate per subject; the Private data tab shows them in "Academic results" (pass/fail worked out from mark >= 5 and attendance >= 80)
-   History: GET /api/ActivityLogs/search?activityType=transcriptImported [EXISTS] (the list on the transcript import screen)
-8. Scheduled automatic ingestion is extra scope (ES1) [NO API]
+6. Views the anonymised welfare statistics and cohort data -> see EX20
 
 ==========
 EXTRA WORKFLOWS
@@ -1094,7 +819,7 @@ EX3: Advisor reaches out based on student data
    Auth: {academicAdvisorToken}
    Expect: student
    GET /api/StudentData/students/{studentId} [EXISTS] (no caseId: any purpose the Academic Advisor role has a policy for counts)
-   Expect: GPA 6.8 and Attendance rate 72 (consented in WF2), the rest isShared = false; ACCESSLOGS rows with studentDataId
+   Expect: GPA 6.8 and Attendance rate 72 (consented in WF3), the rest isShared = false; ACCESSLOGS rows with studentDataId
    Unhappy (GET /api/StudentProfiles/search):
    - a required field empty or out of range -> 400 (errors per field)
    - no token or an ended session -> 401
@@ -1135,7 +860,7 @@ EX3: Advisor reaches out based on student data
    Auth: {studentToken}
    Unhappy:
    - no token or an ended session -> 401
-5. Continues as WF2 from step 5 with {caseOutreachId}
+5. Continues as WF4 from step 3 with {caseOutreachId}
 
 EX4: Referral between advisors
 1. Advisor opens the case and chooses "Refer"
@@ -1401,7 +1126,7 @@ EX8: Student manages consent and erasure
    - 409 "A stored value does not belong to this student and data attribute."
    - 409 "A stored value could not be decrypted (it was changed or moved, or its master key version is missing)."
 4.2. An erasure request is queued (automatic, only when the attribute is no longer granted under any purpose and the student has an active key for it)
-   Note: keys are created when Member C's import stores the student's values (WF5); a student with no stored value for the attribute has no key, so nothing is queued
+   Note: keys are created when Member C's import stores the student's values (WF1 step 6); a student with no stored value for the attribute has no key, so nothing is queued
 4.3. Steward verifies the withdrawal and executes the erasure
    GET /api/ErasureRequests/search?status=pending [EXISTS]
    PUT /api/ErasureRequests/{erasureRequestId}/execute [EXISTS]
@@ -1426,7 +1151,7 @@ EX8: Student manages consent and erasure
    - no token or an ended session -> 401
 
 EX9: Access log review
-1. Every staff read of student data is checked and logged (automatic, IAccessGuardService; one row per attribute read, see WF2 5.2)
+1. Every staff read of student data is checked and logged (automatic, IAccessGuardService; one row per attribute read, see WF4 3.2)
 2. Student views own access log and may flag an entry
    GET /api/AccessLogs/me?fromDate=2026-10-01&toDate=2026-11-01&roleName=Wellbeing Advisor [EXISTS]
    PUT /api/AccessLogs/me/{accessLogId}/flag [EXISTS]
@@ -1547,7 +1272,7 @@ EX11: Master data setup
    GET /api/Subjects/account-subjects/search?subjectId={subjectPrn212Id} [EXISTS] (also allowed for {programmeHeadToken})
    DELETE /api/Subjects/account-subjects/{academicAdvisorId}/{subjectSwp391Id} [EXISTS], then add it back
    Negative: link a Student account -> 400; the same pair twice -> 400
-4. Admin manages support categories (after WF3)
+4. Admin manages support categories (after EX26)
    POST /api/SupportCategories [EXISTS]
    Auth: {adminToken}
    Body:
@@ -1628,7 +1353,7 @@ EX12: Account management
    - {studentToken} -> 403 "Your role cannot use this route."
 
 EX13: Point-in-time reconstruction ("way back machine")
-(Needs both WF5 imports.)
+(Needs both WF1 step 6 imports.)
 1. Advisor opens a student and clicks "View as of date"
 2. Advisor picks the date and the time axis
    timeAxis = system: what AdviseCare knew on that date (latest transactionFrom up to the end of the date)
@@ -1730,7 +1455,7 @@ EX16: Notifications, language and settings
    DELETE /api/Notifications/me/{notificationId} [EXISTS]
    DELETE /api/Notifications/me/clear [EXISTS] (removes read notifications only)
    Auth: {studentToken}
-   Test data: the other features send notifications (e.g. WF2 step 4, EX22); more can be created as admin
+   Test data: the other features send notifications (e.g. WF4 step 2, EX22); more can be created as admin
    POST /api/Notifications [EXISTS]
    Auth: {adminToken}
    Body:
@@ -1779,7 +1504,7 @@ EX17: Early-support indicators (Member A; the indicator set-up of step 1 is [PLA
    Expect: status = draft; activity log indicatorCreated
    PUT /api/Indicators/{indicatorId}/activate [PLANNED] -> status = active; then the flag check runs (step 2)
    Negative: "thresholdValue": "abc" for a numeric attribute -> 400; "comparisonOperator": "lessThan" on a categorical attribute -> 400 (only equal/notEqual); a name that exists -> 409; an archived data attribute -> 409
-2. The system raises or clears flags after every import (WF5 step 6), or when asked
+2. The system raises or clears flags after every import (WF1 step 8), or when asked
    POST /api/IndicatorFlags/check [EXISTS]
    Auth: {programmeHeadToken} or {stewardToken}
    Expect: checkedStudentCount, checkedValueCount, raisedCount, clearedCount; a second call right after raises nothing; activity log indicatorFlagsChecked
@@ -1908,7 +1633,7 @@ EX22: Take-on requests, "Students in need" (Member C on paper; built 26/11/2026)
    Auth: {programmeHeadToken}
    Expect: the pending requests with advisorFullName, advisorOpenCaseCount and note
    PUT /api/TakeOnRequests/{takeOnRequestId}/approve [EXISTS]
-   Expect (case): the case is assigned to that advisor as in WF2 step 3.3 (stage pending -> assigned), the student gets the advisor's contact information, the advisor gets "Take-on request approved"
+   Expect (case): the case is assigned to that advisor as in WF4 step 1.3 (stage pending -> assigned), the student gets the advisor's contact information, the advisor gets "Take-on request approved"
    Expect (flag): a case is opened for that advisor as in EX17 step 3, with the flag's severity and priority
    Expect (both): the other pending requests for the item become cancelled and their advisors get "Take-on request cancelled"; activity log takeOnApproved
    PUT /api/TakeOnRequests/{takeOnRequestId}/decline [EXISTS], body { "declineReason": "Your caseload is full this week." } -> status = declined with the reason; the advisor is notified; the case or flag stays open; activity log takeOnDeclined
@@ -1977,6 +1702,316 @@ Mock data: the AdviseCare AI account 00000000-0000-0000-0000-0000000000A1 (isSys
    - a case not handled by the AI -> 409 "This case is not currently assigned to AdviseCare AI."
    - another student's case on ask-for-person -> 404 "Case not found."
 
+EX25: Welfare Officer handles a financial referral (was main workflow WF2b; continuation of WF4 step 6.2)
+1. Welfare Officer sees the referral in the incoming queue
+   POST /api/Auth/login [EXISTS]
+   Body: { "identifier": "welfareofficer@gmail.com", "password": "123456", "deviceInfo": "Chrome 141 on Windows 11" }
+   Save: token -> {welfareOfficerToken}
+   GET /api/Referrals/me/incoming?status=pending [EXISTS]
+   Auth: {welfareOfficerToken}
+   Expect: {referralWelfareId} with the case, the sender and priority high
+   Unhappy (POST /api/Auth/login):
+   - a required field empty or out of range -> 400 (errors per field)
+   - 401 "Invalid email/username or password."
+   - 403 "Account is not active. Current status: {Status}."
+   Unhappy (GET /api/Referrals/me/incoming):
+   - no token or an ended session -> 401
+   - {studentToken} -> 403 "Your role cannot use this route."
+2. Welfare Officer triages it
+2.1. Opens the referral and the advisor's notes
+   GET /api/Referrals/{referralWelfareId} [EXISTS]
+   GET /api/CaseNotes/search?caseId={caseWellbeingId} [EXISTS]
+   Auth: {welfareOfficerToken}
+   Unhappy (GET /api/Referrals/{id}):
+   - no token or an ended session -> 401
+   - {studentToken} -> 403 "Your role cannot use this route."
+   - an unknown or someone else's id -> 404 "Referral not found."
+   Unhappy (GET /api/CaseNotes/search):
+   - a required field empty or out of range -> 400 (errors per field)
+   - an unknown or someone else's id -> 404 "Case not found."
+2.2. Sets the priority
+   PUT /api/Cases/{caseWellbeingId}/priority [EXISTS]
+   Auth: {welfareOfficerToken}
+   Body: { "priority": "urgent" }
+   Expect: case priority = urgent
+   Unhappy:
+   - a required field empty or out of range -> 400 (errors per field)
+   - no token or an ended session -> 401
+   - {studentToken} -> 403 "Your role cannot use this route."
+   - 403 "You cannot change the priority of this case."
+   - an unknown or someone else's id -> 404 "Case not found."
+   - 409 "The case is closed."
+2.3. Accepts it, or returns it with a reason
+   PUT /api/Referrals/{referralWelfareId}/accept [EXISTS]
+   Auth: {welfareOfficerToken}
+   Expect: status = accepted, acceptedAt set; the wellbeing advisor is notified
+   Return test (on a second referral): PUT /api/Referrals/{id}/return [EXISTS]
+   Body: { "reason": "Not a financial matter, the student needs accommodation support" }
+   Expect: status = returned; case back to the sender
+   Unhappy:
+   - no token or an ended session -> 401
+   - {studentToken} -> 403 "Your role cannot use this route."
+   - 403 "Only the receiver can answer a referral."
+   - an unknown or someone else's id -> 404 "Account not found."
+   - an unknown or someone else's id -> 404 "Referral not found."
+   - an unknown or someone else's id -> 404 "Case not found."
+   - 409 "The referral was already {Status}."
+3. Welfare Officer works with the student
+3.1. Logs each intervention
+   POST /api/Interventions [EXISTS]
+   Auth: {welfareOfficerToken}
+   Body:
+   {
+     "caseId": "{caseWellbeingId}",
+     "interventionDate": "2026-10-23T02:00:00Z",
+     "notes": "Met the student and checked the family income documents. Prepared the tuition support application.",
+     "interventionType": "financialAid",
+     "status": "inProgress"
+   }
+   Expect: 200, isClosed = false, officerId = welfare officer
+   Save: interventionId -> {interventionId}
+   PUT /api/Interventions/{interventionId} [EXISTS]
+   Body: { "interventionDate": "2026-10-23T02:00:00Z", "notes": "Application sent to the finance office on 2026-10-24.", "outcome": "", "interventionType": "financialAid", "status": "inProgress" }
+   Unhappy (POST /api/Interventions):
+   - a required field empty or out of range -> 400 (errors per field)
+   - no token or an ended session -> 401
+   - {studentToken} -> 403 "Your role cannot use this route."
+   - 403 "This case has not been referred to you (or you have not accepted the referral yet)."
+   - an unknown or someone else's id -> 404 "Case not found."
+   - 409 "The case is closed."
+   Unhappy (PUT /api/Interventions/{id}):
+   - 403 "Only the Welfare Officer who logged the intervention can change it."
+   - an unknown or someone else's id -> 404 "Intervention not found."
+   - 409 "A closed intervention cannot be changed."
+3.2. Records any support grant issued
+   POST /api/SupportGrants [EXISTS]
+   Auth: {welfareOfficerToken}
+   Body:
+   {
+     "interventionId": "{interventionId}",
+     "grantDescription": "50% tuition reduction for Fall 2026",
+     "grantType": "Tuition reduction",
+     "issuedAt": "2026-10-28T03:00:00Z"
+   }
+   Expect: status = issued
+   Save: supportGrantId -> {supportGrantId}
+   Revoke test (on a second grant): PUT /api/SupportGrants/{id}/revoke [EXISTS] -> status = revoked
+   Unhappy:
+   - a required field empty or out of range -> 400 (errors per field)
+   - no token or an ended session -> 401
+   - {studentToken} -> 403 "Your role cannot use this route."
+   - 403 "Only the Welfare Officer of the intervention can record a grant under it."
+   - an unknown or someone else's id -> 404 "Intervention not found."
+   - 409 "A support grant cannot be added to a closed intervention."
+3.3. Records the outcome
+   PUT /api/Interventions/{interventionId} [EXISTS] (the outcome is part of the update)
+   Body: { "interventionDate": "2026-10-23T02:00:00Z", "notes": "Application sent to the finance office on 2026-10-24.", "outcome": "Tuition reduction granted; student can stay enrolled this term.", "interventionType": "financialAid", "status": "inProgress" }
+   Unhappy:
+   - a required field empty or out of range -> 400 (errors per field)
+   - no token or an ended session -> 401
+   - {studentToken} -> 403 "Your role cannot use this route."
+   - 403 "Only the Welfare Officer who logged the intervention can change it."
+   - an unknown or someone else's id -> 404 "Intervention not found."
+   - 409 "A closed intervention cannot be changed."
+4. If an outside service is needed
+4.1. Welfare Officer records the external referral with an expected follow-up date
+   GET /api/ExternalServices/search?isActive=true [EXISTS]
+   POST /api/ExternalServices [EXISTS] (if the service is not in the list yet)
+   Body:
+   {
+     "contactInfo": "Hotline 1900 1234, studentloan@examplebank.vn",
+     "serviceName": "Example Bank Student Loan Desk",
+     "serviceType": "Bank"
+   }
+   Expect: isActive = true (deactivate later with PUT /api/ExternalServices/{id} [EXISTS] and "isActive": false)
+   Save: externalServiceId -> {externalServiceId}
+   POST /api/ExternalReferrals [EXISTS]
+   Auth: {welfareOfficerToken}
+   Body:
+   {
+     "caseId": "{caseWellbeingId}",
+     "externalServiceId": "{externalServiceId}",
+     "followUpDueAt": "2026-11-15T00:00:00Z"
+   }
+   Expect: status = sent, isOverdue = false
+   Save: externalReferralId -> {externalReferralId}
+   Unhappy (GET /api/ExternalServices/search):
+   - a required field empty or out of range -> 400 (errors per field)
+   - no token or an ended session -> 401
+   Unhappy (POST /api/ExternalServices):
+   - {studentToken} -> 403 "Your role cannot use this route."
+   Unhappy (POST /api/ExternalReferrals):
+   - 403 "This case has not been referred to you (or you have not accepted the referral yet)."
+   - an unknown or someone else's id -> 404 "External service not found."
+   - an unknown or someone else's id -> 404 "Case not found."
+   - 409 "New referrals can only be sent to an active external service."
+   - 409 "The case is closed."
+4.2. System flags it as overdue if the date passes without an outcome (background check)
+   Test: create a second referral with "followUpDueAt": "2026-10-01T00:00:00Z" (already past), wait for the background check (or restart the API), then
+   GET /api/ExternalReferrals/search?isOverdue=true [EXISTS]
+   Expect: that referral has isOverdue = true
+   Unhappy:
+   - a required field empty or out of range -> 400 (errors per field)
+   - no token or an ended session -> 401
+   - {studentToken} -> 403 "Your role cannot use this route."
+4.3. Welfare Officer logs the follow-up outcome
+   PUT /api/ExternalReferrals/{externalReferralId} [EXISTS] (the update is the follow-up)
+   Body: { "followUpOutcome": "Bank approved a student loan of 20,000,000 VND for the remaining tuition." }
+   Expect: status = followedUp, isOverdue = false
+   Close it once nothing more is expected: PUT /api/ExternalReferrals/{externalReferralId}/close [EXISTS] -> status = closed
+   Unhappy:
+   - a required field empty or out of range -> 400 (errors per field)
+   - no token or an ended session -> 401
+   - {studentToken} -> 403 "Your role cannot use this route."
+   - an unknown or someone else's id -> 404 "External referral not found."
+   - 409 "Only a sent referral can receive a follow-up outcome."
+5. If the case goes beyond the Welfare Officer's authority -> see EX5
+6. Welfare Officer closes the intervention; the case goes back to the advisor
+   PUT /api/Interventions/{interventionId}/close [EXISTS]
+   Auth: {welfareOfficerToken}
+   Body: { "outcome": "Tuition reduced and bank loan approved. Handing back to the wellbeing advisor." }
+   Expect: isClosed = true, status = completed; the wellbeing advisor is notified
+   Then the wellbeing advisor continues with WF4 step 7 on {caseWellbeingId}
+   Unhappy:
+   - a required field empty or out of range -> 400 (errors per field)
+   - no token or an ended session -> 401
+   - {studentToken} -> 403 "Your role cannot use this route."
+   - 403 "Only the Welfare Officer who logged the intervention can change it."
+   - an unknown or someone else's id -> 404 "Intervention not found."
+   - an unknown or someone else's id -> 404 "Account not found."
+   - 409 "A closed intervention cannot be changed."
+
+EX26: Steward sets up consent (was main workflow WF3; run it before WF1 step 6, see the run order)
+1. Steward signs in
+   POST /api/Auth/login [EXISTS]
+   Body: { "identifier": "steward@gmail.com", "password": "123456", "deviceInfo": "Chrome 141 on Windows 11" }
+   Save: token -> {stewardToken}
+   Unhappy:
+   - a required field empty or out of range -> 400 (errors per field)
+   - 401 "Invalid email/username or password."
+   - 403 "Account is not active. Current status: {Status}."
+2. Steward defines the shareable data
+2.1. Creates a data attribute (a piece of student data that is only shown with consent)
+   POST /api/DataAttributes [EXISTS]
+   Auth: {stewardToken}
+   Body (one call per data attribute):
+   {
+     "attributeDescription": "Your cumulative grade point average for the term, on a 10-point scale",
+     "attributeName": "GPA",
+     "isSubjectSpecific": false,
+     "dataType": "numeric"
+   }
+   Expect: 200, dataAttributeId, isSubjectSpecific = false (one value per term), status = active
+   Save: -> {attrGpaId}
+   Other three:
+   { "attributeDescription": "How often you attended the classes of this subject this term (percentage of attended slots, 0-100)", "attributeName": "Attendance rate", "isSubjectSpecific": true, "dataType": "numeric" } -> {attrAttendanceId} (one value per subject and term)
+   { "attributeDescription": "Where you are living this term (dormitory / rented / family / other)", "attributeName": "Accommodation status", "dataType": "categorical" } -> {attrAccommodationId}
+   { "attributeDescription": "Whether you have reported financial difficulty", "attributeName": "Financial difficulty", "dataType": "boolean" } -> {attrFinancialId}
+   Negative: "dataType": "text" -> 400; the same attributeName again -> 409; called with {academicAdvisorToken} -> 403
+   isSubjectSpecific cannot be changed later (PUT only edits the description)
+   Edit: PUT /api/DataAttributes/{attrGpaId} [EXISTS]
+   Body: { "attributeDescription": "Your cumulative GPA (10-point scale) for the current term" }
+   Lists: GET /api/DataAttributes, GET /api/DataAttributes/search?status=active [EXISTS] (open to every signed-in role)
+   Activity log: dataAttributeCreated, dataAttributeUpdated
+2.2. Archives data attributes that are no longer used
+   POST /api/DataAttributes [EXISTS] with "attributeName": "Old test attribute", "dataType": "boolean" -> {attrOldId}
+   PUT /api/DataAttributes/{attrOldId}/archive [EXISTS]
+   Expect: true, status = archived, activity log dataAttributeArchived; archiving it again -> 409; PUT /api/DataAttributes/{attrOldId} -> 409; attaching {attrOldId} to a purpose (3.2) -> 409; its rows in an import are left out (WF1 6.3.2)
+   Unhappy (POST /api/DataAttributes):
+   - a required field empty or out of range -> 400 (errors per field)
+   - no token or an ended session -> 401
+   - {studentToken} -> 403 "Your role cannot use this route."
+   - 409 "A data attribute named '{attributeName}' already exists."
+   Unhappy (PUT /api/DataAttributes/{id}/archive):
+   - an unknown or someone else's id -> 404 "Data attribute not found."
+   - 409 "This data attribute is already archived."
+3. Steward defines consent purposes
+3.1. Creates a purpose
+   POST /api/ConsentPurposes [EXISTS]
+   Auth: {stewardToken}
+   Body:
+   {
+     "description": "Lets your academic advisor see your study results so they can help with your subjects",
+     "purposeName": "Academic advising"
+   }
+   Expect: status = inactive
+   Save: -> {purposeAcademicId}
+   Also: "Wellbeing support" ("Lets your wellbeing advisor understand your situation outside class") -> {purposeWellbeingId}; "Financial support" ("Lets the welfare officer and your wellbeing advisor check your financial situation to arrange support") -> {purposeFinancialId}
+   Negative: the same purposeName again -> 409
+3.2. Attaches the data attributes the purpose covers
+   POST /api/ConsentPurposes/purpose-attributes [EXISTS]
+   Auth: {stewardToken}
+   Body: { "consentPurposeId": "{purposeAcademicId}", "dataAttributeId": "{attrGpaId}" }
+   Repeat: Academic advising + {attrAttendanceId}; Wellbeing support + {attrAttendanceId}, {attrAccommodationId}; Financial support + {attrFinancialId}, {attrAccommodationId}
+   Expect: GET /api/ConsentPurposes/purpose-attributes/search?dataAttributeId={attrAccommodationId} [EXISTS] -> 2 purposes
+   Remove test: DELETE /api/ConsentPurposes/purpose-attributes/{purposeAcademicId}/{attrAttendanceId} [EXISTS], then add it back
+   Negative: the same pair twice -> 409; an archived attribute -> 409
+3.3. Activates the purpose
+   PUT /api/ConsentPurposes/{purposeAcademicId}/activate [EXISTS] (repeat for the other two)
+   Expect: true, status = active; a purpose with no active attribute -> 400
+   Detail: GET /api/ConsentPurposes/{purposeAcademicId} [EXISTS] -> the purpose with its dataAttributes
+   Unhappy:
+   - 400 "Attach at least one active data attribute before activating the purpose."
+   - no token or an ended session -> 401
+   - {studentToken} -> 403 "Your role cannot use this route."
+   - an unknown or someone else's id -> 404 "Consent purpose not found."
+   - 409 "A retired consent purpose cannot be brought back."
+   - 409 "This consent purpose is already active."
+   - 409 "Another active consent purpose is already the statistics purpose; deactivate it first."
+4. Steward configures access policies
+4.1. Links a role to a purpose (the student's consent must be granted)
+   GET /api/Roles [EXISTS] (open to the Steward)
+   Auth: {stewardToken}
+   Save: roleId of Academic Advisor -> {roleAcademicAdvisorId}, Wellbeing Advisor -> {roleWellbeingAdvisorId}, Student Welfare Officer -> {roleWelfareOfficerId}
+   POST /api/AccessPolicies [EXISTS]
+   Auth: {stewardToken}
+   Body:
+   {
+     "consentPurposeId": "{purposeAcademicId}",
+     "roleId": "{roleAcademicAdvisorId}"
+   }
+   Expect: status = draft
+   Save: accessPolicyId -> {policyAcademicId}
+   Also: Wellbeing support -> Wellbeing Advisor ({policyWellbeingId}); Financial support -> Wellbeing Advisor ({policyFinancialWbId}, the wellbeing advisor handles the Money case first); Financial support -> Student Welfare Officer ({policyFinancialId})
+   Negative: the same role and purpose again -> 409; the Student role -> 400
+   Edit test: PUT /api/AccessPolicies/{policyAcademicId} [EXISTS] with the same body while it is a draft -> 200; after activating -> 409
+4.2. Activates the policy
+   PUT /api/AccessPolicies/{policyAcademicId}/activate [EXISTS] (repeat for the other three)
+   Expect: true, status = active
+   Unhappy:
+   - no token or an ended session -> 401
+   - {studentToken} -> 403 "Your role cannot use this route."
+   - an unknown or someone else's id -> 404 "Access policy not found."
+   - 409 "Only a draft access policy can be activated."
+   - 409 "The purpose of this policy is retired."
+4.3. Tests the policy against a sample case
+   POST /api/AccessPolicies/{policyAcademicId}/test [EXISTS]
+   Auth: {stewardToken}
+   Body: { "studentId": "{studentId}" }
+   Expect: one line per attribute of the purpose with hasConsent, hasValue and result (allowed / allowedOnceActive / notShared); before WF3 the student has shared nothing, so every result is notShared; nothing is logged in ACCESSLOGS
+   Unhappy:
+   - a required field empty or out of range -> 400 (errors per field)
+   - 400 "The sample account is not a student."
+   - no token or an ended session -> 401
+   - {studentToken} -> 403 "Your role cannot use this route."
+   - an unknown or someone else's id -> 404 "Access policy not found."
+   - an unknown or someone else's id -> 404 "Student not found."
+   - an unknown or someone else's id -> 404 "Consent purpose not found."
+5. Admin links each support category to its purpose -> see EX11 step 4
+6. Later changes
+   POST /api/ConsentPurposes [EXISTS] "Old purpose" -> {purposeOldId}; PUT /api/ConsentPurposes/{purposeOldId}/retire [EXISTS]
+   Expect: status = retired; activate, edit or attach on it -> 409
+   PUT /api/AccessPolicies/{id}/revoke [EXISTS] (on a test policy)
+   Expect: status = revoked; there is no DELETE and no edit of an active policy (revoke it and create a new one instead)
+   Unhappy (POST /api/ConsentPurposes):
+   - a required field empty or out of range -> 400 (errors per field)
+   - no token or an ended session -> 401
+   - {studentToken} -> 403 "Your role cannot use this route."
+   - 409 "A consent purpose named '{purposeName}' already exists."
+   Unhappy (PUT /api/AccessPolicies/{id}/revoke):
+   - an unknown or someone else's id -> 404 "Access policy not found."
+   - 409 "This access policy is already revoked."
+
 ==========
 NOTES
 ==========
@@ -1987,12 +2022,12 @@ NOTES
 - The API needs Encryption:MasterKeys (numbered versions of 32 random bytes in base64, e.g. "1": "...") and Encryption:CurrentVersion in appsettings.json, or the environment variables Encryption__MasterKeys__1 and Encryption__CurrentVersion on MonsterASP; it refuses to start without them. Every environment that shares a database must use the same master keys
 - Master key rotation: add version 2 next to version 1, set CurrentVersion = 2, restart, then PUT /api/AttributeKeys/rewrap [EXISTS] (Steward) until no key uses version 1; only then remove version 1
 - EX1, EX2 step 4, WF1 step 4.2 and EX16 avatar need Google, Gmail and Supabase values in appsettings.json; until then they return errors from the outside service
-- Notifications sent by other features (WF2 step 4, EX4, EX5, EX6, EX7, EX8, EX15, EX17, EX18, EX21, EX22) are written through NotificationService.NotifyAsync
+- Notifications sent by other features (WF4 step 2, EX4, EX5, EX6, EX7, EX8, EX15, EX17, EX18, EX21, EX22) are written through NotificationService.NotifyAsync
 - Decided for the case workflow (were open questions, answered with Member D's implementation):
-  - WF2 2.5: the student does not set the priority (a new request is always medium); an advisor may give one when opening a case (EX3); afterwards the case's advisor, the Programme Head or a Welfare Officer who received a referral of the case changes it with PUT /api/Cases/{id}/priority
-  - WF2b 2.2: the priority is set on the case; a referral keeps its own priority given by the sender
-  - WF2b 2.3 and EX4 step 4: the return reason is written to the case's stage history (reason of the referred -> previous stage row) and sent to the sender in the notification
-  - WF2b 6: the case stays with the wellbeing advisor (advisorId unchanged, stage stays referred); the advisor moves it to followUp after the welfare work
+  - WF3 2.5: the student does not set the priority (a new request is always medium); an advisor may give one when opening a case (EX3); afterwards the case's advisor, the Programme Head or a Welfare Officer who received a referral of the case changes it with PUT /api/Cases/{id}/priority
+  - EX25 2.2: the priority is set on the case; a referral keeps its own priority given by the sender
+  - EX25 2.3 and EX4 step 4: the return reason is written to the case's stage history (reason of the referred -> previous stage row) and sent to the sender in the notification
+  - EX25 6: the case stays with the wellbeing advisor (advisorId unchanged, stage stays referred); the advisor moves it to followUp after the welfare work
   - EX6 3.2: the rejection reason is stored in CASECHANGEREQUESTS.decisionNotes (new column; a rejected row must have it)
 
 ==========
@@ -2000,7 +2035,7 @@ EXTRA ENDPOINTS (not used by a numbered step above)
 ==========
 
 GET /api/SupportCategories?page=1&pageSize=20 - all categories (any role)
-GET /api/SupportCategories/{id}/shareable-attributes - the active attributes of the category's consent purpose the student may share (WF2 2.4.1 in one call); alreadyShared = true for attributes the student already consented to
+GET /api/SupportCategories/{id}/shareable-attributes - the active attributes of the category's consent purpose the student may share (WF3 2.4.1 in one call); alreadyShared = true for attributes the student already consented to
 GET /api/Cases?page=1&pageSize=20 - Programme Head: all cases, newest first
 GET /api/Cases/me?status=open&currentStage=assigned - Student: own cases (D2.3)
 GET /api/Cases/search?studentId=&advisorId=&supportCategoryId=&subjectId=&supportType=&currentStage=&status=&priority=&severity=&sortBy= - Programme Head: any cases, newest first, or sortBy=urgency (severity, priority, oldest); severity=notRated finds cases not rated yet

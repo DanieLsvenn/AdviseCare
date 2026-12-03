@@ -19,6 +19,10 @@ flowchart LR
             UC40(["UC-40<br/>Reassign Case"])
             UC42(["UC-42<br/>Decide Case Advisor Change"])
             UC62(["UC-62<br/>Handle Early-Support Flags"])
+            UC72(["UC-72<br/>Set Case Severity"])
+            UC74(["UC-74<br/>Send Case to AI Advisor"])
+            UC75(["UC-75<br/>Hand Back AI Case"])
+            UC77(["UC-77<br/>Decide Take-On Request"])
         end
         subgraph CWF["Case Workflow and Referrals"]
             UC46(["UC-46<br/>Change Case Priority"])
@@ -52,6 +56,10 @@ flowchart LR
     ACT --- UC64
     ACT --- UC65
     ACT --- UC66
+    ACT --- UC72
+    ACT --- UC74
+    ACT --- UC75
+    ACT --- UC77
     linkStyle default stroke-width: 1pt;
     classDef actor fill:transparent,stroke:transparent,stroke-width:0px;
     class ACT,GEN actor;

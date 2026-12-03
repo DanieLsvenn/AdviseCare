@@ -1,0 +1,29 @@
+---
+title: AdviseCare - Activity Diagram - WF1 Admin Brings In Accounts and Student Data
+---
+
+flowchart TD
+    S((Start)) --> A1[Admin signs in and opens Accounts]
+    A1 --> D1{Many accounts?}
+    D1 -->|Yes| A2[Upload the .xlsx/.csv account file]
+    A2 --> A3[System checks every row: fields, duplicates, faculty, exactly one role, student columns]
+    A3 --> D2{Any invalid cell?}
+    D2 -->|Yes| A4[Preview shows the invalid cells: nothing created; Admin fixes the file] --> A3
+    D2 -->|No| A5[Accounts and student profiles created in one save, linkStatus notLinked]
+    D1 -->|No| A6[Create one account: details, role, student profile] --> A5
+    A5 --> A7[Send the account-linking emails: linkStatus emailSent]
+    A7 --> A8[User opens the link, signs in with Google, account linked - EX1]
+    A8 --> B1[Admin opens Import student data and uploads a one-row-per-value file]
+    B1 --> B2[Map the file columns: each column with two samples and the field it maps to]
+    B2 --> B3[System checks the whole file and shows the preview grouped by student]
+    B3 --> D3{Any invalid row?}
+    D3 -->|Yes| B4[Nothing imported; invalid rows listed; Admin fixes the file] --> B3
+    D3 -->|No| B5[Each value written to STUDENTDATA, encrypted with the student's key for the attribute; archived attributes left out; missing rows for per-term attributes]
+    B5 --> D4{Transcript PDFs too?}
+    D4 -->|Yes| C1[Drop grade and attendance PDFs, Read and check]
+    C1 --> D5{Any file with errors?}
+    D5 -->|Yes| C2[Remove or fix the files] --> C1
+    D5 -->|No| C3[Import: Subject mark / Attendance rate per subject and term, all or nothing] --> E1
+    D4 -->|No| E1[Early-support check: flags raised or cleared, Programme Heads notified]
+    E1 --> E2[Admin views the import result, history and account dashboard]
+    E2 --> X((End: continue in WF2))

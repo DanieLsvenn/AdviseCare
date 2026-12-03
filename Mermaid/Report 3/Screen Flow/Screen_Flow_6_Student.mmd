@@ -1,0 +1,21 @@
+---
+title: AdviseCare - Screen Flow - Student
+---
+%%{init: {"theme":"base","themeVariables":{"background":"#ffffff","textColor":"#000000","primaryColor":"#ffffff","primaryTextColor":"#000000","primaryBorderColor":"#000000","lineColor":"#000000","mainBkg":"#ffffff","nodeBorder":"#000000","clusterBkg":"#ffffff","clusterBorder":"#000000","edgeLabelBackground":"#ffffff","fontSize":"13px"}}}%%
+flowchart LR
+    HOME(("Sign in")) --> PRO["My profile<br/>/me/profile"]
+    PRO --> REQ["My requests<br/>/me/cases"]
+    REQ -->|"Request support"| FORM["Request support<br/>/me/support-request (type, category, subject, reason, data to share with notes)"]
+    FORM -->|"submit: stage pending"| CP
+    REQ -->|"open a case"| CP["Case page<br/>/me/cases/{id} (stage, advisor contact, history)"]
+    CP --> TH["Case thread: messages with files (AI-assisted / AI labels)"]
+    CP --> MU["Meet-ups: request, accept, change date, decline, cancel"]
+    CP -->|"handled by AdviseCare AI"| ASK["Ask for a person: back to the matching queue"]
+    CP -->|"closed"| RATE["Rate the case (planned)"]
+    CP --> CHG["Request a case advisor change"]
+    PRO --> PD["Private data<br/>/me/private-data (by term, totals/averages, per-subject panel)"]
+    PRO --> CON["Consent<br/>/me/consent (grant, withdraw purpose or attributes)"]
+    CON --> DR["Data requests<br/>/me/consent/requests (grant / deny)"]
+    PRO --> AH["Access log<br/>/me/access-history (flag an entry)"]
+    PRO --> COR["Corrections<br/>/me/corrections (new, track, withdraw)"]
+    PRO --> EXP["Export my data<br/>/me/export (JSON)"]

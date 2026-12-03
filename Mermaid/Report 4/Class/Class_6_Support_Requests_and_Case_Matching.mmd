@@ -19,6 +19,8 @@ classDiagram
         +ChangeStage() PUT /:id/stage
         +Reopen() PUT /:id/reopen
         +ChangePriority() PUT /:id/priority
+        +ChangeSeverity() PUT /:id/severity
+        +GetTakeOnCases() GET /take-on
     }
     CasesController --> ICaseService : uses
     class CaseChangeRequestsController {
@@ -47,6 +49,8 @@ classDiagram
         +ChangeStageAsync(AdvisorId, CaseId, request) ChangeCaseStageResponse
         +ReopenAsync(AdvisorId, CaseId, request) ReopenCaseResponse
         +ChangePriorityAsync(CallerId, CaseId, request) ChangeCasePriorityResponse
+        +ChangeSeverityAsync(ProgrammeHeadId, CaseId, request) ChangeCaseSeverityResponse
+        +GetTakeOnCasesAsync(AdvisorId) List~GetTakeOnCaseResponse~
         +SearchCaseStageHistoryAsync(CallerId, request) List~SearchCaseStageHistoryResponse~
     }
     class CaseService {
@@ -95,6 +99,7 @@ classDiagram
         +string requestReason
         +DateTime? closedAt
         +DateTime openedAt
+        +DateTime? aiReturnedAt
         +string currentStage
         +string priority
         +string severity
@@ -127,6 +132,7 @@ classDiagram
         +Guid createdBy
         +string categoryName
         +string description
+        +bool isAiEligible
         +string supportType
         +string status
     }

@@ -25,6 +25,10 @@ flowchart LR
             UC49(["UC-49<br/>View Case History"])
             UC59(["UC-59<br/>Write in Case Thread"])
             UC60(["UC-60<br/>Rate Closed Case"])
+            UC68(["UC-68<br/>Request Meet-up"])
+            UC69(["UC-69<br/>Answer Meet-up Request"])
+            UC70(["UC-70<br/>Cancel or Record Meet-up"])
+            UC76(["UC-76<br/>Talk to AI Advisor"])
         end
     end
     ACT --- UC21
@@ -38,6 +42,10 @@ flowchart LR
     ACT --- UC49
     ACT --- UC59
     ACT --- UC60
+    ACT --- UC68
+    ACT --- UC69
+    ACT --- UC70
+    ACT --- UC76
     linkStyle default stroke-width: 1pt;
     classDef actor fill:transparent,stroke:transparent,stroke-width:0px;
     class ACT,GEN actor;

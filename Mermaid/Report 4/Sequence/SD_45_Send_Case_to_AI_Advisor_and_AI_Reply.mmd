@@ -1,0 +1,37 @@
+---
+title: AdviseCare - Sequence Diagram SD-45 - Send a Case to the AI Advisor and the AI Reply
+---
+%%{init: {"theme":"base","themeVariables":{"background":"#ffffff","textColor":"#000000","primaryColor":"#ffffff","primaryTextColor":"#000000","primaryBorderColor":"#000000","secondaryColor":"#ffffff","secondaryTextColor":"#000000","secondaryBorderColor":"#000000","tertiaryColor":"#ffffff","tertiaryTextColor":"#000000","tertiaryBorderColor":"#000000","lineColor":"#000000","mainBkg":"#ffffff","secondBkg":"#ffffff","nodeBorder":"#000000","clusterBkg":"#ffffff","clusterBorder":"#000000","defaultLinkColor":"#000000","actorBkg":"#ffffff","actorBorder":"#000000","actorTextColor":"#000000","actorLineColor":"#000000","signalColor":"#000000","signalTextColor":"#000000","labelBoxBkgColor":"#ffffff","labelBoxBorderColor":"#000000","labelTextColor":"#000000","noteBkgColor":"#ffffff","noteBorderColor":"#000000","noteTextColor":"#000000","activationBkgColor":"#ffffff","activationBorderColor":"#000000","sequenceNumberColor":"#000000","attributeBackgroundColor":"#ffffff","classBackground":"#ffffff","classBorder":"#000000"}}}%%
+sequenceDiagram
+    autonumber
+    actor PH as Programme Head
+    actor STU as Student
+    participant W as Web App
+    participant AC as AiCaseService
+    participant C as CaseMessageService
+    participant AI as AiService
+    participant N as NotificationService
+    participant DB as SQL Server
+    PH->>W: Matching queue - open a waiting case - AI suitability
+    W->>AC: GET /api/AiCases/{id}/suitability
+    AC->>DB: 11 rules: open, no advisor, academic and AI-eligible category, priority and severity not high, no crisis words, no emergency access, no open referral or external referral, no pending take-on request, never handed back
+    AC-->>W: Each rule passed or failed with its reason
+    PH->>W: Send to AI advisor (optional note)
+    W->>AC: PUT /api/AiCases/{id}/assign
+    AC->>DB: Re-check the rules, then UPDATE CASES advisorId = AI account, stage assigned + CASESTAGEHISTORIES (one save)
+    AC->>N: NotifyAsync(student, Programme Heads)
+    STU->>W: Write in the thread
+    W->>C: POST /api/CaseMessages
+    C->>AC: HandleStudentMessageAsync(caseId, text)
+    alt crisis words or the student asks for a person
+        AC->>DB: Return the case (see SD-46)
+    else normal question
+        AC->>AI: AnswerAsAdvisorAsync(redacted thread)
+        alt answer valid and under the daily reply limit
+            AI-->>AC: Answer
+            AC->>DB: INSERT CASEMESSAGES (origin ai, author = AI account) + AIREQUESTS
+            AC->>N: NotifyAsync(student)
+        else AI failing, invalid answer or limit reached
+            AC->>DB: Safety stop: return the case (see SD-46)
+        end
+    end

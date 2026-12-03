@@ -1,0 +1,22 @@
+---
+title: AdviseCare - Screen Flow - System Administrator
+---
+%%{init: {"theme":"base","themeVariables":{"background":"#ffffff","textColor":"#000000","primaryColor":"#ffffff","primaryTextColor":"#000000","primaryBorderColor":"#000000","lineColor":"#000000","mainBkg":"#ffffff","nodeBorder":"#000000","clusterBkg":"#ffffff","clusterBorder":"#000000","edgeLabelBackground":"#ffffff","fontSize":"13px"}}}%%
+flowchart LR
+    HOME(("Sign in")) --> ACC["Accounts and roles<br/>/admin/m01"]
+    ACC -->|"Import (.xlsx/.csv)"| IMP["Account import: preview with invalid cells, fix, check again, import"]
+    IMP -->|"send linking emails"| ACC
+    ACC -->|"Create / open an account"| AD["Account details: edit, role, status, student profile"]
+    ACC --> REF["Academic reference data<br/>/admin/m02 (faculties, programmes, terms, subjects)"]
+    ACC --> SPE["Advisor specialisations<br/>/admin/m08"]
+    ACC --> CAT["Support categories<br/>/admin/m04 (purpose, AI-eligible)"]
+    ACC --> SDI["Student data import<br/>/admin/m03"]
+    SDI -->|"upload"| MAP["Column mapping: file column, 2 samples, maps to"]
+    MAP -->|"Check"| PRE["Preview grouped by student, invalid cells listed"]
+    PRE -->|"fix the file, check again"| MAP
+    PRE -->|"Import (all or nothing)"| RES["Import result and history; flag check runs"]
+    ACC --> TRI["Academic results import<br/>/admin/m09 (transcript PDFs)"]
+    TRI -->|"Read and check"| TRP["Files with rows, errors, warnings"]
+    TRP -->|"remove bad files, Import"| RES
+    ACC --> ACT["Activity history<br/>/admin/m05"]
+    ACC --> SES["Active sessions<br/>/admin/m07"]

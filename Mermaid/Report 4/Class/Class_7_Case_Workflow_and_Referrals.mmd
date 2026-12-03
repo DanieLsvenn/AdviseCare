@@ -25,6 +25,7 @@ classDiagram
     }
     ReferralsController --> IReferralService : uses
     class CaseStageHistoriesController {
+        +Search() GET /search
     }
     CaseStageHistoriesController --> ICaseService : uses
     class ICaseNoteService {
@@ -107,8 +108,10 @@ classDiagram
         +string requestReason
         +DateTime? closedAt
         +DateTime openedAt
+        +DateTime? aiReturnedAt
         +string currentStage
         +string priority
+        +string severity
         +string status
     }
     Case "1" -- "*" Casenote : caseId

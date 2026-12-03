@@ -1,0 +1,24 @@
+---
+title: AdviseCare - Sequence Diagram SD-46 - Return an AI Case to a Person
+---
+%%{init: {"theme":"base","themeVariables":{"background":"#ffffff","textColor":"#000000","primaryColor":"#ffffff","primaryTextColor":"#000000","primaryBorderColor":"#000000","secondaryColor":"#ffffff","secondaryTextColor":"#000000","secondaryBorderColor":"#000000","tertiaryColor":"#ffffff","tertiaryTextColor":"#000000","tertiaryBorderColor":"#000000","lineColor":"#000000","mainBkg":"#ffffff","secondBkg":"#ffffff","nodeBorder":"#000000","clusterBkg":"#ffffff","clusterBorder":"#000000","defaultLinkColor":"#000000","actorBkg":"#ffffff","actorBorder":"#000000","actorTextColor":"#000000","actorLineColor":"#000000","signalColor":"#000000","signalTextColor":"#000000","labelBoxBkgColor":"#ffffff","labelBoxBorderColor":"#000000","labelTextColor":"#000000","noteBkgColor":"#ffffff","noteBorderColor":"#000000","noteTextColor":"#000000","activationBkgColor":"#ffffff","activationBorderColor":"#000000","sequenceNumberColor":"#000000","attributeBackgroundColor":"#ffffff","classBackground":"#ffffff","classBorder":"#000000"}}}%%
+sequenceDiagram
+    autonumber
+    actor STU as Student
+    actor PH as Programme Head
+    participant W as Web App
+    participant AC as AiCaseService
+    participant N as NotificationService
+    participant DB as SQL Server
+    alt student asks for a person
+        STU->>W: Ask for a person
+        W->>AC: PUT /api/AiCases/{id}/ask-for-person
+    else Programme Head hands it back
+        PH->>W: Handled by AI list - Hand back (reason)
+        W->>AC: PUT /api/AiCases/{id}/return {reason}
+    else safety stop (called from SD-45)
+        AC->>AC: Crisis words, daily AI reply limit, AI failure or invalid answer
+    end
+    AC->>DB: UPDATE CASES advisorId = null, stage pending, aiReturnedAt = now + CASESTAGEHISTORIES with the reason (one save)
+    AC->>N: NotifyAsync(student, every Programme Head)
+    Note over AC,DB: aiReturnedAt set: the suitability rules never pass again for this case, then it continues in the matching queue (WF4)

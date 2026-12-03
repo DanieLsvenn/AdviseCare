@@ -15,8 +15,14 @@ sequenceDiagram
     W->>C: GET /api/Cases/matching-queue
     C->>S: GetMatchingQueueAsync()
     S->>R: Cases without advisor that are not closed
-    S-->>W: Most urgent first, then oldest
-    PH->>W: Open a case
+    S-->>W: By severity (not rated right after critical), then priority, then oldest, with the pending take-on request count
+    PH->>W: Open a case, set its severity (and priority)
+    W->>C: PUT /api/Cases/{id}/severity {severity}
+    C->>S: ChangeSeverityAsync(ProgrammeHeadId, CaseId, request)
+    S->>R: UPDATE CASES.severity
+    opt advisors asked to take the case on (red dot)
+        PH->>W: Requests pop-up - approve one (see SD-39)
+    end
     W->>C: GET /api/Cases/{id}/suggested-advisors
     C->>S: GetSuggestedAdvisorsAsync(CaseId)
     S->>R: Active advisors of the case's role, their subjects, faculties and open cases

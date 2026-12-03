@@ -1,0 +1,23 @@
+---
+title: AdviseCare - Activity Diagram - WF6 AI Backup and Reporting
+---
+
+flowchart TD
+    S((Start)) --> A1[Programme Head opens a waiting case in the matching queue]
+    A1 --> A2[AI suitability panel: 11 rules, each passed or failed with its reason]
+    A2 --> D1{All rules passed?}
+    D1 -->|No| A3[Match a human advisor - WF4]
+    D1 -->|Yes| A4[Send to AdviseCare AI with an optional note: case assigned to the AI account, student and Programme Heads notified]
+    A4 --> A5[Student writes in the thread]
+    A5 --> D2{Crisis words, daily limit, AI failure or Ask for a person?}
+    D2 -->|No| A6[AdviseCare AI answers, labelled AI] --> A5
+    D2 -->|Yes| A7[Case back to the matching queue: no advisor, stage pending, never to the AI again]
+    A1 -.->|Handled by AI list| A8[Programme Head hands the case back with a reason] --> A7
+    A7 --> A3
+    A3 --> R1
+    S --> R1[Programme Head opens Case reports]
+    R1 --> R2[Choose a time range and filters]
+    R2 --> R3[View the case list, caseload and average time to close per advisor]
+    R3 --> R4[Export Excel, CSV or PDF]
+    R4 --> R5[View the anonymised welfare statistics and cohort data - EX20]
+    R5 --> X((End))

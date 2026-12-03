@@ -1,0 +1,13 @@
+---
+title: AdviseCare - State Machine - Meet-up Schedule
+---
+
+stateDiagram-v2
+    direction LR
+    [*] --> scheduled : a meet-up request is accepted
+    scheduled --> cancelled : either side cancels with a reason before it starts, or the case is closed or changes advisor
+    scheduled --> completed : after it starts, the advisor marks it held
+    scheduled --> missed : after it starts, the advisor marks it missed
+    cancelled --> [*]
+    completed --> [*]
+    missed --> [*]

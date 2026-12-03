@@ -1,0 +1,20 @@
+---
+title: AdviseCare - Activity Diagram - WF5 Student Uses Their Privacy Rights
+---
+
+flowchart TD
+    S((Start)) --> A1[Student opens Access log: who read which attribute, when, under which purpose]
+    A1 --> D1{Suspicious read?}
+    D1 -->|Yes| A2[Flag the entry; the Steward reviews it - EX9] --> A3
+    D1 -->|No| A3[Student opens Consent]
+    A3 --> D2{Withdraw?}
+    D2 -->|No| X((End))
+    D2 -->|Yes| A4[Withdraw a purpose or single attributes: access blocked at once, consent history written]
+    A4 --> A5[Advisor opening the student sees the attribute as exists-not-shared]
+    A4 --> D3{Attribute still shared under another purpose?}
+    D3 -->|Yes| X
+    D3 -->|No| A6[Erasure request queued]
+    A6 --> A7[Steward opens the erasure queue, verifies the withdrawal and executes]
+    A7 --> A8[Attribute key destroyed, values cleared, rows kept as erased]
+    A8 --> A9[Student notified]
+    A9 --> X

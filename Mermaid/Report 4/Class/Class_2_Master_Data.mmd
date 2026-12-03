@@ -167,6 +167,7 @@ classDiagram
         +Guid createdBy
         +string categoryName
         +string description
+        +bool isAiEligible
         +string supportType
         +string status
     }
@@ -175,6 +176,7 @@ classDiagram
         +Guid createdBy
         +string description
         +string purposeName
+        +bool isForStatistics
         +string status
     }
     Faculty "1" -- "*" Programme : facultyId

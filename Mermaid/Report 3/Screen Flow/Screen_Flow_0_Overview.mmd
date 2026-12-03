@@ -1,0 +1,26 @@
+---
+title: AdviseCare - Screen Flow - Overview (sign-in and the seven role workspaces)
+---
+%%{init: {"theme":"base","themeVariables":{"background":"#ffffff","textColor":"#000000","primaryColor":"#ffffff","primaryTextColor":"#000000","primaryBorderColor":"#000000","lineColor":"#000000","mainBkg":"#ffffff","nodeBorder":"#000000","clusterBkg":"#ffffff","clusterBorder":"#000000","edgeLabelBackground":"#ffffff","fontSize":"13px"}}}%%
+flowchart LR
+    EML[/"Account-linking email"/] --> LNK["Link account<br/>/link-account"]
+    LNK -->|"Google sign-in, optional password"| HOME
+    SIN["Sign in<br/>/sign-in"] -->|"Google or email/username + password"| HOME{{"Home of the account's role"}}
+    SIN -->|"Forgot password"| FPW["Forgot password<br/>/forgot-password"]
+    FPW -->|"reset email"| RPW["Reset password<br/>/reset-password"] --> SIN
+    HOME -->|"System Administrator"| ADM["Admin workspace<br/>/admin (Accounts and roles)"]
+    HOME -->|"Data Protection Steward"| STW["Steward workspace<br/>/steward (Consent purposes)"]
+    HOME -->|"Programme Head"| PH["Programme Head workspace<br/>/head (Matching queue)"]
+    HOME -->|"Academic / Wellbeing Advisor"| ADV["Advisor workspace<br/>/advisor (My cases)"]
+    HOME -->|"Student Welfare Officer"| SWO["Welfare workspace<br/>/welfare (Incoming referrals)"]
+    HOME -->|"Student"| STU["Student workspace<br/>/me (My profile)"]
+    HOME -->|"no AdviseCare role"| DEN["Access denied"]
+    subgraph SHARED["Shared by every workspace (top bar)"]
+        BELL["Notification bell<br/>unread count + latest 5"]
+        NOTI["Notifications<br/>/notifications"]
+        SET["Settings<br/>/settings (password, sessions, language, preferences, export)"]
+        BELL -->|"See all"| NOTI
+    end
+    ADM & STW & PH & ADV & SWO & STU -.-> SHARED
+    BELL -->|"open one: marks it read"| ITEM["The item's page in the role workspace"]
+    NOTI -->|"open one"| ITEM

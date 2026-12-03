@@ -547,5 +547,6 @@
     "subject": "Subject (per-subject data only)"
   },
   "isAiEligible": "AI advisor allowed",
-  "isAiEligibleHint": "Academic categories only. The Programme Head may hand a simple case of this category to AdviseCare AI."
+  "isAiEligibleHint": "Academic categories only. The Programme Head may hand a simple case of this category to AdviseCare AI.",
+  "openCaseForStudent": "Open a case for a student"
 }

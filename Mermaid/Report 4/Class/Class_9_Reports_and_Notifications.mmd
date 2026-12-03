@@ -99,7 +99,8 @@ classDiagram
         +CreateAsync(request) CreateNotificationResponse
         +UpdateAsync(NotificationId, request) UpdateNotificationResponse
         +DeleteAsync(NotificationId) bool
-        +GetMyNotificationsAsync(AccountId) List~GetMyNotificationResponse~
+        +GetMyNotificationsAsync(AccountId, request) List~GetMyNotificationResponse~
+        +GetMyNotificationsWithPaginationAsync(AccountId, request, page, pageSize) IEnumerable~GetMyNotificationWithPaginationResponse~
         +GetMyUnreadCountAsync(AccountId) int
         +MarkAsReadAsync(AccountId, NotificationId) bool
         +MarkAllAsReadAsync(AccountId) int
@@ -166,7 +167,9 @@ classDiagram
         +string requestReason
         +DateTime? closedAt
         +DateTime openedAt
+        +DateTime? aiReturnedAt
         +string currentStage
         +string priority
+        +string severity
         +string status
     }
