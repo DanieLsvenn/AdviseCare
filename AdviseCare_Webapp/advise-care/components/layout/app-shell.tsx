@@ -5,6 +5,8 @@ import { Avatar } from "@/components/ui/avatar";
 import { Icon } from "@/components/ui/icon";
 import { LanguageSwitcher } from "@/components/ui/language-switcher";
 import { SignOutButton } from "@/components/auth/sign-out-button";
+import { SettingsDialog, type SettingsSection } from "@/components/settings/settings-dialog";
+import { getWorkspaceDefinitions } from "@/components/workspace/workspace-definitions";
 import { localizeRole, roleHomePath } from "@/lib/roles";
 import { Brand } from "./brand";
 import { NotificationBell } from "./notification-bell";
@@ -59,10 +61,18 @@ export async function AppShell({
   children: ReactNode;
   variant?: "staff" | "student";
 }) {
-  const [tc, tn] = await Promise.all([
+  const [tc, tn, tw] = await Promise.all([
     getTranslations("common"),
     getTranslations("nav"),
+    getTranslations("workspace"),
   ]);
+  // Settings open as a window over the current page; each section reuses the
+  // workspace definitions of the Settings screens.
+  const settingsSections: SettingsSection[] = [
+    { key: "profile", label: tc("settingsProfile"), icon: "person", definitions: getWorkspaceDefinitions("settings.profile", tw) },
+    { key: "security", label: tc("settingsSecurity"), icon: "lock", definitions: getWorkspaceDefinitions("settings.security", tw) },
+    { key: "notifications", label: tc("notifications"), icon: "notifications", definitions: getWorkspaceDefinitions("settings.notifications", tw) },
+  ];
   const workspaces = roles.flatMap((role) => {
     const href = roleHomePath(role);
     return href ? [{ role, href }] : [];
@@ -76,9 +86,18 @@ export async function AppShell({
   const utilities = (tone: "paper" | "cover") => (
     <div className="flex items-center gap-1">
       <NotificationBell tone={tone} roles={roles} />
-      <Link aria-label={tc("settings")} className={iconLink(tone)} href="/settings">
+      <SettingsDialog
+        sections={settingsSections}
+        title={tc("settingsTitle")}
+        closeLabel={tc("close")}
+        triggerLabel={tc("settings")}
+        triggerClassName={iconLink(tone)}
+        accountName={accountName}
+        accountDetail={accountRole}
+        accountInitials={accountInitials}
+      >
         <Icon name="settings" className="text-[21px]" />
-      </Link>
+      </SettingsDialog>
       <LanguageSwitcher className="ml-1" tone={tone} />
     </div>
   );

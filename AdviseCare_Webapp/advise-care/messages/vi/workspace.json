@@ -548,5 +548,15 @@
   },
   "isAiEligible": "Cho phép cố vấn AI",
   "isAiEligibleHint": "Chỉ áp dụng cho danh mục học tập. Trưởng chương trình có thể giao trường hợp đơn giản thuộc danh mục này cho AdviseCare AI.",
-  "openCaseForStudent": "Mở hồ sơ cho sinh viên"
+  "openCaseForStudent": "Mở hồ sơ cho sinh viên",
+  
+  "settingsProfile": "Hồ sơ",
+  "settingsProfileDescription": "Họ tên, tên đăng nhập, ảnh đại diện và ngôn ngữ mặc định khi mở AdviseCare.",
+  "settingsSecurity": "Mật khẩu & phiên đăng nhập",
+  "settingsSecurityDescription": "Đổi mật khẩu và xem tài khoản đang đăng nhập ở đâu. Kết thúc phiên bạn không nhận ra.",
+  "settingsNotificationsDescription": "Chọn các kênh AdviseCare dùng để gửi thông báo cho bạn.",
+  "sessionExpiresAt": "Hết hạn lúc",
+  "currentSession": "Thiết bị này",
+  "activeSessionsEmpty": "Không có phiên đăng nhập nào",
+  "logoutOtherSessions": "Đăng xuất các phiên khác"
 }

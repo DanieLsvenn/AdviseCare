@@ -548,5 +548,15 @@
   },
   "isAiEligible": "AI advisor allowed",
   "isAiEligibleHint": "Academic categories only. The Programme Head may hand a simple case of this category to AdviseCare AI.",
-  "openCaseForStudent": "Open a case for a student"
+  "openCaseForStudent": "Open a case for a student",
+  
+  "settingsProfile": "Profile",
+  "settingsProfileDescription": "Your name, sign-in name, avatar and the language AdviseCare opens in.",
+  "settingsSecurity": "Password & sessions",
+  "settingsSecurityDescription": "Change your password and see where your account is signed in. End a session you do not recognise.",
+  "settingsNotificationsDescription": "Choose which channels AdviseCare uses to notify you.",
+  "sessionExpiresAt": "Expires at",
+  "currentSession": "This device",
+  "activeSessionsEmpty": "No active sessions",
+  "logoutOtherSessions": "Sign out other sessions"
 }

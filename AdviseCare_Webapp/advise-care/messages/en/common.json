@@ -74,5 +74,9 @@
   "workspaces": "Workspaces",
   "skipToContent": "Skip to content",
   "breadcrumb": "Breadcrumb",
-  "language": "Language"
+  "language": "Language",
+  "settingsTitle": "Settings",
+  "settingsProfile": "Profile",
+  "settingsSecurity": "Password & sessions",
+  "backToApp": "Back"
 }

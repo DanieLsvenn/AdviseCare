@@ -59,7 +59,9 @@ export type WorkspaceScreen =
   | "welfare.escalations"
   | "head.reports"
   | "head.workload"
-  | "settings";
+  | "settings.profile"
+  | "settings.security"
+  | "settings.notifications";
 
 type WorkspaceMessages = Awaited<
   ReturnType<typeof getTranslations<"workspace">>
@@ -670,8 +672,87 @@ export function getWorkspaceDefinitions(
         ),
       ];
 
+    // Settings page (its own route, one section per tab on the left)
+    case "settings.profile":
+      return [
+        workspace(
+          "settingsProfile",
+          "Auth/me",
+          ["fullName", "email", "userName", "preferredLanguage", "roles"],
+          {
+            description: t("settingsProfileDescription"),
+            globalOperations: [
+              operation("editProfile", "PUT", "Auth/me", [
+                field("userName", "text", true),
+                selectValues(
+                  "preferredLanguage",
+                  [
+                    { label: "english", value: "en" },
+                    { label: "vietnamese", value: "vi" },
+                  ],
+                  true,
+                ),
+              ], { icon: "edit" }),
+              operation("changeAvatar", "POST", "Auth/me/avatar", [
+                field("avatar", "file", true),
+              ], { icon: "account_circle" }),
+            ],
+          },
+        ),
+      ];
+
+    case "settings.security":
+      return [
+        workspace(
+          "settingsSecurity",
+          "Auth/sessions",
+          ["deviceInfo", "loginAt", ["expiresAt", "sessionExpiresAt"], ["isCurrent", "currentSession"]],
+          {
+            description: t("settingsSecurityDescription"),
+            emptyTitle: t("activeSessionsEmpty"),
+            globalOperations: [
+              operation("changePassword", "POST", "Auth/change-password", [
+                field("oldPassword", "text", true),
+                field("newPassword", "text", true),
+                field("confirmPassword", "text", true),
+              ], { icon: "lock" }),
+              operation("logoutOtherSessions", "POST", "Auth/sessions/logout-others", undefined, {
+                confirm: true,
+                destructive: true,
+                icon: "logout",
+              }),
+            ],
+            rowOperations: [
+              operation("endSession", "POST", "Auth/sessions/:sessionId/logout", undefined, {
+                confirm: true,
+                destructive: true,
+                // The current session is ended with Sign out, not from this list
+                when: { key: "isCurrent", in: ["false"] },
+              }),
+            ],
+          },
+        ),
+      ];
+
+    case "settings.notifications":
+      return [
+        workspace(
+          "notifications",
+          "NotificationPreferences/me",
+          ["channel", "isEnabled"],
+          {
+            description: t("settingsNotificationsDescription"),
+            globalOperations: [
+              operation("update", "PUT", "NotificationPreferences/me", [
+                field("channel", "text", true),
+                field("isEnabled", "checkbox"),
+              ]),
+            ],
+          },
+        ),
+      ];
+
     case "student.profile":
-    case "settings":
       return [
         workspace(
           "accountSettings",

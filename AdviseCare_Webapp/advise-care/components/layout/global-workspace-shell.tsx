@@ -24,7 +24,6 @@ export async function GlobalWorkspaceShell({
       label: common("notifications"),
       icon: "notifications",
     },
-    { href: "/settings", label: common("settings"), icon: "settings" },
   ];
 
   return (
