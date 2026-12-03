@@ -545,5 +545,14 @@
     "term": "Term",
     "validFrom": "Valid from",
     "subject": "Subject (per-subject data only)"
-  }
+  },
+  "settingsProfile": "Profile",
+  "settingsProfileDescription": "Your name, sign-in name, avatar and the language AdviseCare opens in.",
+  "settingsSecurity": "Password & sessions",
+  "settingsSecurityDescription": "Change your password and see where your account is signed in. End a session you do not recognise.",
+  "settingsNotificationsDescription": "Choose which channels AdviseCare uses to notify you.",
+  "sessionExpiresAt": "Expires at",
+  "currentSession": "This device",
+  "activeSessionsEmpty": "No active sessions",
+  "logoutOtherSessions": "Sign out other sessions"
 }

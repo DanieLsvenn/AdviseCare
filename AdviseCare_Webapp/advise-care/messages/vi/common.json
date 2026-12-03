@@ -74,5 +74,9 @@
   "workspaces": "Không gian làm việc",
   "skipToContent": "Bỏ qua đến nội dung",
   "breadcrumb": "Đường dẫn",
-  "language": "Ngôn ngữ"
+  "language": "Ngôn ngữ",
+  "settingsTitle": "Cài đặt",
+  "settingsProfile": "Hồ sơ",
+  "settingsSecurity": "Mật khẩu & phiên đăng nhập",
+  "backToApp": "Quay lại"
 }
