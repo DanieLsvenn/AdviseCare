@@ -549,7 +549,6 @@
   "isAiEligible": "AI advisor allowed",
   "isAiEligibleHint": "Academic categories only. The Programme Head may hand a simple case of this category to AdviseCare AI.",
   "openCaseForStudent": "Open a case for a student",
-  
   "settingsProfile": "Profile",
   "settingsProfileDescription": "Your name, sign-in name, avatar and the language AdviseCare opens in.",
   "settingsSecurity": "Password & sessions",
@@ -558,5 +557,19 @@
   "sessionExpiresAt": "Expires at",
   "currentSession": "This device",
   "activeSessionsEmpty": "No active sessions",
-  "logoutOtherSessions": "Sign out other sessions"
+  "logoutOtherSessions": "Sign out other sessions",
+  "caseFeedbacks": "Case feedback",
+  "headFeedbackDescription": "Ratings students gave after their case was closed. Filter by advisor, rating or date.",
+  "caseFeedbacksEmptyTitle": "No feedback yet",
+  "caseFeedbacksEmptyBody": "Ratings appear here once students rate their closed cases.",
+  "rating": "Rating",
+  "comment": "Comment",
+  "averageRating": "Average rating",
+  "ratingCount": "Ratings",
+  "studentEmail": "Student email",
+  "stars5": "5 stars",
+  "stars4": "4 stars",
+  "stars3": "3 stars",
+  "stars2": "2 stars",
+  "stars1": "1 star"
 }

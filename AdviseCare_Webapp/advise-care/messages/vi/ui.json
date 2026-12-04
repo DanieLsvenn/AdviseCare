@@ -116,7 +116,7 @@
     "noCategories": "Chưa có danh mục nào cho loại hỗ trợ này. Hãy liên hệ văn phòng khoa.",
     "subject": "Môn học (không bắt buộc)",
     "subjectNone": "Không chọn môn cụ thể",
-    "subjectHint": "Chọn môn giúp ghép bạn với cố vấn dạy môn đó.",
+    "subjectHint": "Chỉ hiện các môn thuộc khoa của bạn. Chọn môn giúp ghép bạn với cố vấn dạy môn đó.",
     "reasonTitle": "Kể cho cố vấn điều bạn đang gặp",
     "reasonHint": "Bằng lời của bạn. Chỉ cố vấn được ghép và Trưởng chương trình đọc được nội dung này.",
     "reasonPlaceholder": "Ví dụ: Em bị trượt bài kiểm tra tiến độ đầu tiên và chưa hiểu phần này. Em muốn được hướng dẫn lên kế hoạch học bù.",
@@ -388,7 +388,9 @@
     "waitingToday": "Gửi hôm nay · đang chờ ghép cố vấn",
     "waitingDays": "Đang chờ ghép cố vấn · gửi {count} ngày trước",
     "closedOn": "Đã đóng {date}",
-    "withYourAdvisor": "Đang được cố vấn hỗ trợ"
+    "withYourAdvisor": "Đang được cố vấn hỗ trợ",
+    "rate": "Đánh giá",
+    "toRate": "{count} cần đánh giá"
   },
   "signer": {
     "you": "Bạn",
@@ -610,6 +612,8 @@
     "cancelledBy": "{name} đã huỷ: {reason}",
     "date": "Ngày",
     "weekdaysOnly": "Chỉ thứ Hai đến thứ Sáu",
+    "dateHint": "Thứ Hai đến thứ Sáu, trong vòng {days} ngày",
+    "maxDaysAhead": "Tối đa {days} ngày kể từ hôm nay",
     "startTime": "Giờ bắt đầu",
     "duration": "Thời lượng",
     "location": "Địa điểm",
@@ -844,5 +848,33 @@
     "removeTitle": "Xoá thông báo này?",
     "clearTitle": "Xoá {count} thông báo đã đọc?",
     "clearBody": "Thông báo chưa đọc vẫn được giữ."
+  },
+  "feedback": {
+    "title": "Đánh giá hỗ trợ",
+    "description": "Case của bạn đã đóng. {name} đã giúp bạn tốt đến đâu? Đánh giá của bạn giúp Trưởng chương trình cải thiện việc tư vấn.",
+    "yourAdvisor": "cố vấn của bạn",
+    "starsInput": "Đánh giá từ 1 đến 5 sao",
+    "chooseStars": "Chọn từ 1 đến 5 sao.",
+    "level1": "Không hữu ích",
+    "level2": "Hơi hữu ích",
+    "level3": "Hữu ích",
+    "level4": "Rất hữu ích",
+    "level5": "Xuất sắc",
+    "comment": "Nhận xét (không bắt buộc)",
+    "commentPlaceholder": "Điều gì tốt, và điều gì có thể tốt hơn?",
+    "anonymousHint": "Cố vấn thấy đánh giá và nhận xét nhưng không thấy tên bạn.",
+    "submit": "Gửi đánh giá",
+    "yourRating": "Đánh giá của bạn",
+    "ratedOn": "Đánh giá ngày {date}",
+    "starsLabel": "{count} trên 5 sao",
+    "thanks": "Cảm ơn bạn. Mỗi case chỉ đánh giá được một lần.",
+    "myFeedback": "Đánh giá của tôi",
+    "averageLabel": "Trung bình {average} trên 5 sao",
+    "ratingCount": "{count} lượt đánh giá",
+    "noRatings": "Chưa có đánh giá. Sinh viên có thể đánh giá khi case đã đóng.",
+    "showComments": "Xem nhận xét",
+    "hideComments": "Ẩn nhận xét",
+    "noComment": "Không có nhận xét",
+    "advisorPrivacyHint": "Đánh giá được hiển thị không kèm tên sinh viên."
   }
 }

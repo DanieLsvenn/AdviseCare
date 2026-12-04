@@ -16,17 +16,20 @@ namespace AdviseCare.Application.Services
     public class ReportService : IReportService
     {
         private readonly IGenericRepository<Case> _caseRepository;
+        private readonly IGenericRepository<Casefeedback> _caseFeedbackRepository;
         private readonly IExcelWriter _excelWriter;
         private readonly IPdfWriter _pdfWriter;
         private readonly IActivityLogService _activityLogService;
 
         public ReportService(
             IGenericRepository<Case> caseRepository,
+            IGenericRepository<Casefeedback> caseFeedbackRepository,
             IExcelWriter excelWriter,
             IPdfWriter pdfWriter,
             IActivityLogService activityLogService)
         {
             _caseRepository = caseRepository;
+            _caseFeedbackRepository = caseFeedbackRepository;
             _excelWriter = excelWriter;
             _pdfWriter = pdfWriter;
             _activityLogService = activityLogService;
@@ -83,7 +86,7 @@ namespace AdviseCare.Application.Services
         }
 
         // Get the Caseload and closure report: per current advisor, the total, open and closed cases opened in the range,
-        // and the average days to close (closed cases only), busiest advisor first
+        // the average days to close (closed cases only) and the average rating students gave them on those cases (EX19), busiest advisor first
         public async Task<List<GetCaseloadClosureReportResponse>> GetCaseloadClosureReportAsync(GetCaseloadClosureReportRequest request)
         {
             var advisors = await GetCaseloadAsync(request.From, request.To, request.AdvisorId, request.SupportType);
@@ -94,7 +97,9 @@ namespace AdviseCare.Application.Services
                 AdvisorEmail = a.AdvisorEmail,
                 AdvisorFullName = a.AdvisorFullName,
                 AverageDaysToClose = a.AverageDaysToClose,
+                AverageRating = a.AverageRating,
                 ClosedCases = a.ClosedCases,
+                RatingCount = a.RatingCount,
                 OpenCases = a.OpenCases,
                 TotalCases = a.TotalCases
             }).ToList();
@@ -105,11 +110,12 @@ namespace AdviseCare.Application.Services
         {
             var advisors = await GetCaseloadAsync(request.From, request.To, request.AdvisorId, request.SupportType);
 
-            var headers = new List<string> { "Advisor", "Email", "Total cases", "Open", "Closed", "Average days to close" };
+            var headers = new List<string> { "Advisor", "Email", "Total cases", "Open", "Closed", "Average days to close", "Average rating", "Ratings" };
             var rows = advisors.Select(a => new List<string>
             {
                 a.AdvisorFullName, a.AdvisorEmail, a.TotalCases.ToString(CultureInfo.InvariantCulture), a.OpenCases.ToString(CultureInfo.InvariantCulture),
-                a.ClosedCases.ToString(CultureInfo.InvariantCulture), FormatNumber(a.AverageDaysToClose)
+                a.ClosedCases.ToString(CultureInfo.InvariantCulture), FormatNumber(a.AverageDaysToClose), FormatNumber(a.AverageRating),
+                a.RatingCount.ToString(CultureInfo.InvariantCulture)
             }).ToList();
             var file = BuildFile(request.Format, "Caseload", "AdviseCare - Caseload and closure time per advisor", RangeText(request.From!.Value, request.To!.Value, rows.Count),
                 headers, rows, $"caseload_closure_{request.From:yyyyMMdd}_{request.To:yyyyMMdd}");
@@ -152,6 +158,11 @@ namespace AdviseCare.Application.Services
                 (AdvisorId == null || c.AdvisorId == AdvisorId) &&
                 (string.IsNullOrWhiteSpace(SupportType) || c.SupportCategory.SupportType == SupportType),
                 c => c.Advisor, c => c.SupportCategory);
+            // Ratings of the cases in the range, counted for the advisor the student rated (CASEFEEDBACKS.advisorId)
+            var caseIds = cases.Select(c => c.CaseId).ToList();
+            var ratings = (await _caseFeedbackRepository.SearchAsync(f => caseIds.Contains(f.CaseId)))
+                .GroupBy(f => f.AdvisorId)
+                .ToDictionary(g => g.Key, g => g.Select(f => f.Rating).ToList());
 
             return cases
                 .GroupBy(c => c.AdvisorId!.Value)
@@ -159,9 +170,11 @@ namespace AdviseCare.Application.Services
                 {
                     var closedDays = g.Select(DaysToClose).Where(d => d != null).Select(d => d!.Value).ToList();
                     var advisor = g.First().Advisor;
+                    var advisorRatings = ratings.TryGetValue(g.Key, out var list) ? list : new List<int>();
                     return new CaseloadRow(g.Key, advisor?.Email ?? string.Empty, advisor?.FullName ?? string.Empty,
                         closedDays.Count == 0 ? null : Math.Round(closedDays.Average(), 2),
-                        g.Count(c => c.Status == "closed"), g.Count(c => c.Status != "closed"), g.Count());
+                        advisorRatings.Count == 0 ? null : Math.Round(advisorRatings.Average(), 2),
+                        g.Count(c => c.Status == "closed"), g.Count(c => c.Status != "closed"), advisorRatings.Count, g.Count());
                 })
                 .OrderByDescending(r => r.TotalCases)
                 .ThenBy(r => r.AdvisorFullName)
@@ -233,7 +246,7 @@ namespace AdviseCare.Application.Services
         }
 
         // Helper type: one advisor's row of the caseload report
-        private record CaseloadRow(Guid AdvisorId, string AdvisorEmail, string AdvisorFullName, double? AverageDaysToClose, int ClosedCases, int OpenCases, int TotalCases);
+        private record CaseloadRow(Guid AdvisorId, string AdvisorEmail, string AdvisorFullName, double? AverageDaysToClose, double? AverageRating, int ClosedCases, int OpenCases, int RatingCount, int TotalCases);
 
         // Helper type: a generated report file
         private record ReportFile(byte[] Content, string ContentType, string FileName);

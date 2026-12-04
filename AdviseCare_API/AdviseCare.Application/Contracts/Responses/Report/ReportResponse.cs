@@ -31,8 +31,10 @@ namespace AdviseCare.Application.Contracts.Responses.Report
         public string AdvisorEmail { get; set; } = string.Empty;
         public string AdvisorFullName { get; set; } = string.Empty;
         public double? AverageDaysToClose { get; set; }
+        public double? AverageRating { get; set; }
         public int ClosedCases { get; set; } = 0;
         public int OpenCases { get; set; } = 0;
+        public int RatingCount { get; set; } = 0;
         public int TotalCases { get; set; } = 0;
     }
 

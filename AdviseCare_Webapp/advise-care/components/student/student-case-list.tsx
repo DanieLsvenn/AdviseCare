@@ -8,10 +8,12 @@ import { cn } from "@/lib/cn";
 import { daysSince, formatDate } from "@/lib/format";
 import { listOf, toCase, type CaseRecord } from "@/components/case/case-api";
 import { CaseProgress } from "@/components/case/case-progress";
+import { useRatedCaseIds } from "@/components/case/case-feedback";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
 import { Pager, usePaged } from "@/components/ui/pager";
 import { EmptyState, ErrorState, SkeletonRows } from "@/components/ui/states";
+import { StatusChip } from "@/components/ui/status-chip";
 import { StatusValue } from "@/components/ui/status-value";
 
 /**
@@ -27,6 +29,7 @@ export function StudentCaseList() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [showClosed, setShowClosed] = useState(false);
+  const ratedCaseIds = useRatedCaseIds();
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -54,6 +57,10 @@ export function StudentCaseList() {
   const closed = cases.filter((item) => !open.includes(item));
   const pagedOpen = usePaged(open, 10);
   const pagedClosed = usePaged(closed, 10);
+  // EX19: a closed case with a human advisor that the student has not rated yet
+  const canRate = (item: CaseRecord) =>
+    ratedCaseIds !== null && Boolean(item.advisorId) && !item.isAiHandled && !ratedCaseIds.has(item.caseId);
+  const toRate = closed.filter(canRate).length;
 
   return (
     <div className="flex flex-col gap-space-lg">
@@ -130,11 +137,14 @@ export function StudentCaseList() {
                   className={cn("text-[20px] transition-transform", showClosed && "rotate-180")}
                 />
                 {showClosed ? t("hideClosed") : t("showClosed", { count: closed.length })}
+                {!showClosed && toRate ? (
+                  <StatusChip tone="attention" size="sm" icon="star" label={t("toRate", { count: toRate })} className="ml-space-sm" />
+                ) : null}
               </button>
               {showClosed ? (
                 <ul className="mt-space-sm flex flex-col gap-space-sm">
                   {pagedClosed.items.map((item) => (
-                    <RequestCard key={item.caseId} item={item} />
+                    <RequestCard key={item.caseId} item={item} canRate={canRate(item)} />
                   ))}
                 </ul>
               ) : null}
@@ -147,7 +157,7 @@ export function StudentCaseList() {
   );
 }
 
-function RequestCard({ item }: { item: CaseRecord }) {
+function RequestCard({ item, canRate = false }: { item: CaseRecord; canRate?: boolean }) {
   const t = useTranslations("ui.myRequests");
   const tu = useTranslations("ui");
   const waited = daysSince(item.openedAt) ?? 0;
@@ -169,7 +179,10 @@ function RequestCard({ item }: { item: CaseRecord }) {
               {item.subjectCode ? ` · ${item.subjectCode}` : ""}
             </p>
           </div>
-          <StatusValue field="currentStage" value={item.currentStage} size="sm" />
+          <div className="flex flex-none items-center gap-space-sm">
+            {canRate ? <StatusChip tone="attention" size="sm" icon="star" label={t("rate")} /> : null}
+            <StatusValue field="currentStage" value={item.currentStage} size="sm" />
+          </div>
         </div>
 
         <CaseProgress compact stage={item.currentStage} className="mt-space-md" />

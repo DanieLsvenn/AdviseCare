@@ -15,13 +15,14 @@ namespace AdviseCare.Application.Services
     // or decline with a reason; the side that proposed the current date can cancel it. Accepting creates the MEETUPSCHEDULES row and moves
     // a contacted case to followUp (with its stage history row) in one save.
     // Times are Vietnam time (UTC+7, stored in UTC): Monday to Friday, 08:30-11:30 and 13:30-18:00, 15-minute steps, inside one window,
-    // in the future, and never overlapping a scheduled meet-up of the same advisor or student.
+    // in the future but at most 30 days ahead, and never overlapping a scheduled meet-up of the same advisor or student.
     // Either side cancels a scheduled meet-up with a reason before it starts; the advisor marks it completed or missed once it has started.
     // Closing a case or changing its advisor cancels its pending requests and its meet-ups that have not started (CancelOpenMeetupsForCaseAsync).
     public class MeetupRequestService : IMeetupRequestService
     {
         private static readonly TimeSpan VietnamOffset = TimeSpan.FromHours(7);
         private const int SlotMinutes = 15;
+        private const int MaxDaysAhead = 30;
 
         // The bookable time windows (Vietnam time); a meet-up must start and end inside one of them
         private static readonly (TimeOnly Start, TimeOnly End)[] TimeWindows =
@@ -1022,6 +1023,9 @@ namespace AdviseCare.Application.Services
             var startUtc = DateTime.SpecifyKind(MeetupDate.ToDateTime(start) - VietnamOffset, DateTimeKind.Utc);
             if (startUtc <= DateTime.UtcNow)
                 throw new ValidationException("The meet-up time must be in the future.");
+            var lastBookableDate = DateOnly.FromDateTime(DateTime.UtcNow + VietnamOffset).AddDays(MaxDaysAhead);
+            if (MeetupDate > lastBookableDate)
+                throw new ValidationException($"A meet-up can be booked at most {MaxDaysAhead} days ahead (until {lastBookableDate:dd/MM/yyyy}).");
             return startUtc;
         }
 

@@ -61,6 +61,15 @@ function writeDraft(value: { type: string; reason: string } | null) {
  * (and subject for academic help) → reason in their own words → which data
  * the advisor may see. Nothing is shared unless ticked.
  */
+// Only the subjects of the student's own faculty are offered (EX27); the API refuses a subject of another faculty
+async function loadOwnFacultySubjects(): Promise<unknown> {
+  const profile = unwrap(await clientApiGet<unknown>("StudentProfiles/me"));
+  const facultyId = str(profile?.facultyId);
+  return clientApiGet<unknown>("Subjects/search", {
+    query: { status: "active", pageSize: 200, ...(facultyId ? { facultyId } : {}) },
+  });
+}
+
 export function SupportRequestForm() {
   const t = useTranslations("ui.request");
   const tw = useTranslations("workspace");
@@ -156,9 +165,7 @@ export function SupportRequestForm() {
         clientApiGet<unknown>(
           `SupportCategories/${encodeURIComponent(nextId)}/shareable-attributes`,
         ),
-        category.supportType === "academic" && subjects.length === 0
-          ? clientApiGet<unknown>("Subjects/search", { query: { status: "active", pageSize: 200 } })
-          : Promise.resolve(null),
+        category.supportType === "academic" && subjects.length === 0 ? loadOwnFacultySubjects() : Promise.resolve(null),
       ]);
       const data = unwrap(shareablePayload);
       setShareable({

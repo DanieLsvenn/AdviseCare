@@ -26,6 +26,9 @@ import { ErrorState, SkeletonRows } from "@/components/ui/states";
 import type { StatusTone } from "@/lib/types";
 import { cn } from "@/lib/cn";
 
+// Meet-ups can be booked at most this many days ahead (the API checks the same limit)
+const MAX_DAYS_AHEAD = 30;
+
 const REQUEST_TONES: Record<string, StatusTone> = {
   pending: "attention",
   accepted: "ontrack",
@@ -458,6 +461,7 @@ function SlotForm({
 }) {
   const t = useTranslations("ui.caseMeetups");
   const today = vietnamToday();
+  const lastDate = addDays(today, MAX_DAYS_AHEAD);
   const starts = useMemo(() => startTimeOptions(), []);
   const [draft, setDraft] = useState<SlotDraft>(
     initial ?? { meetupDate: nextWeekday(addDays(today, 1)), startTime: "09:00", durationMinutes: 60, location: "", room: "" },
@@ -465,10 +469,11 @@ function SlotForm({
   const [reason, setReason] = useState("");
   const durations = durationOptions(draft.startTime);
   const weekend = draft.meetupDate ? [0, 6].includes(weekday(draft.meetupDate)) : false;
+  const tooLate = draft.meetupDate ? draft.meetupDate > lastDate : false;
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (weekend) return;
+    if (weekend || tooLate) return;
     onSubmit({ ...draft, location: draft.location.trim(), room: draft.room.trim() }, reason.trim());
   }
 
@@ -476,13 +481,24 @@ function SlotForm({
     <form onSubmit={submit} className={cn("rounded-md border border-rule bg-paper-tint p-space-base", className)}>
       <p className="mb-space-sm text-sm font-semibold text-text">{title}</p>
       <div className="grid gap-space-sm sm:grid-cols-3">
-        <Field label={t("date")} required hint={weekend ? <span className="text-red-ink">{t("weekdaysOnly")}</span> : t("weekdaysOnly")}>
+        <Field
+          label={t("date")}
+          required
+          hint={
+            weekend || tooLate ? (
+              <span className="text-red-ink">{weekend ? t("weekdaysOnly") : t("maxDaysAhead", { days: MAX_DAYS_AHEAD })}</span>
+            ) : (
+              t("dateHint", { days: MAX_DAYS_AHEAD })
+            )
+          }
+        >
           <TextInput
             type="date"
             min={today}
+            max={lastDate}
             value={draft.meetupDate}
             onChange={(event) => setDraft({ ...draft, meetupDate: event.target.value })}
-            aria-invalid={weekend}
+            aria-invalid={weekend || tooLate}
             required
           />
         </Field>

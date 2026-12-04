@@ -116,7 +116,7 @@
     "noCategories": "No categories are open for this kind of help yet. Contact the faculty office.",
     "subject": "Subject (optional)",
     "subjectNone": "No specific subject",
-    "subjectHint": "Choosing the subject helps match you with an advisor who teaches it.",
+    "subjectHint": "Only subjects of your faculty are listed. Choosing one helps match you with an advisor who teaches it.",
     "reasonTitle": "Tell your advisor what is going on",
     "reasonHint": "In your own words. Only the matched advisor and the Programme Head can read this.",
     "reasonPlaceholder": "For example: I failed the first progress test and I do not understand the topic. I would like help to plan how to catch up.",
@@ -388,7 +388,9 @@
     "waitingToday": "Sent today · waiting for a match",
     "waitingDays": "Waiting for a match · sent {count, plural, one {# day} other {# days}} ago",
     "closedOn": "Closed {date}",
-    "withYourAdvisor": "With your advisor"
+    "withYourAdvisor": "With your advisor",
+    "rate": "Rate",
+    "toRate": "{count} to rate"
   },
   "signer": {
     "you": "You",
@@ -610,6 +612,8 @@
     "cancelledBy": "Cancelled by {name}: {reason}",
     "date": "Date",
     "weekdaysOnly": "Monday to Friday only",
+    "dateHint": "Monday to Friday, within {days} days",
+    "maxDaysAhead": "At most {days} days from today",
     "startTime": "Start time",
     "duration": "Duration",
     "location": "Location",
@@ -844,5 +848,33 @@
     "removeTitle": "Remove this notification?",
     "clearTitle": "Remove {count, plural, one {# read notification} other {# read notifications}}?",
     "clearBody": "Unread notifications stay."
+  },
+  "feedback": {
+    "title": "Rate this support",
+    "description": "Your case is closed. How well did {name} help you? Your rating helps the Programme Head improve advising.",
+    "yourAdvisor": "your advisor",
+    "starsInput": "Rating from 1 to 5 stars",
+    "chooseStars": "Choose 1 to 5 stars.",
+    "level1": "Not helpful",
+    "level2": "Slightly helpful",
+    "level3": "Helpful",
+    "level4": "Very helpful",
+    "level5": "Excellent",
+    "comment": "Comment (optional)",
+    "commentPlaceholder": "What went well, and what could be better?",
+    "anonymousHint": "Your advisor sees the rating and comment without your name.",
+    "submit": "Send rating",
+    "yourRating": "Your rating",
+    "ratedOn": "Rated on {date}",
+    "starsLabel": "{count} of 5 stars",
+    "thanks": "Thank you. A case can be rated only once.",
+    "myFeedback": "My feedback",
+    "averageLabel": "Average {average} of 5 stars",
+    "ratingCount": "{count, plural, one {# rating} other {# ratings}}",
+    "noRatings": "No ratings yet. Students can rate a case once it is closed.",
+    "showComments": "Show comments",
+    "hideComments": "Hide comments",
+    "noComment": "No comment",
+    "advisorPrivacyHint": "Ratings are shown without student names."
   }
 }

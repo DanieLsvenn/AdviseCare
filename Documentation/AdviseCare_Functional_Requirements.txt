@@ -201,9 +201,14 @@ Advisor and student agree when and where to meet through a meet-up request (see 
 + Finalize a note
 + View history of past notes for a student
 
+- View own feedback (QC-239):
+
++ See the average rating and the number of ratings on My cases, and open the list of ratings with their category, comment and date, without the student's name
++ Get notified when a student rates one of their closed cases
+
 - Arrange meet-ups with the student (owner: Member B):
 
-While the case is in stage contacted or followUp, the advisor or the student requests a meet-up: a date, a start time and a duration (Vietnam time, Monday to Friday, 08:30-11:30 or 13:30-18:00, in 15-minute steps, inside one window), a location, an optional room and a reason. The other side accepts, changes the date (the request goes back) or declines with a reason. Accepting schedules it and moves a contacted case to follow-up. A time that overlaps another scheduled meet-up of the advisor or the student is refused.
+While the case is in stage contacted or followUp, the advisor or the student requests a meet-up: a date, a start time and a duration (Vietnam time, Monday to Friday, 08:30-11:30 or 13:30-18:00, in 15-minute steps, inside one window, at most 30 days ahead), a location, an optional room and a reason. The other side accepts, changes the date (the request goes back) or declines with a reason. Accepting schedules it and moves a contacted case to follow-up. A time that overlaps another scheduled meet-up of the advisor or the student is refused.
 
 + Request a meet-up on a case (one pending request per case)
 + Accept, change the date of, or decline (with a reason) a request the student sent; cancel my own pending request
@@ -332,7 +337,7 @@ The main entry point: the student asks for help, picks the kind of help, explain
 + When the Programme Head assigns an eligible simple academic case to AdviseCare AI, receive a clear AI label and reply in the same thread
 + Ask for a person at any time; crisis language, provider failure or the daily AI reply limit returns the case to the human queue
 + Request a meet-up with the advisor (case in stage contacted or followUp), and accept, change the date of or decline (with a reason) the advisor's requests; cancel a scheduled meet-up with a reason before it starts
-+ Rate a closed case once (1-5 stars and an optional comment; owner: Member D, who may read it is to be decided)
++ Rate a closed case once (1-5 stars and an optional comment, max 1000 characters) from a "Rate this support" card at the top of the case page; My requests shows a "Rate" badge on closed cases not rated yet; the closing notification reminds the student once; after rating, the stars are shown read-only (a case answered by AdviseCare AI cannot be rated)
 
 - View own profile, data and the sources behind them:
 
@@ -416,7 +421,8 @@ Matching is manual. The Programme Head always makes the final decision, includin
 - List, report and export cases:
 
 + List cases/consultations in a time range (filter by advisor, type, category, stage)
-+ Review advisor caseload volume and case closure times
++ Review advisor caseload volume and case closure times, with each advisor's average rating and number of ratings
++ View every case feedback with the student's and the advisor's names on the Feedback page (filter by advisor, rating and date)
 + Export the list/report (Excel/CSV/PDF)
 
 - View anonymised welfare statistics and cohort data:

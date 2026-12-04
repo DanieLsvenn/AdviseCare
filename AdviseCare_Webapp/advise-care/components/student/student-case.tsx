@@ -21,6 +21,7 @@ import { CaseMessages } from "@/components/case/case-messages";
 import { CaseMeetups } from "@/components/case/case-meetups";
 import { CaseSharedData } from "@/components/case/case-shared-data";
 import { CaseProgress } from "@/components/case/case-progress";
+import { StudentCaseFeedback } from "@/components/case/case-feedback";
 import { Avatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
@@ -163,6 +164,10 @@ export function StudentCase({ caseId }: { caseId: string }) {
         </div>
         <CaseProgress className="mt-space-lg" stage={record.currentStage} />
       </header>
+
+      {record.status === "closed" && record.advisorId && !record.isAiHandled ? (
+        <StudentCaseFeedback caseId={record.caseId} advisorName={record.advisorName} />
+      ) : null}
 
       <div className="grid gap-space-lg md:grid-cols-[minmax(0,1fr)_18rem]">
         <section className="rounded-lg border border-rule bg-paper p-space-lg">

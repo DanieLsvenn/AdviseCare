@@ -549,7 +549,6 @@
   "isAiEligible": "Cho phép cố vấn AI",
   "isAiEligibleHint": "Chỉ áp dụng cho danh mục học tập. Trưởng chương trình có thể giao trường hợp đơn giản thuộc danh mục này cho AdviseCare AI.",
   "openCaseForStudent": "Mở hồ sơ cho sinh viên",
-  
   "settingsProfile": "Hồ sơ",
   "settingsProfileDescription": "Họ tên, tên đăng nhập, ảnh đại diện và ngôn ngữ mặc định khi mở AdviseCare.",
   "settingsSecurity": "Mật khẩu & phiên đăng nhập",
@@ -558,5 +557,19 @@
   "sessionExpiresAt": "Hết hạn lúc",
   "currentSession": "Thiết bị này",
   "activeSessionsEmpty": "Không có phiên đăng nhập nào",
-  "logoutOtherSessions": "Đăng xuất các phiên khác"
+  "logoutOtherSessions": "Đăng xuất các phiên khác",
+  "caseFeedbacks": "Đánh giá case",
+  "headFeedbackDescription": "Đánh giá sinh viên gửi sau khi case đóng. Lọc theo cố vấn, số sao hoặc ngày.",
+  "caseFeedbacksEmptyTitle": "Chưa có đánh giá",
+  "caseFeedbacksEmptyBody": "Đánh giá sẽ hiện ở đây khi sinh viên đánh giá các case đã đóng.",
+  "rating": "Số sao",
+  "comment": "Nhận xét",
+  "averageRating": "Đánh giá trung bình",
+  "ratingCount": "Lượt đánh giá",
+  "studentEmail": "Email sinh viên",
+  "stars5": "5 sao",
+  "stars4": "4 sao",
+  "stars3": "3 sao",
+  "stars2": "2 sao",
+  "stars1": "1 sao"
 }

@@ -30,6 +30,7 @@ interface Student {
   code: string;
   email: string;
   faculty: string;
+  facultyId: string;
 }
 
 const PRIORITIES: Priority[] = ["low", "medium", "high", "urgent"];
@@ -117,6 +118,7 @@ export function OutreachForm({ allowedTypes }: { allowedTypes: SupportType[] }) 
           code: str(record.studentCode),
           email: str(record.email),
           faculty: str(record.facultyName),
+          facultyId: str(record.facultyId),
         });
       }
       const all = [...merged.values()];
@@ -136,15 +138,11 @@ export function OutreachForm({ allowedTypes }: { allowedTypes: SupportType[] }) 
     void searchStudents();
   }
 
-  async function chooseCategory(nextId: string) {
-    setCategoryId(nextId);
-    setSubjectId("");
-    setError("");
-    const next = categories.find((item) => item.id === nextId);
-    if (next?.supportType !== "academic" || subjects.length > 0) return;
+  // Only the subjects of the chosen student's faculty are offered (EX27); the API refuses a subject of another faculty
+  async function loadSubjects(facultyId: string) {
     try {
       const payload = await clientApiGet<unknown>("Subjects/search", {
-        query: { status: "active", pageSize: 200 },
+        query: { status: "active", pageSize: 200, ...(facultyId ? { facultyId } : {}) },
       });
       setSubjects(
         listOf(payload)
@@ -159,6 +157,22 @@ export function OutreachForm({ allowedTypes }: { allowedTypes: SupportType[] }) 
     } catch (loadError) {
       setError(messageFor(loadError, tw));
     }
+  }
+
+  async function chooseCategory(nextId: string) {
+    setCategoryId(nextId);
+    setSubjectId("");
+    setError("");
+    const next = categories.find((item) => item.id === nextId);
+    if (next?.supportType !== "academic" || !student) return;
+    await loadSubjects(student.facultyId);
+  }
+
+  function chooseStudent(option: Student) {
+    setStudent(option);
+    setSubjectId("");
+    setSubjects([]);
+    if (categories.find((item) => item.id === categoryId)?.supportType === "academic") void loadSubjects(option.facultyId);
   }
 
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -272,7 +286,7 @@ export function OutreachForm({ allowedTypes }: { allowedTypes: SupportType[] }) 
                       name="student"
                       value={option.id}
                       checked={student?.id === option.id}
-                      onChange={() => setStudent(option)}
+                      onChange={() => chooseStudent(option)}
                       className="mt-1 size-4 accent-[#2142b8]"
                     />
                     <span className="min-w-0">
