@@ -68,7 +68,7 @@ WF3: Student requests support and chooses what to share
 2. Student opens "Request support" and creates a new case
 2.1. Chooses the support type: academic or wellbeing
 2.2. Chooses the category
-2.2.1. Academic: the subject (dropdown) and the topic (e.g. course content, study plan, FLM/FAP/LMS usage)
+2.2.1. Academic: the subject (dropdown, only the subjects of the student's own faculty, see EX27) and the topic (e.g. course content, study plan, FLM/FAP/LMS usage)
 2.2.2. Wellbeing: the issue (e.g. mental health, accommodation, family, money)
 2.3. Writes the reason
 2.4. Chooses which data attributes to share
@@ -226,7 +226,7 @@ EX10: Emergency access
 
 EX11: Master data setup
 1. Admin manages academic terms (create, edit, set status; only one term can be current)
-2. Admin manages faculties and subjects (subjects belong to a faculty)
+2. Admin manages faculties and subjects (each subject belongs to one faculty, see EX27)
 3. Admin links academic advisors to the subjects they specialise in
 4. Admin manages support categories (name, academic/wellbeing, governing consent purpose)
 
@@ -287,10 +287,14 @@ EX18: Case thread (owner: Member B)
 3. Only the student of the case and its current advisor can read the thread (QC-238); the Programme Head and referral staff cannot
 4. Not real time for now: the thread is loaded when the case page opens or is refreshed; messages are 1-1000 characters and may carry up to 5 files
 
-EX19: Case feedback and ratings (owner: Member D)
-1. After a case is closed, its student may rate it once: 1-5 stars and an optional comment
-2. The rating stays tied to the advisor who handled the case (CASEFEEDBACKS.advisorId), even if the case is reopened or reassigned later
-3. Who reads it (QC-239): the Programme Head sees every rating and comment with the names; the advisor sees only their average rating and the comments without the student's name
+EX19: Case feedback and ratings (owner: Member D; built 04/12/2026)
+1. After a case is closed, its student may rate it once: 1-5 stars and an optional comment (max 1000 characters)
+1.1. The closing notification tells the student they can rate the support on the case page
+1.2. The case page shows a "Rate this support" card at the top; My requests shows a "Rate" badge on every closed case not rated yet
+1.3. After rating, the card shows the stars and the comment read-only; a second rating is refused
+1.4. A case answered by AdviseCare AI, or a case without an advisor, cannot be rated
+2. The rating stays tied to the advisor who handled the case (CASEFEEDBACKS.advisorId), even if the case is reopened or reassigned later; the advisor is notified
+3. Who reads it (QC-239): the Programme Head sees every rating and comment with the names on the Feedback page (filter by advisor, rating, date) and each advisor's average rating in Advisor workload; the advisor sees only their average rating and the comments without the student's name on My cases
 4. Still to be decided with Member D: whether ratings feed the advisor suggestion algorithm (ES4)
 
 EX20: Anonymised welfare statistics and cohort data
@@ -308,7 +312,7 @@ EX20: Anonymised welfare statistics and cohort data
 
 EX21: Meet-ups (owner: Member B)
 1. While a case is in stage contacted or followUp, its student or its current advisor requests a meet-up
-1.1. Chooses a date and a start time (Vietnam time, Monday to Friday, 08:30-11:30 or 13:30-18:00, 15-minute steps) and a duration (15 minutes or more, ending inside the same window)
+1.1. Chooses a date and a start time (Vietnam time, Monday to Friday, 08:30-11:30 or 13:30-18:00, 15-minute steps, at most 30 days from today) and a duration (15 minutes or more, ending inside the same window)
 1.2. Writes the location (required, e.g. a building or "Online (Google Meet)"), the room (optional) and the reason for meeting
 1.3. A case has at most one pending request; a time that overlaps a scheduled meet-up of the advisor or the student is refused
 1.4. The other side is notified
@@ -387,6 +391,13 @@ EX26: Steward sets up consent (was main workflow WF3; done once before the main 
 4.3. Tests the policy against a sample case
 5. Admin links each support category to the purpose that governs it (see EX11), so students only see the matching attributes when they request support
 6. Later changes: a purpose is retired (never deleted) when no longer used; policies are revoked rather than edited
+
+EX27: Subjects by faculty (new 04/12/2026)
+1. Admin sets the faculty of every subject: a subject belongs to exactly one faculty (SUBJECTS.facultyId), chosen when the subject is created and changeable later in the Subjects screen (see EX11)
+2. Student requests academic support (WF3 step 2.2.1): the subject dropdown lists only the active subjects of the student's own faculty
+3. Advisor opens a case for a student (EX3): the subject dropdown lists only the subjects of the chosen student's faculty
+4. The server checks the same rule: a subject of another faculty is refused, so the rule holds even when the screen is bypassed
+5. Matching is not restricted by faculty: the Programme Head may still assign any advisor of the right type (a specialised advisor of another faculty or a general advisor)
 
 ==========
 EXTRA SCOPE (backup plans, not in the current version; details in AdviseCare_Extra_Scope_List.txt)

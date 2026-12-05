@@ -59,6 +59,7 @@ export type WorkspaceScreen =
   | "welfare.escalations"
   | "head.reports"
   | "head.workload"
+  | "head.feedback"
   | "settings.profile"
   | "settings.security"
   | "settings.notifications";
@@ -2006,8 +2007,45 @@ export function getWorkspaceDefinitions(
             "openCases",
             "closedCases",
             "averageDaysToClose",
+            "averageRating",
+            "ratingCount",
           ],
           { queryFields: [field("from", "date", true), field("to", "date", true)] },
+        ),
+      ];
+
+    case "head.feedback":
+      return [
+        workspace(
+          "caseFeedbacks",
+          "CaseFeedbacks/search",
+          [
+            ["studentFullName", "studentName"],
+            ["studentEmail", "email"],
+            "studentCode",
+            ["advisorFullName", "advisorName"],
+            "categoryName",
+            "rating",
+            "comment",
+            "createdAt",
+          ],
+          {
+            description: t("headFeedbackDescription"),
+            emptyTitle: t("caseFeedbacksEmptyTitle"),
+            emptyBody: t("caseFeedbacksEmptyBody"),
+            queryFields: [
+              search("advisorId", staffSearch(advisorRoles), false, "advisor"),
+              selectValues("rating", [
+                { label: "stars5", value: "5" },
+                { label: "stars4", value: "4" },
+                { label: "stars3", value: "3" },
+                { label: "stars2", value: "2" },
+                { label: "stars1", value: "1" },
+              ]),
+              field("fromDate", "date"),
+              field("toDate", "date"),
+            ],
+          },
         ),
       ];
   }

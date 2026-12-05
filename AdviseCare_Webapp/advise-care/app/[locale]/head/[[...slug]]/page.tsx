@@ -13,6 +13,7 @@ const screens: Record<string, WorkspaceScreen> = {
   "programme-overview": "head.cases",
   cases: "head.cases",
   reports: "head.reports",
+  feedback: "head.feedback",
 };
 
 export default async function HeadWorkspacePage({

@@ -86,6 +86,7 @@ builder.Services.AddScoped<ISupportCategoryService, SupportCategoryService>();
 builder.Services.AddScoped<ICaseService, CaseService>();
 builder.Services.AddScoped<ICaseAccessService, CaseAccessService>();
 builder.Services.AddScoped<ICaseNoteService, CaseNoteService>();
+builder.Services.AddScoped<ICaseFeedbackService, CaseFeedbackService>();
 builder.Services.AddScoped<ICaseMessageService, CaseMessageService>();
 builder.Services.AddScoped<IMeetupRequestService, MeetupRequestService>();
 builder.Services.AddScoped<IReferralService, ReferralService>();

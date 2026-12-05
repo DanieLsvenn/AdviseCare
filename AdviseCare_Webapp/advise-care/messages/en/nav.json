@@ -53,7 +53,8 @@
     "reports": "Case reports",
     "allCases": "All cases",
     "escalations": "Escalations",
-    "studentsInNeed": "Students in need"
+    "studentsInNeed": "Students in need",
+    "feedback": "Feedback"
   },
   "welfare": {
     "referrals": "Incoming referrals",

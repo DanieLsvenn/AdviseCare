@@ -322,6 +322,12 @@ namespace AdviseCare.Application.Services
                 }
             }
 
+            // A subject must belong to the student's own faculty (EX27)
+            if (subject != null && student.FacultyId != null && subject.FacultyId != student.FacultyId)
+                throw new ValidationException(isOutreach
+                    ? $"The subject {subject.SubjectCode} is not a subject of {student.FullName}'s faculty."
+                    : $"The subject {subject.SubjectCode} is not a subject of your faculty. Choose a subject of your own faculty.");
+
             var now = DateTime.UtcNow;
             var caseRecord = new Case
             {
@@ -781,7 +787,7 @@ namespace AdviseCare.Application.Services
                 await _meetupRequestService.CancelOpenMeetupsForCaseAsync(CaseId, AdvisorId, $"The case was closed: {reason}");
                 await _activityLogService.LogAsync(AdvisorId, "caseClosed", $"Closed the {caseRecord.SupportCategory.CategoryName} case of {caseRecord.Student.FullName}: {reason}");
                 await _notificationService.NotifyAsync(caseRecord.StudentId, "Your case has been closed",
-                    $"Your {caseRecord.SupportCategory.CategoryName} case was closed by {caseRecord.Advisor?.FullName}: {reason}",
+                    $"Your {caseRecord.SupportCategory.CategoryName} case was closed by {caseRecord.Advisor?.FullName}: {reason}. You can now rate the support you received on the case page.",
                     $"/cases/{CaseId}");
             }
             else

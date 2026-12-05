@@ -6,7 +6,7 @@ Values stored in ACTIVITYLOGS.activityType (string, camelCase).
 - Logged: actions a user wants to see in "View own activity history" and that the admin needs for accountability.
 - Not logged here: reading/viewing data (student data access goes to ACCESSLOGS, owned by Member B), and failed sign-ins.
 - Format of each line: activityType - who does it - when it is written (owner member).
-- Items marked (now) are written by the current code; items marked (to do) are drafts for the member who builds that part (indicators: A, case feedback: D).
+- Items marked (now) are written by the current code; items marked (to do) are drafts for the member who builds that part (indicators: A).
 
 ==========
 1. SIGN-IN AND OWN ACCOUNT (all users)
@@ -146,7 +146,7 @@ reportExported - Programme Head - exported a case report (D, now)
 correctionRequested - Student - asked to correct one of their data values (C, now)
 correctionRequestWithdrawn - Student - withdrew a pending correction request (C, now)
 correctionReviewed - advisor - approved or rejected a correction request; the first advisor of the purpose's pool to decide (C, now)
-caseFeedbackGiven - Student - rated a closed case (1-5 stars, optional comment) (D, to do)
+caseFeedbackGiven - Student - rated a closed case (1-5 stars, optional comment) (D, now)
 
 ==========
 7. WELFARE (Student Welfare Officer)

@@ -89,8 +89,8 @@ Ready-made demo files in Documentation/AdviseCare_Mock_Data (the team's two real
 RECOMMENDED RUN ORDER
 ==========
 
-EX11 steps 1-3 (faculties, programmes, terms, subjects) -> WF1 steps 1-5 (accounts, linking emails) -> EX1 -> EX2 -> EX12 -> EX26 (consent set-up) -> EX11 step 4 (support categories) -> WF1 steps 6-10 (student data, transcripts, flags) -> WF2 (EX17, EX22, EX3) -> WF3 -> WF4 (EX18, EX23, EX21, EX7) -> WF5 (EX9, EX8, EX14, EX15) -> WF6 (EX24, reports, EX20) -> EX4 -> EX25 -> EX5 -> EX6 -> EX10 -> EX13 -> EX19 -> EX16
-Everything is [EXISTS] except EX17 step 1 (indicator set-up, Member A; the seed has 6 indicators) and EX19 (case feedback, Member D), which are [PLANNED].
+EX11 steps 1-3 (faculties, programmes, terms, subjects) -> WF1 steps 1-5 (accounts, linking emails) -> EX1 -> EX2 -> EX12 -> EX26 (consent set-up) -> EX11 step 4 (support categories) -> WF1 steps 6-10 (student data, transcripts, flags) -> WF2 (EX17, EX22, EX3) -> WF3 (EX27) -> WF4 (EX18, EX23, EX21, EX7) -> WF5 (EX9, EX8, EX14, EX15) -> WF6 (EX24, reports, EX20) -> EX4 -> EX25 -> EX5 -> EX6 -> EX10 -> EX13 -> EX19 -> EX16
+Everything is [EXISTS] except EX17 step 1 (indicator set-up, Member A; the seed has 6 indicators), which is [PLANNED].
 
 ==========
 MAIN WORKFLOWS
@@ -389,10 +389,10 @@ WF3: Student requests support and chooses what to share (main workflow; was old 
    Unhappy (GET /api/SupportCategories/search):
    - a required field empty or out of range -> 400 (errors per field)
    - no token or an ended session -> 401
-2.2.1. Academic: the subject (dropdown) and the topic
-   GET /api/Subjects/search?status=active [EXISTS]
+2.2.1. Academic: the subject (dropdown, only the subjects of the student's own faculty, see EX27) and the topic
+   GET /api/StudentProfiles/me [EXISTS], then GET /api/Subjects/search?status=active&facultyId={student's facultyId} [EXISTS]
    Auth: {studentToken}
-   Expect: PRN212, SWP391, MKT101
+   Expect: only the subjects of the student's faculty, e.g. PRN212, SWP391 for an SE student (MKT101 of BA is not listed)
    Unhappy:
    - a required field empty or out of range -> 400 (errors per field)
    - no token or an ended session -> 401
@@ -435,7 +435,7 @@ WF3: Student requests support and chooses what to share (main workflow; was old 
      "sharedAttributes": [{ "dataAttributeId": "{attrFinancialId}", "shareReason": "This is why I may have to drop out." }]
    }
    Save: caseId -> {caseWellbeingId}
-   Negative: subjectId with a wellbeing category -> 400; an attribute outside the category's purpose (e.g. {attrAccommodationId} for Course content question) -> 400; a shareReason over 1000 characters -> 400
+   Negative: subjectId with a wellbeing category -> 400; a subject of another faculty (e.g. {subjectMkt101Id} for an SE student) -> 400 "The subject MKT101 is not a subject of your faculty. Choose a subject of your own faculty."; an attribute outside the category's purpose (e.g. {attrAccommodationId} for Course content question) -> 400; a shareReason over 1000 characters -> 400
 3. The student opens "Private data" (own data by term, totals or averages per attribute, a side panel per subject)
    GET /api/StudentData/me [EXISTS]
    Auth: {studentToken}
@@ -612,7 +612,7 @@ WF4: The case is matched and advised under consent (main workflow; was old WF2 s
    - a required field empty or out of range -> 400 (errors per field)
    - no token or an ended session -> 401
    - an unknown or someone else's id -> 404 "Case not found."
-9. After closing, the student may rate the case once -> see EX19 [PLANNED]
+9. After closing, the student may rate the case once -> see EX19
 
 WF5: Student uses their privacy rights (main workflow; the routes are in EX9, EX8, EX14 and EX15)
 1. Student opens "Access history" and may flag an entry -> see EX9 step 2
@@ -851,6 +851,7 @@ EX3: Advisor reaches out based on student data
    - 400 "Request reason is required."
    - 400 "Only academic requests can name a subject."
    - 400 "The subject {SubjectCode} is archived."
+   - 400 "The subject {SubjectCode} is not a subject of {FullName}'s faculty."
    - 400 "The note for a shared data attribute cannot exceed 1000 characters."
    - 400 "Shared data is chosen by the student. Leave the shared attributes empty when an advisor opens a case."
    - 400 "{FullName} is not a student."
@@ -1546,14 +1547,31 @@ EX18: Case thread
    - {programmeHeadToken}, {welfareOfficerToken} or {adminToken} -> 403 "Your role cannot use this route."
    - another advisor, a former advisor of the case, or an unknown id -> 404 "Case not found."
 
-EX19: Case feedback and ratings [PLANNED] (Member D; routes are a proposal)
+EX19: Case feedback and ratings (built 04/12/2026)
 1. The student rates a closed case once
-   POST /api/CaseFeedbacks [PLANNED]
+   POST /api/CaseFeedbacks [EXISTS]
    Auth: {studentToken}
    Body: { "caseId": "{caseId}", "comment": "Clear advice and quick replies.", "rating": 5 }
-   Expect: advisorId = the case's advisor; activity log caseFeedbackGiven
-   Negative: a case that is not closed -> 409; a second rating for the same case -> 409; "rating": 6 -> 400; another student's case -> 404
-2. Reading the feedback (QC-239): GET /api/CaseFeedbacks/search?advisorId= [PLANNED] for the Programme Head (every rating and comment, with names); GET /api/CaseFeedbacks/me [PLANNED] for an advisor (their average and the comments without the student's name)
+   Expect: advisorId = the case's advisor; activity log caseFeedbackGiven; the advisor gets the notification "New feedback on a closed case"
+   GET /api/CaseFeedbacks/me [EXISTS] (Auth: {studentToken}) -> the student's own ratings (the case page and My requests use it)
+   Unhappy:
+   - "rating": 6 or a comment over 1000 characters -> 400 (errors per field)
+   - another student's case or an unknown id -> 404 "Case not found."
+   - a case that is not closed -> 409 "A case can be rated once it is closed."
+   - a case without an advisor -> 409 "This case has no advisor to rate."
+   - a case answered by AdviseCare AI -> 409 "A case answered by AdviseCare AI cannot be rated."
+   - a second rating for the same case -> 409 "You have already rated this case."
+   - {advisorToken} or {programmeHeadToken} -> 403 "Your role cannot use this route."
+2. Reading the feedback (QC-239)
+   GET /api/CaseFeedbacks?page=1&pageSize=10 [EXISTS] and GET /api/CaseFeedbacks/search?advisorId={advisorId}&rating=5&fromDate=2026-09-01&toDate=2026-12-27 [EXISTS]
+   Auth: {programmeHeadToken}
+   Expect: every rating with the student's name, email and code, the advisor's name, the category, the comment and the date, newest first
+   Negative: toDate before fromDate -> 400 "The to date must not be before the from date."; "rating": 0 -> 400
+   GET /api/CaseFeedbacks/advisor-summary [EXISTS]
+   Auth: {academicAdvisorToken} or {wellbeingAdvisorToken}
+   Expect: averageRating (null when none), ratingCount and feedbacks (rating, category, comment, date) of the caller only, without any student field
+   GET /api/CaseFeedbacks/{id} [EXISTS]: the Programme Head reads any; the student only their own; the advisor only their own, with the student fields empty; anyone else -> 404 "Case feedback not found."
+   GET /api/Reports/caseload-closure now also returns averageRating and ratingCount per advisor (Advisor workload)
 
 EX20: Anonymised welfare statistics and cohort data
 1. Welfare statistics
@@ -1580,13 +1598,13 @@ EX20: Anonymised welfare statistics and cohort data
    GET /api/Statistics/cohort/export?dataAttributeId={attrGpaId}&termId={termFall2026Id}&format=csv [EXISTS] -> a file; activity log statisticsExported
 
 EX21: Meet-ups (Member B)
-Times: meetupDate (yyyy-MM-dd) and startTime (HH:mm) are Vietnam time; Monday to Friday, inside 08:30-11:30 or 13:30-18:00, 15-minute steps; durationMinutes 15, 30 ... ending inside the same window. Responses carry UTC times plus localDate, localStartTime and localEndTime; awaitingResponseFrom is who must answer a pending request.
+Times: meetupDate (yyyy-MM-dd) and startTime (HH:mm) are Vietnam time; Monday to Friday, inside 08:30-11:30 or 13:30-18:00, 15-minute steps, at most 30 days ahead; durationMinutes 15, 30 ... ending inside the same window. Responses carry UTC times plus localDate, localStartTime and localEndTime; awaitingResponseFrom is who must answer a pending request.
 1. Request a meet-up (case in stage contacted or followUp)
    POST /api/MeetupRequests [EXISTS]
    Auth: {studentToken}
    Body: { "caseId": "{caseId}", "meetupDate": "2026-12-01", "startTime": "14:00", "durationMinutes": 60, "location": "Campus Beta building", "room": "Room 305", "reason": "Go through my study plan" }
    Expect: status = pending, awaitingResponseFrom = the advisor, rescheduleCount = 0; the advisor gets a notification; activity log meetupRequested
-   Negative: a Saturday -> 400 "Meet-ups can only be booked from Monday to Friday."; startTime 11:00 with 60 minutes -> 400 "A meet-up must start and end inside 08:30-11:30 or 13:30-18:00 (Vietnam time)."; startTime 14:10 -> 400 "The start time must be on a 15-minute step (e.g. 14:00, 14:15, 14:30)."; durationMinutes 20 -> 400; a past date -> 400 "The meet-up time must be in the future."
+   Negative: a Saturday -> 400 "Meet-ups can only be booked from Monday to Friday."; startTime 11:00 with 60 minutes -> 400 "A meet-up must start and end inside 08:30-11:30 or 13:30-18:00 (Vietnam time)."; startTime 14:10 -> 400 "The start time must be on a 15-minute step (e.g. 14:00, 14:15, 14:30)."; durationMinutes 20 -> 400; a past date -> 400 "The meet-up time must be in the future."; a date more than 30 days ahead -> 400 "A meet-up can be booked at most 30 days ahead (until dd/MM/yyyy)."
    Negative: a case in stage assigned -> 409 "Meet-ups can be arranged once the case is in stage contacted or followUp."; a second request while one is pending -> 409; a time overlapping a scheduled meet-up of the advisor or the student -> 409 "The advisor already has a meet-up at ..."; a closed case -> 409 "The case is closed."; another student -> 404 "Case not found."
 2. The advisor answers
    PUT /api/MeetupRequests/{meetupRequestId} [EXISTS] with {academicAdvisorToken}: { "meetupDate": "2026-12-02", "startTime": "09:30", "durationMinutes": 45, "location": "Online (Google Meet)", "room": null }
@@ -2012,12 +2030,29 @@ EX26: Steward sets up consent (was main workflow WF3; run it before WF1 step 6, 
    - an unknown or someone else's id -> 404 "Access policy not found."
    - 409 "This access policy is already revoked."
 
+EX27: Subjects by faculty (new 04/12/2026)
+1. Admin sets the faculty of a subject
+   PUT /api/Subjects/{subjectPrn212Id} [EXISTS]
+   Auth: {adminToken}
+   Body: { "facultyId": "{facultySeId}", "subjectCode": "PRN212", "subjectName": "Basic Cross-Platform Application Programming With .NET", "status": "active" }
+   Expect: 200, facultyId = SE
+2. Student sees only the subjects of their faculty
+   GET /api/StudentProfiles/me [EXISTS], then GET /api/Subjects/search?status=active&facultyId={facultyId from the profile} [EXISTS]
+   Auth: {studentToken}
+   Expect: PRN212 and SWP391 for an SE student; MKT101 (BA) is not listed
+3. The server refuses a subject of another faculty
+   POST /api/Cases [EXISTS]
+   Auth: {studentToken}
+   Body: { "subjectId": "{subjectMkt101Id}", "supportCategoryId": "{catCourseContentId}", "requestReason": "Test", "sharedAttributes": [] }
+   Expect: 400 "The subject MKT101 is not a subject of your faculty. Choose a subject of your own faculty."
+   Advisor outreach (EX3) with the same subject for an SE student: 400 "The subject MKT101 is not a subject of {FullName}'s faculty."
+
 ==========
 NOTES
 ==========
 
 - All [PLANNED] routes are proposals: the member who builds the controller may rename them; update this file when they do
-- Members A, B, C and D's routes are built and tagged [EXISTS], except EX17 step 1 (indicator set-up) and EX19; any feature that shows or exports a data attribute value calls IAccessGuardService (CheckAccessAsync / CheckAccessForStudentsAsync with the purpose, e.g. the statistics purpose for cohort data), then IAttributeKeyService.DecryptValuesAsync and LogAccessAsync / LogAccessBatchAsync before showing or exporting any data attribute value; the StudentData import encrypts with IAttributeKeyService.EncryptValuesAsync
+- Members A, B, C and D's routes are built and tagged [EXISTS], except EX17 step 1 (indicator set-up); any feature that shows or exports a data attribute value calls IAccessGuardService (CheckAccessAsync / CheckAccessForStudentsAsync with the purpose, e.g. the statistics purpose for cohort data), then IAttributeKeyService.DecryptValuesAsync and LogAccessAsync / LogAccessBatchAsync before showing or exporting any data attribute value; the StudentData import encrypts with IAttributeKeyService.EncryptValuesAsync
 - Student profile (directory) data is open to all staff and not logged; data attribute values need consent (or emergency access) and every value shown to staff is logged with its studentDataId; the student's own reads are not logged
 - The API needs Encryption:MasterKeys (numbered versions of 32 random bytes in base64, e.g. "1": "...") and Encryption:CurrentVersion in appsettings.json, or the environment variables Encryption__MasterKeys__1 and Encryption__CurrentVersion on MonsterASP; it refuses to start without them. Every environment that shares a database must use the same master keys
 - Master key rotation: add version 2 next to version 1, set CurrentVersion = 2, restart, then PUT /api/AttributeKeys/rewrap [EXISTS] (Steward) until no key uses version 1; only then remove version 1
