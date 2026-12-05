@@ -44,6 +44,7 @@ export interface FlagRecord {
   myTakeOnRequestStatus: string;
   resolvedByFullName: string;
   studentCode: string;
+  studentEmail: string;
   studentFullName: string;
   subjectCode: string;
   subjectName: string;
@@ -124,6 +125,7 @@ export function toFlag(record: Record<string, unknown>): FlagRecord {
     indicatorName: str(record.indicatorName),
     myTakeOnRequestStatus: str(record.myTakeOnRequestStatus),
     resolvedByFullName: str(record.resolvedByFullName),
+    studentEmail: str(record.studentEmail),
     studentCode: str(record.studentCode),
     studentFullName: str(record.studentFullName),
     subjectCode: str(record.subjectCode),

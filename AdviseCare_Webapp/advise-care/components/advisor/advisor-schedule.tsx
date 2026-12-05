@@ -55,8 +55,10 @@ interface Block {
  * pending request is a dashed block. Only the bookable hours are drawn
  * (08:30-11:30 and 13:30-18:00); the lunch break is shaded.
  */
-export function AdvisorSchedule() {
+export function AdvisorSchedule({ audience = "advisor" }: { audience?: "advisor" | "student" } = {}) {
   const t = useTranslations("ui.advisorSchedule");
+  // A student sees the same week, with the advisor's name on each block and links to their own requests.
+  const isStudent = audience === "student";
   const [monday, setMonday] = useState(() => mondayOf(vietnamToday()));
   const [blocks, setBlocks] = useState<Block[]>([]);
   const [loading, setLoading] = useState(true);
@@ -76,17 +78,17 @@ export function AdvisorSchedule() {
       const schedules = listOf(schedulePayload)
         .map(toMeetupSchedule)
         .filter((item) => item.status !== "cancelled")
-        .map((item) => fromSchedule(item));
+        .map((item) => fromSchedule(item, isStudent));
       const pending = listOf(requestPayload)
         .map(toMeetupRequest)
-        .map((item) => fromRequest(item, t("pendingDetail")));
+        .map((item) => fromRequest(item, t(isStudent ? "studentPendingDetail" : "pendingDetail"), isStudent));
       setBlocks([...schedules, ...pending]);
     } catch (cause) {
       setError(cause instanceof ApiError && cause.status < 500 && cause.message ? cause.message : t("loadError"));
     } finally {
       setLoading(false);
     }
-  }, [monday, friday, t]);
+  }, [monday, friday, t, isStudent]);
 
   useEffect(() => {
     const timer = window.setTimeout(() => void load(), 0);
@@ -102,7 +104,7 @@ export function AdvisorSchedule() {
     <div className="flex flex-col gap-space-lg">
       <PageHeader
         title={t("title")}
-        description={t("description")}
+        description={t(isStudent ? "studentDescription" : "description")}
         actions={
           <div className="flex flex-wrap items-center gap-space-sm">
             <Button size="sm" variant="secondary" icon="chevron_left" onClick={() => setMonday(addDays(monday, -7))}>
@@ -198,7 +200,7 @@ export function AdvisorSchedule() {
                     {dayBlocks.map((block) => (
                       <Link
                         key={block.key}
-                        href={`/advisor/cases/${block.caseId}`}
+                        href={isStudent ? `/me/cases/${block.caseId}` : `/advisor/cases/${block.caseId}`}
                         title={`${block.title} · ${fromMinutes(block.start)}-${fromMinutes(block.end)} · ${block.detail}`}
                         className={cn(
                           "absolute inset-x-1 overflow-hidden rounded-md border px-1.5 py-1 text-[0.75rem] leading-4 hover:shadow-sm focus:outline-none focus:ring-2 focus:ring-ink/30",
@@ -234,28 +236,28 @@ export function AdvisorSchedule() {
 }
 
 /** A scheduled, completed or missed meet-up as a block. */
-function fromSchedule(item: MeetupScheduleRecord): Block {
+function fromSchedule(item: MeetupScheduleRecord, isStudent: boolean): Block {
   return {
     key: item.meetupScheduleId,
     caseId: item.caseId,
     date: item.localDate,
     start: toMinutes(item.localStartTime),
     end: toMinutes(item.localEndTime),
-    title: item.studentFullName,
+    title: isStudent ? item.advisorFullName : item.studentFullName,
     detail: item.room ? `${item.location}, ${item.room}` : item.location,
     status: item.status,
   };
 }
 
 /** A pending request as a dashed block. */
-function fromRequest(item: MeetupRequestRecord, pendingDetail: string): Block {
+function fromRequest(item: MeetupRequestRecord, pendingDetail: string, isStudent: boolean): Block {
   return {
     key: item.meetupRequestId,
     caseId: item.caseId,
     date: item.localDate,
     start: toMinutes(item.localStartTime),
     end: toMinutes(item.localEndTime),
-    title: item.studentFullName,
+    title: isStudent ? item.advisorFullName : item.studentFullName,
     detail: pendingDetail,
     status: "pending",
   };

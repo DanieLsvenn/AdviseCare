@@ -464,7 +464,9 @@
     "noValuesHint": "Sinh viên chưa chia sẻ dữ liệu nào theo mục đích của case này. Bạn có thể gửi yêu cầu đồng ý nếu cần thêm dữ liệu.",
     "noNote": "Không có ghi chú.",
     "noneStudent": "Bạn không chia sẻ dữ liệu nào cùng yêu cầu này.",
-    "noneStaff": "Sinh viên không chia sẻ dữ liệu nào cùng yêu cầu này."
+    "noneStaff": "Sinh viên không chia sẻ dữ liệu nào cùng yêu cầu này.",
+    "nothingSharedTitle": "Sinh viên chưa chia sẻ dữ liệu nào cho hồ sơ này",
+    "nothingSharedBody": "Bấm vào một ô \"Chưa chia sẻ\" để xin mục đó, hoặc xin nhiều mục cùng lúc."
   },
   "academicResults": {
     "title": "Kết quả học tập",
@@ -662,7 +664,9 @@
       "2": "Thứ Tư",
       "3": "Thứ Năm",
       "4": "Thứ Sáu"
-    }
+    },
+    "studentDescription": "Các buổi gặp với cố vấn trong tuần, thứ Hai đến thứ Sáu, 08:30-18:00 (giờ Việt Nam). Bấm vào một ô để mở yêu cầu.",
+    "studentPendingDetail": "Đang chờ trả lời"
   },
   "bell": {
     "labelUnread": "{count} thông báo chưa đọc",
@@ -844,5 +848,61 @@
     "removeTitle": "Xoá thông báo này?",
     "clearTitle": "Xoá {count} thông báo đã đọc?",
     "clearBody": "Thông báo chưa đọc vẫn được giữ."
+  },
+  "notShared": {
+    "requestConsent": "Xin đồng ý",
+    "clickHint": "Chưa chia sẻ. Bấm để xin sinh viên chia sẻ.",
+    "panelTitle": "Xin sinh viên chia sẻ",
+    "panelBody": "Sinh viên chưa chia sẻ mục này với bạn. Gửi yêu cầu đồng ý: sinh viên được thông báo và có thể đồng ý hoặc từ chối từng mục."
+  },
+  "consentRequestForm": {
+    "title": "Tạo yêu cầu đồng ý",
+    "description": "Xin sinh viên chia sẻ một hoặc nhiều mục dữ liệu trong một yêu cầu. Sinh viên đồng ý hoặc từ chối từng mục.",
+    "backToCase": "Quay lại hồ sơ",
+    "student": "Sinh viên",
+    "studentPlaceholder": "Gõ hoặc dán họ tên, mã sinh viên hay email",
+    "studentHint": "Dán đúng email hoặc họ tên đầy đủ thì hệ thống chọn luôn khi chỉ có một sinh viên khớp.",
+    "purpose": "Mục đích đồng ý",
+    "choosePurpose": "Chọn mục đích",
+    "attributes": "Dữ liệu cần xin",
+    "selectAll": "Chọn tất cả",
+    "clearAll": "Bỏ chọn tất cả",
+    "pickPurposeFirst": "Chọn mục đích để thấy các mục dữ liệu thuộc mục đích đó.",
+    "loadingAttributes": "Đang tải các mục dữ liệu…",
+    "noAttributes": "Mục đích này không có mục dữ liệu nào đang hoạt động.",
+    "alreadyPending": "Đã xin, đang chờ sinh viên trả lời",
+    "reason": "Lý do cần dữ liệu",
+    "reasonHint": "Sinh viên sẽ đọc lý do này cùng yêu cầu.",
+    "send": "{count, plural, =0 {Gửi yêu cầu} other {Gửi yêu cầu cho # mục}}",
+    "sendHint": "Sinh viên nhận một thông báo.",
+    "sent": "{count, plural, other {Đã gửi yêu cầu cho # mục.}}",
+    "skipped": "Không xin lại (đã chia sẻ hoặc đã xin): {names}.",
+    "sendError": "Không gửi được yêu cầu."
+  },
+  "studentConsentRequests": {
+    "title": "Yêu cầu dữ liệu",
+    "description": "Cố vấn xin bạn chia sẻ dữ liệu. Với mỗi mục, chọn Chia sẻ hoặc Không chia sẻ rồi gửi câu trả lời.",
+    "loading": "Đang tải yêu cầu",
+    "loadError": "Không tải được yêu cầu.",
+    "retry": "Thử lại",
+    "pendingTitle": "{count, plural, =0 {Đang chờ bạn trả lời} other {Đang chờ bạn trả lời (#)}}",
+    "emptyTitle": "Không có yêu cầu nào đang chờ",
+    "emptyBody": "Khi cố vấn xin dữ liệu của bạn, yêu cầu sẽ hiện ở đây.",
+    "asks": "{count, plural, other {{advisor} xin # mục dữ liệu}}",
+    "shareAll": "Chia sẻ tất cả",
+    "denyAll": "Từ chối tất cả",
+    "reason": "Lý do:",
+    "share": "Chia sẻ",
+    "deny": "Không chia sẻ",
+    "send": "Gửi câu trả lời",
+    "answeredOf": "Đã chọn {answered}/{count} mục. Mục chưa chọn vẫn tiếp tục chờ.",
+    "answered": "Đã gửi câu trả lời cho {advisor}: chia sẻ {granted}, không chia sẻ {denied}.",
+    "answerError": "Không gửi được câu trả lời.",
+    "historyTitle": "Yêu cầu đã trả lời",
+    "colAttribute": "Mục dữ liệu",
+    "colAdvisor": "Cố vấn",
+    "colPurpose": "Mục đích",
+    "colStatus": "Trạng thái",
+    "colAnsweredAt": "Trả lời lúc"
   }
 }

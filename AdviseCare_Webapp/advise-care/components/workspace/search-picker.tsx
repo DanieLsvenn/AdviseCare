@@ -33,6 +33,7 @@ export function SearchPicker({
   invalid,
   describedBy,
   compact,
+  valueLabel,
 }: {
   id: string;
   source: WorkspaceOptionSource;
@@ -43,6 +44,8 @@ export function SearchPicker({
   invalid?: boolean;
   describedBy?: string;
   compact?: boolean;
+  /** What to show for a value set from outside (e.g. a student filled in from a link), before anything is picked here. */
+  valueLabel?: string;
 }) {
   const t = useTranslations("workspace");
   const listId = useId();
@@ -51,6 +54,12 @@ export function SearchPicker({
   const [selected, setSelected] = useState<WorkspaceOption | null>(null);
   const [open, setOpen] = useState(false);
   const [outcome, setOutcome] = useState<SearchOutcome | null>(null);
+  // A pasted email or full name that matches exactly one record is chosen at once.
+  const pastedRef = useRef(false);
+  const onChangeRef = useRef(onChange);
+  useEffect(() => {
+    onChangeRef.current = onChange;
+  }, [onChange]);
   const trimmed = term.trim();
   const canSearch = trimmed.length >= MIN_CHARS;
 
@@ -81,6 +90,13 @@ export function SearchPicker({
             }
           }
           const all = [...merged.values()];
+          if (pastedRef.current && all.length === 1) {
+            pastedRef.current = false;
+            setSelected(all[0]);
+            setOpen(false);
+            onChangeRef.current(all[0].value);
+          }
+          pastedRef.current = false;
           setOutcome({
             term: trimmed,
             options: all.slice(0, RESULT_LIMIT),
@@ -158,7 +174,10 @@ export function SearchPicker({
           compact ? "min-h-8 text-[0.8125rem]" : "min-h-10 text-sm",
         )}
       >
-        <span className="min-w-0 truncate text-text">{selected?.label ?? value}</span>
+        <span className="min-w-0 truncate text-text">
+          {selected?.label ?? valueLabel ?? value}
+          {selected?.detail ? <span className="ml-2 text-text-muted">{selected.detail}</span> : null}
+        </span>
         <button
           type="button"
           className="shrink-0 font-semibold text-ink hover:underline focus-visible:underline focus-visible:outline-none"
@@ -194,6 +213,9 @@ export function SearchPicker({
         onChange={(event) => {
           setTerm(event.target.value);
           setOpen(true);
+        }}
+        onPaste={() => {
+          pastedRef.current = true;
         }}
         onFocus={() => setOpen(true)}
         onKeyDown={onInputKeyDown}

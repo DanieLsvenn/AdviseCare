@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
 import { ApiError, isRecord } from "@/lib/api-contract";
 import { clientApiGet } from "@/lib/client-api";
+import { RECORDS_CHANGED_EVENT } from "@/lib/records-changed";
 import { cn } from "@/lib/cn";
 import { formatDateTime } from "@/lib/format";
 import { termOrder } from "@/components/academic/academic-results";
@@ -151,6 +152,13 @@ export function StudentDataLedger() {
   useEffect(() => {
     const timer = window.setTimeout(() => void load(), 0);
     return () => window.clearTimeout(timer);
+  }, [load]);
+
+  // A finished import above reloads the ledger right away.
+  useEffect(() => {
+    const onImported = () => void load();
+    window.addEventListener(RECORDS_CHANGED_EVENT, onImported);
+    return () => window.removeEventListener(RECORDS_CHANGED_EVENT, onImported);
   }, [load]);
 
   const groups = useMemo(() => toGroups(rows), [rows]);

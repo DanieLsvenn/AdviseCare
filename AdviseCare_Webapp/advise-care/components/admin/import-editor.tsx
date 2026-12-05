@@ -11,6 +11,7 @@ import { controlClass } from "@/components/ui/field";
 import { Icon } from "@/components/ui/icon";
 import { Notice } from "@/components/ui/notice";
 import { errorMessage } from "@/components/workspace/workspace-helpers";
+import { announceRecordsChanged } from "@/lib/records-changed";
 
 /* ------------------------------------------------------------------------ */
 /* Shapes shared by the account and student-data imports                     */
@@ -103,6 +104,8 @@ export function ImportEditor({
   const [result, setResult] = useState<ImportOutcome | null>(null);
   const [onlyProblems, setOnlyProblems] = useState(false);
   const [page, setPage] = useState(0);
+  // Bumped after a successful import so the file input clears with the preview.
+  const [inputKey, setInputKey] = useState(0);
 
   // A 404 here means the API server runs a build without the import endpoints,
   // not that a record is missing.
@@ -238,6 +241,18 @@ export function ImportEditor({
     try {
       const outcomeOfImport = await runImport(toCsvFile(headers, rows, file), headers, rows);
       setResult(outcomeOfImport);
+      if (outcomeOfImport.ok) {
+        // The preview goes away (only the success notice stays) and every list
+        // on the page reloads, so the new records show without a page refresh.
+        setFile(null);
+        setHeaders([]);
+        setRows([]);
+        setOutcome(null);
+        setOnlyProblems(false);
+        setPage(0);
+        setInputKey((value) => value + 1);
+        announceRecordsChanged();
+      }
       if (!outcomeOfImport.ok && outcomeOfImport.problems) {
         setOutcome({ ok: false, problems: outcomeOfImport.problems });
         setCheckedVersion(version);
@@ -349,6 +364,7 @@ export function ImportEditor({
         <label className="min-w-64 flex-1">
           <span className="mb-1.5 block text-sm font-semibold text-text">{t("file")}</span>
           <input
+            key={inputKey}
             accept={accept}
             className="block w-full rounded-md border border-dashed border-rule-strong bg-paper-tint px-3 py-2.5 text-sm text-text-muted file:mr-3 file:rounded-md file:border-0 file:bg-ink file:px-3 file:py-1.5 file:text-sm file:font-semibold file:text-white hover:border-ink"
             onChange={(event) => reset(event.target.files?.[0] ?? null)}

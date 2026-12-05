@@ -9,8 +9,10 @@ import { formatDateTime } from "@/lib/format";
 import { listOf, str, unwrap, type CaseRecord } from "@/components/case/case-api";
 import { Button } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
+import { Notice } from "@/components/ui/notice";
 import { EmptyState, ErrorState, SkeletonRows } from "@/components/ui/states";
 import { cn } from "@/lib/cn";
+import { NotSharedValue, RequestConsentButton, type ConsentRequestTarget } from "@/components/advisor/not-shared-request";
 
 interface DataValue {
   dataAttributeId: string;
@@ -85,6 +87,10 @@ export function CaseSharedData({
     return () => window.clearTimeout(timer);
   }, [load]);
 
+  // The case's advisor can ask for what is not shared, under the case's purpose
+  const requestTarget: ConsentRequestTarget | undefined = canReadValues
+    ? { studentId: record.studentId, caseId: record.caseId, purposeId: record.consentPurposeId || undefined }
+    : undefined;
   const notes = new Map(record.sharedAttributes.map((item) => [item.dataAttributeId, item]));
   const offeredIds = new Set(record.sharedAttributes.map((item) => item.dataAttributeId));
 
@@ -137,6 +143,18 @@ export function CaseSharedData({
             }
           />
         ) : rows.length ? (
+          <>
+          {requestTarget && rows.every((row) => !row.isShared) ? (
+            <Notice
+              tone="attention"
+              icon="lock"
+              title={t("nothingSharedTitle")}
+              actions={<RequestConsentButton target={requestTarget} />}
+              className="mb-space-md"
+            >
+              {t("nothingSharedBody")}
+            </Notice>
+          ) : null}
           <ul className="divide-y divide-rule rounded-md border border-rule">
             {rows.map((row) => {
               const note = notes.get(row.dataAttributeId);
@@ -153,13 +171,22 @@ export function CaseSharedData({
                       ) : null}
                     </p>
                     <p className="font-mono text-sm text-text">
-                      {row.isErased
-                        ? t("erased")
-                        : !row.isShared
-                          ? t("notShared")
-                          : row.isMissing || !row.value
-                            ? t("missing")
-                            : row.value}
+                      {row.isErased ? (
+                        t("erased")
+                      ) : !row.isShared ? (
+                        requestTarget ? (
+                          <NotSharedValue
+                            label={t("notShared")}
+                            target={{ ...requestTarget, dataAttributeId: row.dataAttributeId || undefined }}
+                          />
+                        ) : (
+                          t("notShared")
+                        )
+                      ) : row.isMissing || !row.value ? (
+                        t("missing")
+                      ) : (
+                        row.value
+                      )}
                     </p>
                   </div>
                   {row.isShared && row.provenanceNote ? (
@@ -178,8 +205,13 @@ export function CaseSharedData({
               );
             })}
           </ul>
+          </>
         ) : (
-          <EmptyState icon="lab_profile" title={t("noValues")}>
+          <EmptyState
+            icon="lab_profile"
+            title={t("noValues")}
+            action={requestTarget ? <RequestConsentButton target={requestTarget} size="md" /> : undefined}
+          >
             {t("noValuesHint")}
           </EmptyState>
         )

@@ -231,6 +231,9 @@ export function FlagSummary({ flag }: { flag: FlagRecord }) {
       <p className="flex flex-wrap items-center gap-2">
         <span className="font-semibold text-text">{flag.studentFullName}</span>
         <span className="font-mono text-[0.8125rem] text-text-faint">{flag.studentCode}</span>
+        {flag.studentEmail ? (
+          <span className="text-[0.8125rem] text-text-muted">{flag.studentEmail}</span>
+        ) : null}
         <StatusValue field="severity" value={flag.severity} size="sm" emphasize />
         <StatusValue field="priority" value={flag.priority} size="sm" />
         {flag.status !== "open" ? <StatusValue field="status" value={flag.status} size="sm" /> : null}

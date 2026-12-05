@@ -217,7 +217,8 @@ export function getWorkspaceDefinitions(
     valueKey: "studentId",
     labelKeys: ["fullName"],
     detailKeys: ["studentCode", "email"],
-    searchKeys: ["fullName", "studentCode"],
+    // A pasted email or full name finds the student too
+    searchKeys: ["fullName", "studentCode", "email"],
   };
   const staffSearch = (roleNames: string[] = []) => ({
     path: "Accounts/staff/search",
@@ -1126,12 +1127,7 @@ export function getWorkspaceDefinitions(
             "requestedAt",
           ],
           {
-            create: operation("create", "POST", "ConsentRequests", [
-              picker("consentPurposeId", activePurposeSource, true, "select", "consentPurpose"),
-              picker("dataAttributeId", activeAttributeSource, true, "select", "dataAttributeName"),
-              search("studentId", studentSearch, true, "student"),
-              field("purposeStated", "textarea", true),
-            ]),
+            // New requests are made in ConsentRequestForm above the list (several attributes at once)
             rowOperations: [
               operation("update", "PUT", "ConsentRequests/:consentRequestId", [
                 field("purposeStated", "textarea", true),
@@ -1869,6 +1865,7 @@ export function getWorkspaceDefinitions(
           "Cases/search",
           [
             ["studentFullName", "studentName"],
+            "studentEmail",
             ["advisorFullName", "advisorName"],
             ["categoryName", "supportCategoryName"],
             "supportType",

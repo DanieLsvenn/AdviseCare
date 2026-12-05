@@ -503,6 +503,9 @@ export function MatchingQueue() {
                         {item.categoryName}
                         {item.subjectCode ? ` · ${item.subjectCode}` : ""}
                       </span>
+                      {item.studentEmail ? (
+                        <span className="truncate text-[0.8125rem] text-text-muted">{item.studentEmail}</span>
+                      ) : null}
                       <span className="flex items-center justify-between text-[0.8125rem] text-text-faint">
                         <span className="font-mono">{item.studentCode}</span>
                         {waited >= OVERDUE_DAYS ? (

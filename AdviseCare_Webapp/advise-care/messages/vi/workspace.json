@@ -98,6 +98,7 @@
   "accountId": "Mã tài khoản",
   "accountIds": "Mã tài khoản (mỗi dòng một mã)",
   "studentCode": "Mã sinh viên",
+  "studentEmail": "Email sinh viên",
   "academicStatus": "Trạng thái học tập",
   "status": "Trạng thái",
   "linkStatus": "Trạng thái liên kết",

@@ -14,6 +14,7 @@ import { useRouter } from "@/i18n/navigation";
 import { ApiError, isRecord, type ApiMethod, type ApiQuery } from "@/lib/api-contract";
 import { clientApiGet, clientApiRequest } from "@/lib/client-api";
 import { SearchPicker } from "@/components/workspace/search-picker";
+import { RECORDS_CHANGED_EVENT } from "@/lib/records-changed";
 import { cn } from "@/lib/cn";
 import { moveRowFocus } from "@/lib/keyboard";
 import { formatDate, formatTime, parseDate, shortId } from "@/lib/format";
@@ -286,6 +287,13 @@ export function ApiWorkspace({
       window.clearTimeout(timer);
     };
   }, [loadRecords, requiredQueryValuesPresent]);
+
+  // An import or a form on the same page (e.g. accounts, consent requests) reloads the list right away.
+  useEffect(() => {
+    const onChanged = () => void loadRecords();
+    window.addEventListener(RECORDS_CHANGED_EVENT, onChanged);
+    return () => window.removeEventListener(RECORDS_CHANGED_EVENT, onChanged);
+  }, [loadRecords]);
 
   const createOperation = definition.create
     ? {

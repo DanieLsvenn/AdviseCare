@@ -7,6 +7,7 @@ namespace AdviseCare.Application.Contracts.Requests.StudentProfile
         public Guid? FacultyId { get; set; }
         public string FullName { get; set; } = string.Empty;
         public string StudentCode { get; set; } = string.Empty;
+        public string Email { get; set; } = string.Empty;
         public string AcademicStatus { get; set; } = string.Empty;
     }
 
