@@ -104,6 +104,7 @@ export function ImportEditor({
   const [result, setResult] = useState<ImportOutcome | null>(null);
   const [onlyProblems, setOnlyProblems] = useState(false);
   const [page, setPage] = useState(0);
+  const [frozenGroups, setFrozenGroups] = useState<{ by: string; keys: Record<number, string> }>({ by: "", keys: {} });
   // Bumped after a successful import so the file input clears with the preview.
   const [inputKey, setInputKey] = useState(0);
 
@@ -140,11 +141,20 @@ export function ImportEditor({
   const visible = rows
     .map((row, index) => ({ row, index }))
     .filter(({ index }) => !filtering || problemsByRow.has(index));
-  // Grouped preview: one box per value of the group column (e.g. one per student), paged by box
+  // Grouped preview: one box per value of the group column (e.g. one per student), paged by box.
+  // Each row's box is fixed when the rows load (or are checked), so editing the student cell does
+  // not move the row to another box while typing (which re-created the input and lost focus).
+  if (groupBy && frozenGroups.by !== groupBy && rows.length) {
+    setFrozenGroups({
+      by: groupBy,
+      keys: Object.fromEntries(rows.map((row) => [row.id, (row.values[groupBy] ?? "").trim()])),
+    });
+  }
   const groupMap = new Map<string, typeof visible>();
   if (groupBy) {
     for (const item of visible) {
-      const key = (item.row.values[groupBy] ?? "").trim();
+      const frozenKey = frozenGroups.by === groupBy ? frozenGroups.keys[item.row.id] : undefined;
+      const key = frozenKey ?? (item.row.values[groupBy] ?? "").trim();
       groupMap.set(key, [...(groupMap.get(key) ?? []), item]);
     }
   }
@@ -182,6 +192,7 @@ export function ImportEditor({
       const loaded = answer.rows.map((values, index) => ({ id: index, values: normalize(values, answer.headers) }));
       setHeaders(answer.headers);
       setRows(loaded);
+      setFrozenGroups({ by: "", keys: {} });
       setNextId(loaded.length);
       setPage(0);
       const nextVersion = version + 1;
@@ -218,6 +229,8 @@ export function ImportEditor({
       const checked = await check(toCsvFile(headers, rows, file), headers, rows);
       setOutcome(checked);
       setCheckedVersion(version);
+      // Checking regroups the rows by their edited student values
+      setFrozenGroups({ by: "", keys: {} });
       if (!checked.ok) setOnlyProblems(checked.problems.some((problem) => problem.rowIndex !== null));
     } catch (cause) {
       setError(importErrorMessage(cause));
@@ -296,6 +309,7 @@ export function ImportEditor({
       ...current,
       { id: nextId, values: Object.fromEntries(headers.map((header) => [header, ""])) },
     ]);
+    setFrozenGroups((current) => ({ ...current, keys: { ...current.keys, [nextId]: "" } }));
     setNextId((value) => value + 1);
     setOnlyProblems(false);
     setPage(groupBy ? 0 : Math.floor(rows.length / PAGE_SIZE));
