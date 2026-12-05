@@ -85,6 +85,20 @@ namespace AdviseCare.Application.Contracts.Responses.ConsentRequest
         public string Status { get; set; } = "pending";
     }
 
+    // The rows a batch request created, and the attributes it left out (already shared, or already asked for and pending)
+    public class CreateConsentRequestBatchResponse
+    {
+        public List<CreateConsentRequestResponse> Created { get; set; } = new();
+        public List<string> SkippedAttributeNames { get; set; } = new();
+    }
+
+    // How many received requests the student granted and denied in one answer
+    public class RespondConsentRequestsResponse
+    {
+        public int GrantedCount { get; set; } = 0;
+        public int DeniedCount { get; set; } = 0;
+    }
+
     public class UpdateConsentRequestResponse
     {
         public Guid ConsentRequestId { get; set; } = Guid.Empty;

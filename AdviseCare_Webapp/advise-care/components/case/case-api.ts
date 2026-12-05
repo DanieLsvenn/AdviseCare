@@ -14,6 +14,8 @@ export interface CaseRecord {
   subjectCode: string;
   subjectName: string;
   supportCategoryId: string;
+  /** The purpose of the case category: what the student consents under for this case. */
+  consentPurposeId: string;
   categoryName: string;
   supportType: string;
   requestReason: string;
@@ -108,6 +110,7 @@ export function toCase(record: Record<string, unknown>): CaseRecord {
     studentName: str(record.studentName ?? record.studentFullName),
     studentCode: str(record.studentCode),
     studentEmail: str(record.studentEmail),
+    consentPurposeId: str(record.consentPurposeId),
     advisorId: str(record.advisorId) || null,
     advisorName: str(record.advisorName ?? record.advisorFullName),
     advisorEmail: str(record.advisorEmail),

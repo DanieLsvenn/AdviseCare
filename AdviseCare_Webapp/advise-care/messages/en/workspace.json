@@ -98,6 +98,7 @@
   "accountId": "Account ID",
   "accountIds": "Account IDs (one per line)",
   "studentCode": "Student code",
+  "studentEmail": "Student email",
   "academicStatus": "Academic status",
   "status": "Status",
   "linkStatus": "Link status",

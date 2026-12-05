@@ -88,13 +88,14 @@ namespace AdviseCare.Application.Services
             };
         }
 
-        // Search Student profiles by faculty, full name or student code (contains) and academic status
+        // Search Student profiles by faculty, full name, student code or email (contains) and academic status
         public async Task<List<SearchStudentProfileResponse>> SearchAsync(SearchStudentProfileRequest request)
         {
             var profiles = await GetProfilesAsync(p =>
                 (request.FacultyId == null || p.Student.FacultyId == request.FacultyId) &&
                 (string.IsNullOrWhiteSpace(request.FullName) || p.Student.FullName.Contains(request.FullName)) &&
                 (string.IsNullOrWhiteSpace(request.StudentCode) || p.StudentCode.Contains(request.StudentCode)) &&
+                (string.IsNullOrWhiteSpace(request.Email) || p.Student.Email.Contains(request.Email)) &&
                 (string.IsNullOrWhiteSpace(request.AcademicStatus) || p.AcademicStatus == request.AcademicStatus));
 
             return profiles.Select(p => new SearchStudentProfileResponse

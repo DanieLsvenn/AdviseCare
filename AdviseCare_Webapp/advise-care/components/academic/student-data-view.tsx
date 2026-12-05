@@ -7,6 +7,7 @@ import { clientApiGet } from "@/lib/client-api";
 import { cn } from "@/lib/cn";
 import { formatDateTime } from "@/lib/format";
 import { AcademicResultsView, termOrder, type StudentDataSource } from "@/components/academic/academic-results";
+import { NotSharedValue, type ConsentRequestTarget } from "@/components/advisor/not-shared-request";
 import { Button } from "@/components/ui/button";
 import { Drawer } from "@/components/ui/drawer";
 import { controlClass } from "@/components/ui/field";
@@ -185,10 +186,13 @@ export function StudentDataView({
   );
   const terms = useMemo(() => toTerms(toValues(payload)), [payload]);
   const shown = termFilter === "all" ? terms : terms.filter((term) => term.termId === termFilter);
+  // Staff here is the advisor: a "Not shared" value opens a "Request consent" button for this student
+  const requestTarget: ConsentRequestTarget | undefined =
+    audience === "staff" && studentId ? { studentId, caseId } : undefined;
 
   return (
     <div className="flex flex-col gap-space-lg">
-      <AcademicResultsView audience={audience} source={source} />
+      <AcademicResultsView audience={audience} source={source} requestTarget={requestTarget} />
 
       <section className="rounded-lg border border-rule bg-paper" aria-labelledby="private-data-title">
         <header className="flex flex-wrap items-start justify-between gap-space-md border-b border-rule px-space-lg py-space-md">
@@ -258,7 +262,7 @@ export function StudentDataView({
                         <tr key={row.key} className="align-top">
                           <td className="px-space-md py-space-sm font-semibold text-text">{row.attributeName}</td>
                           <td className="px-space-sm py-space-sm">
-                            {row.single ? <ValueText item={row.single} audience={audience} /> : <SummaryText row={row} />}
+                            {row.single ? <ValueText item={row.single} audience={audience} requestTarget={requestTarget} /> : <SummaryText row={row} />}
                           </td>
                           <td className="px-space-sm py-space-sm font-mono text-[0.8125rem] text-text-muted">
                             {row.single?.validFrom ? formatDateTime(row.single.validFrom) : "—"}
@@ -307,7 +311,7 @@ export function StudentDataView({
                     <span className="ml-space-sm text-text">{item.subjectName}</span>
                   </td>
                   <td className="px-space-sm py-space-sm">
-                    <ValueText item={item} audience={audience} />
+                    <ValueText item={item} audience={audience} requestTarget={requestTarget} />
                   </td>
                   <td className="py-space-sm pl-space-sm font-mono text-[0.8125rem] text-text-muted">
                     {item.validFrom ? formatDateTime(item.validFrom) : "—"}
@@ -323,12 +327,28 @@ export function StudentDataView({
 }
 
 /** A value, or why there is none (erased, missing, not shared). */
-function ValueText({ item, audience }: { item: DataValue; audience: "student" | "staff" }) {
+function ValueText({
+  item,
+  audience,
+  requestTarget,
+}: {
+  item: DataValue;
+  audience: "student" | "staff";
+  requestTarget?: ConsentRequestTarget;
+}) {
   const t = useTranslations("ui.privateData");
   const tu = useTranslations("ui");
   if (item.isErased) return <span className="text-text-faint">{t("erased")}</span>;
   if (item.isMissing) return <span className="text-status-attention-text">{t("missing")}</span>;
   if (audience === "staff" && !item.isShared) {
+    if (requestTarget) {
+      return (
+        <NotSharedValue
+          label={t("notShared")}
+          target={{ ...requestTarget, dataAttributeId: item.dataAttributeId || undefined }}
+        />
+      );
+    }
     return (
       <span className="inline-flex items-center gap-1 text-text-faint">
         <Icon name="lock" className="text-[15px]" />

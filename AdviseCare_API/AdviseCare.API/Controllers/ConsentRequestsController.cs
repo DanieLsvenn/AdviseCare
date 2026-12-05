@@ -82,6 +82,43 @@ namespace AdviseCare.API.Controllers
             return Ok(response);
         }
 
+        // Create one request for several data attributes (current advisor)
+        [HttpPost("batch")]
+        [Authorize(Roles = "Academic Advisor,Wellbeing Advisor")]
+        [SwaggerOperation(Summary = "[Academic Advisor, Wellbeing Advisor] Request consent for several data attributes at once",
+            Description = "Asks a student to share several data attributes under one consent purpose, with one reason. One request row is created per attribute, " +
+                "all with the same time, so the student sees them together and grants or denies each. Attributes the student already shares, or the advisor already " +
+                "asked for (pending), are skipped and listed in skippedAttributeNames. The student gets one notification.")]
+        [SwaggerResponse(StatusCodes.Status400BadRequest, "- One or more validation errors occurred (the errors field lists each invalid field).\n- At least one data attribute is required.\n- Consent can only be requested from a student.\n- '{PurposeName}' is the statistics purpose; advisors cannot request consent for it.\n- This data attribute is not covered by '{PurposeName}'.\n- None of your roles has an active access policy under '{PurposeName}', so a granted request would not give you access.", typeof(ErrorResponse))]
+        [SwaggerResponse(StatusCodes.Status401Unauthorized, "- No valid sign-in token (missing, expired, or its session was ended).", typeof(ErrorResponse))]
+        [SwaggerResponse(StatusCodes.Status403Forbidden, "- Your role cannot use this route.", typeof(ErrorResponse))]
+        [SwaggerResponse(StatusCodes.Status404NotFound, "- Student not found.\n- Consent purpose not found.", typeof(ErrorResponse))]
+        [SwaggerResponse(StatusCodes.Status409Conflict, "- '{PurposeName}' is not active.\n- '{AttributeName}' is archived and cannot be requested.\n- The student already shares, or you already asked for, every chosen data attribute.", typeof(ErrorResponse))]
+        public async Task<IActionResult> CreateBatch([FromBody] CreateConsentRequestBatchRequest request)
+        {
+            var advisorId = Guid.Parse(User.FindFirstValue(ClaimTypes.Sid)!);
+            var response = await _consentRequestService.CreateBatchAsync(advisorId, request);
+            return Ok(response);
+        }
+
+        // Answer several received Consent requests at once (current Student)
+        [HttpPut("respond")]
+        [Authorize(Roles = "Student")]
+        [SwaggerOperation(Summary = "[Student] Answer several consent requests at once",
+            Description = "Grants the requests marked grant=true (each shares its attribute: a consent row is created) and denies the others. " +
+                "Every request must be the student's own and still pending. Each advisor involved gets one notification.")]
+        [SwaggerResponse(StatusCodes.Status400BadRequest, "- One or more validation errors occurred (the errors field lists each invalid field).\n- At least one answer is required.", typeof(ErrorResponse))]
+        [SwaggerResponse(StatusCodes.Status401Unauthorized, "- No valid sign-in token (missing, expired, or its session was ended).", typeof(ErrorResponse))]
+        [SwaggerResponse(StatusCodes.Status403Forbidden, "- Your role cannot use this route.", typeof(ErrorResponse))]
+        [SwaggerResponse(StatusCodes.Status404NotFound, "- Consent request not found.", typeof(ErrorResponse))]
+        [SwaggerResponse(StatusCodes.Status409Conflict, "- This request has already been answered or withdrawn.\n- '{PurposeName}' is not active, so consent cannot be given for it.", typeof(ErrorResponse))]
+        public async Task<IActionResult> Respond([FromBody] RespondConsentRequestsRequest request)
+        {
+            var studentId = Guid.Parse(User.FindFirstValue(ClaimTypes.Sid)!);
+            var response = await _consentRequestService.RespondAsync(studentId, request);
+            return Ok(response);
+        }
+
         // Update an own pending Consent request (current advisor)
         [HttpPut("{id}")]
         [Authorize(Roles = "Academic Advisor,Wellbeing Advisor")]

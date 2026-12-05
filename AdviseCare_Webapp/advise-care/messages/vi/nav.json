@@ -44,7 +44,8 @@
     "corrections": "Yêu cầu đính chính",
     "export": "Xuất dữ liệu của tôi",
     "requestSupport": "Gửi yêu cầu hỗ trợ",
-    "consentRequests": "Yêu cầu dữ liệu"
+    "consentRequests": "Yêu cầu dữ liệu",
+    "schedule": "Lịch của tôi"
   },
   "head": {
     "overview": "Hàng đợi ghép cố vấn",

@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import { getTranslations } from "next-intl/server";
 import { ApiDownloadForm } from "@/components/workspace/api-download-form";
 import {
@@ -7,6 +8,8 @@ import {
 import { StudentDataImportWorkflow } from "@/components/admin/student-data-import-workflow";
 import { AccountImportWorkflow } from "@/components/admin/account-import-workflow";
 import { AdvisorFeedbackSummary } from "@/components/case/case-feedback";
+import { ConsentRequestForm } from "@/components/advisor/consent-request-form";
+import { StudentConsentRequests } from "@/components/student/student-consent-requests";
 import { StudentDataLedger } from "@/components/admin/student-data-ledger";
 import { WorkspaceTabs } from "@/components/workspace/workspace-tabs";
 import { SupportRequestForm } from "@/components/student/support-request-form";
@@ -50,6 +53,11 @@ export async function WorkspacePage({
         <StudentDataLedger />
       </div>
     );
+  }
+
+  // Requests from advisors, grouped as they were sent: the student grants or denies each data attribute
+  if (screen === "student.consentRequests") {
+    return <StudentConsentRequests />;
   }
 
   // Consent history and the requests received sit behind tabs, so the second
@@ -156,6 +164,7 @@ export async function WorkspacePage({
 function beforeList(screen: WorkspaceScreen) {
   if (screen === "admin.accounts") return <AccountImportWorkflow />;
   if (screen === "advisor.caseload") return <AdvisorFeedbackSummary />;
+  if (screen === "advisor.consentRequests") return <Suspense fallback={null}><ConsentRequestForm /></Suspense>
   return undefined;
 }
 

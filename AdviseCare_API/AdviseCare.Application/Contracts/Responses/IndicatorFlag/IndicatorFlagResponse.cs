@@ -23,6 +23,7 @@ namespace AdviseCare.Application.Contracts.Responses.IndicatorFlag
         public string MyTakeOnRequestStatus { get; set; } = string.Empty;
         public string ResolvedByFullName { get; set; } = string.Empty;
         public string StudentCode { get; set; } = string.Empty;
+        public string StudentEmail { get; set; } = string.Empty;
         public string StudentFullName { get; set; } = string.Empty;
         public string SubjectCode { get; set; } = string.Empty;
         public string SubjectName { get; set; } = string.Empty;
@@ -59,6 +60,7 @@ namespace AdviseCare.Application.Contracts.Responses.IndicatorFlag
         public string MyTakeOnRequestStatus { get; set; } = string.Empty;
         public string ResolvedByFullName { get; set; } = string.Empty;
         public string StudentCode { get; set; } = string.Empty;
+        public string StudentEmail { get; set; } = string.Empty;
         public string StudentFullName { get; set; } = string.Empty;
         public string SubjectCode { get; set; } = string.Empty;
         public string SubjectName { get; set; } = string.Empty;
@@ -95,6 +97,7 @@ namespace AdviseCare.Application.Contracts.Responses.IndicatorFlag
         public string MyTakeOnRequestStatus { get; set; } = string.Empty;
         public string ResolvedByFullName { get; set; } = string.Empty;
         public string StudentCode { get; set; } = string.Empty;
+        public string StudentEmail { get; set; } = string.Empty;
         public string StudentFullName { get; set; } = string.Empty;
         public string SubjectCode { get; set; } = string.Empty;
         public string SubjectName { get; set; } = string.Empty;
@@ -131,6 +134,7 @@ namespace AdviseCare.Application.Contracts.Responses.IndicatorFlag
         public string MyTakeOnRequestStatus { get; set; } = string.Empty;
         public string ResolvedByFullName { get; set; } = string.Empty;
         public string StudentCode { get; set; } = string.Empty;
+        public string StudentEmail { get; set; } = string.Empty;
         public string StudentFullName { get; set; } = string.Empty;
         public string SubjectCode { get; set; } = string.Empty;
         public string SubjectName { get; set; } = string.Empty;
@@ -167,6 +171,7 @@ namespace AdviseCare.Application.Contracts.Responses.IndicatorFlag
         public string MyTakeOnRequestStatus { get; set; } = string.Empty;
         public string ResolvedByFullName { get; set; } = string.Empty;
         public string StudentCode { get; set; } = string.Empty;
+        public string StudentEmail { get; set; } = string.Empty;
         public string StudentFullName { get; set; } = string.Empty;
         public string SubjectCode { get; set; } = string.Empty;
         public string SubjectName { get; set; } = string.Empty;

@@ -44,7 +44,8 @@
     "corrections": "Corrections",
     "export": "Export my data",
     "requestSupport": "Request support",
-    "consentRequests": "Data requests"
+    "consentRequests": "Data requests",
+    "schedule": "My schedule"
   },
   "head": {
     "overview": "Matching queue",

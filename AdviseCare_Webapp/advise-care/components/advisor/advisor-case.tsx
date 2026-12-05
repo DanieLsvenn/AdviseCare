@@ -230,7 +230,16 @@ export function AdvisorCase({ caseId, viewerId }: { caseId: string; viewerId: st
           <CaseSharedData record={record} audience="staff" canReadValues={record.advisorId === viewerId} />
           {/* Grade and attendance per subject, read for this case (only what the student consented under its purpose) */}
           {record.advisorId === viewerId ? (
-            <AcademicResultsView audience="staff" studentId={record.studentId} caseId={record.caseId} />
+            <AcademicResultsView
+              audience="staff"
+              studentId={record.studentId}
+              caseId={record.caseId}
+              requestTarget={{
+                studentId: record.studentId,
+                caseId: record.caseId,
+                purposeId: record.consentPurposeId || undefined,
+              }}
+            />
           ) : null}
         </div>
 

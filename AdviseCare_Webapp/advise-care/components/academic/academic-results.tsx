@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import { ApiError, isRecord } from "@/lib/api-contract";
 import { clientApiGet } from "@/lib/client-api";
 import { cn } from "@/lib/cn";
+import { NotSharedValue, RequestConsentButton, type ConsentRequestTarget } from "@/components/advisor/not-shared-request";
 import { formatDateTime } from "@/lib/format";
 import type { StatusTone } from "@/lib/types";
 import { Button } from "@/components/ui/button";
@@ -189,11 +190,14 @@ export function AcademicResultsView({
   caseId,
   className,
   source,
+  requestTarget,
 }: {
   audience: "student" | "staff";
   studentId?: string;
   caseId?: string;
   className?: string;
+  /** For the advisor: "Not shared" opens a "Request consent" button for this student. */
+  requestTarget?: ConsentRequestTarget;
   /** When given, the view shows these values instead of reading them itself. */
   source?: StudentDataSource;
 }) {
@@ -292,7 +296,11 @@ export function AcademicResultsView({
           }
         />
       ) : !data || nothingShared ? (
-        <EmptyState icon="lock" title={t("notSharedTitle")}>
+        <EmptyState
+          icon="lock"
+          title={t("notSharedTitle")}
+          action={requestTarget ? <RequestConsentButton target={requestTarget} size="md" /> : undefined}
+        >
           {t("notSharedHint")}
         </EmptyState>
       ) : data.terms.length === 0 ? (
@@ -315,7 +323,7 @@ export function AcademicResultsView({
             </Notice>
           ) : null}
 
-          <SummaryTiles summary={data.summary} data={data} />
+          <SummaryTiles summary={data.summary} data={data} requestTarget={requestTarget} />
 
           <div className="flex flex-col gap-space-sm">
             {terms.map((term, index) => (
@@ -332,9 +340,19 @@ export function AcademicResultsView({
   );
 }
 
-function SummaryTiles({ summary, data }: { summary: Summary; data: AcademicResults }) {
+function SummaryTiles({
+  summary,
+  data,
+  requestTarget,
+}: {
+  summary: Summary;
+  data: AcademicResults;
+  requestTarget?: ConsentRequestTarget;
+}) {
   const t = useTranslations("ui.academicResults");
-  const notShared = t("notShared");
+  const notSharedText = t("notShared");
+  // The advisor can click "Not shared" to ask the student for it
+  const notShared = requestTarget ? <NotSharedValue label={notSharedText} target={requestTarget} /> : notSharedText;
   const tiles = [
     {
       label: t("averageGrade"),
