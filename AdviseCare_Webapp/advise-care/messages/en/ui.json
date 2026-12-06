@@ -886,30 +886,6 @@
       "panelTitle": "Ask the student to share",
       "panelBody": "The student has not shared this with you. Send a consent request: the student is notified and can share or decline each item."
     },
-    "consentRequestForm": {
-      "title": "New consent request",
-      "description": "Ask a student to share one or more data items in one request. The student shares or declines each item.",
-      "backToCase": "Back to the case",
-      "student": "Student",
-      "studentPlaceholder": "Type or paste a name, student code or email",
-      "studentHint": "Pasting a full email or full name picks the student at once when only one matches.",
-      "purpose": "Consent purpose",
-      "choosePurpose": "Choose a purpose",
-      "attributes": "Data to request",
-      "selectAll": "Select all",
-      "clearAll": "Clear all",
-      "pickPurposeFirst": "Choose a purpose to see the data it covers.",
-      "loadingAttributes": "Loading the data items…",
-      "noAttributes": "This purpose covers no active data item.",
-      "alreadyPending": "Already requested, waiting for the student",
-      "reason": "Why you need it",
-      "reasonHint": "The student reads this with the request.",
-      "send": "{count, plural, =0 {Send request} one {Send request for # item} other {Send request for # items}}",
-      "sendHint": "One notification goes to the student.",
-      "sent": "{count, plural, one {Request sent for # item.} other {Request sent for # items.}}",
-      "skipped": "Not asked again (already shared or already requested): {names}.",
-      "sendError": "The request could not be sent."
-    },
     "studentConsentRequests": {
       "title": "Data requests",
       "description": "Advisors ask you to share data with them. For each item, choose Share or Don't share, then send your answer.",
@@ -936,5 +912,29 @@
       "colStatus": "Status",
       "colAnsweredAt": "Answered at"
     }
+  },
+  "consentRequestForm": {
+    "title": "New consent request",
+    "description": "Ask a student to share one or more data items in one request. The student shares or declines each item.",
+    "backToCase": "Back to the case",
+    "student": "Student",
+    "studentPlaceholder": "Type or paste a name, student code or email",
+    "studentHint": "Pasting a full email or full name picks the student at once when only one matches.",
+    "purpose": "Consent purpose",
+    "choosePurpose": "Choose a purpose",
+    "attributes": "Data to request",
+    "selectAll": "Select all",
+    "clearAll": "Clear all",
+    "pickPurposeFirst": "Choose a purpose to see the data it covers.",
+    "loadingAttributes": "Loading the data items…",
+    "noAttributes": "This purpose covers no active data item.",
+    "alreadyPending": "Already requested, waiting for the student",
+    "reason": "Why you need it",
+    "reasonHint": "The student reads this with the request.",
+    "send": "{count, plural, =0 {Send request} one {Send request for # item} other {Send request for # items}}",
+    "sendHint": "One notification goes to the student.",
+    "sent": "{count, plural, one {Request sent for # item.} other {Request sent for # items.}}",
+    "skipped": "Not asked again (already shared or already requested): {names}.",
+    "sendError": "The request could not be sent."
   }
 }

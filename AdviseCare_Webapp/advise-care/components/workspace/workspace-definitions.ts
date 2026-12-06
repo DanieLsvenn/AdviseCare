@@ -140,6 +140,15 @@ export function getWorkspaceDefinitions(
     columns: columns(columnKeys),
     ...options,
   });
+  // A referral's status uses referral wording: the shared "pending" reads as a case waiting for matching
+  const withReferralStatus = (definition: ApiWorkspaceDefinition): ApiWorkspaceDefinition => ({
+    ...definition,
+    columns: definition.columns.map((column) =>
+      column.key === "status"
+        ? { ...column, statusLabels: { pending: t("pending"), accepted: t("accepted"), returned: t("returned") } }
+        : column,
+    ),
+  });
   const caseStageOptions = [
     "pending",
     "assigned",
@@ -1183,7 +1192,7 @@ export function getWorkspaceDefinitions(
 
     case "advisor.referrals":
       return [
-        workspace(
+        withReferralStatus(workspace(
           "receivedRequests",
           "Referrals/me/incoming",
           [
@@ -1210,8 +1219,8 @@ export function getWorkspaceDefinitions(
               ], { confirm: true, destructive: true }),
             ],
           },
-        ),
-        workspace(
+        )),
+        withReferralStatus(workspace(
           "sentRequests",
           "Referrals/me/outgoing",
           [
@@ -1224,7 +1233,7 @@ export function getWorkspaceDefinitions(
             "createdAt",
           ],
           { queryFields: [select("status", ["pending", "accepted", "returned"])] },
-        ),
+        )),
       ];
 
     case "advisor.emergency":
@@ -1326,13 +1335,13 @@ export function getWorkspaceDefinitions(
 
     case "welfare.referrals":
       return [
-        workspace(
+        withReferralStatus(workspace(
           "welfareReferrals",
           "Referrals/me/incoming",
           [
-            "studentName",
+            ["studentFullName", "studentName"],
             ["categoryName", "supportCategoryName"],
-            "fromAccountName",
+            ["fromAccountFullName", "fromAccountName"],
             "referralReason",
             "priority",
             "status",
@@ -1360,7 +1369,7 @@ export function getWorkspaceDefinitions(
               ], { bodyFromRecord: { caseId: { key: "caseId" } } }),
             ],
           },
-        ),
+        )),
       ];
 
     case "welfare.escalations":

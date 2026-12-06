@@ -886,30 +886,6 @@
       "panelTitle": "Xin sinh viên chia sẻ",
       "panelBody": "Sinh viên chưa chia sẻ mục này với bạn. Gửi yêu cầu đồng ý: sinh viên được thông báo và có thể đồng ý hoặc từ chối từng mục."
     },
-    "consentRequestForm": {
-      "title": "Tạo yêu cầu đồng ý",
-      "description": "Xin sinh viên chia sẻ một hoặc nhiều mục dữ liệu trong một yêu cầu. Sinh viên đồng ý hoặc từ chối từng mục.",
-      "backToCase": "Quay lại hồ sơ",
-      "student": "Sinh viên",
-      "studentPlaceholder": "Gõ hoặc dán họ tên, mã sinh viên hay email",
-      "studentHint": "Dán đúng email hoặc họ tên đầy đủ thì hệ thống chọn luôn khi chỉ có một sinh viên khớp.",
-      "purpose": "Mục đích đồng ý",
-      "choosePurpose": "Chọn mục đích",
-      "attributes": "Dữ liệu cần xin",
-      "selectAll": "Chọn tất cả",
-      "clearAll": "Bỏ chọn tất cả",
-      "pickPurposeFirst": "Chọn mục đích để thấy các mục dữ liệu thuộc mục đích đó.",
-      "loadingAttributes": "Đang tải các mục dữ liệu…",
-      "noAttributes": "Mục đích này không có mục dữ liệu nào đang hoạt động.",
-      "alreadyPending": "Đã xin, đang chờ sinh viên trả lời",
-      "reason": "Lý do cần dữ liệu",
-      "reasonHint": "Sinh viên sẽ đọc lý do này cùng yêu cầu.",
-      "send": "{count, plural, =0 {Gửi yêu cầu} other {Gửi yêu cầu cho # mục}}",
-      "sendHint": "Sinh viên nhận một thông báo.",
-      "sent": "{count, plural, other {Đã gửi yêu cầu cho # mục.}}",
-      "skipped": "Không xin lại (đã chia sẻ hoặc đã xin): {names}.",
-      "sendError": "Không gửi được yêu cầu."
-    },
     "studentConsentRequests": {
       "title": "Yêu cầu dữ liệu",
       "description": "Cố vấn xin bạn chia sẻ dữ liệu. Với mỗi mục, chọn Chia sẻ hoặc Không chia sẻ rồi gửi câu trả lời.",
@@ -936,5 +912,29 @@
       "colStatus": "Trạng thái",
       "colAnsweredAt": "Trả lời lúc"
     }
+  },
+  "consentRequestForm": {
+    "title": "Tạo yêu cầu đồng ý",
+    "description": "Xin sinh viên chia sẻ một hoặc nhiều mục dữ liệu trong một yêu cầu. Sinh viên đồng ý hoặc từ chối từng mục.",
+    "backToCase": "Quay lại hồ sơ",
+    "student": "Sinh viên",
+    "studentPlaceholder": "Gõ hoặc dán họ tên, mã sinh viên hay email",
+    "studentHint": "Dán đúng email hoặc họ tên đầy đủ thì hệ thống chọn luôn khi chỉ có một sinh viên khớp.",
+    "purpose": "Mục đích đồng ý",
+    "choosePurpose": "Chọn mục đích",
+    "attributes": "Dữ liệu cần xin",
+    "selectAll": "Chọn tất cả",
+    "clearAll": "Bỏ chọn tất cả",
+    "pickPurposeFirst": "Chọn mục đích để thấy các mục dữ liệu thuộc mục đích đó.",
+    "loadingAttributes": "Đang tải các mục dữ liệu…",
+    "noAttributes": "Mục đích này không có mục dữ liệu nào đang hoạt động.",
+    "alreadyPending": "Đã xin, đang chờ sinh viên trả lời",
+    "reason": "Lý do cần dữ liệu",
+    "reasonHint": "Sinh viên sẽ đọc lý do này cùng yêu cầu.",
+    "send": "{count, plural, =0 {Gửi yêu cầu} other {Gửi yêu cầu cho # mục}}",
+    "sendHint": "Sinh viên nhận một thông báo.",
+    "sent": "{count, plural, other {Đã gửi yêu cầu cho # mục.}}",
+    "skipped": "Không xin lại (đã chia sẻ hoặc đã xin): {names}.",
+    "sendError": "Không gửi được yêu cầu."
   }
 }

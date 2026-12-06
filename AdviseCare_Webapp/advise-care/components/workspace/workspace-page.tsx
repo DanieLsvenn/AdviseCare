@@ -161,10 +161,12 @@ export async function WorkspacePage({
 }
 
 /** The import of a list's records sits between the list's title and the list. */
+// Keyed: the element is passed from this server component into the client ApiWorkspace, which renders it among
+// its own children; without a key React warns "Each child in a list should have a unique key prop" (DEF-03)
 function beforeList(screen: WorkspaceScreen) {
-  if (screen === "admin.accounts") return <AccountImportWorkflow />;
-  if (screen === "advisor.caseload") return <AdvisorFeedbackSummary />;
-  if (screen === "advisor.consentRequests") return <Suspense fallback={null}><ConsentRequestForm /></Suspense>
+  if (screen === "admin.accounts") return <AccountImportWorkflow key="before-list" />;
+  if (screen === "advisor.caseload") return <AdvisorFeedbackSummary key="before-list" />;
+  if (screen === "advisor.consentRequests") return <Suspense key="before-list" fallback={null}><ConsentRequestForm /></Suspense>;
   return undefined;
 }
 

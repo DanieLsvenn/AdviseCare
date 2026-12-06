@@ -114,6 +114,8 @@ export interface WorkspaceColumn {
   label: string;
   /** Override the automatic cell format. */
   format?: "text" | "status" | "date" | "datetime" | "id" | "number" | "identity" | "label" | "code" | "dataType";
+  /** Screen-specific wording of status values (e.g. a referral's "pending"), by raw value; others use the shared wording. */
+  statusLabels?: Record<string, string>;
 }
 
 export interface WorkspaceOperation {
@@ -825,7 +827,7 @@ function MobileRecord({
           {states.map((column) => {
             const raw = value(column);
             return typeof raw === "string" && raw ? (
-              <FormattedValue key={column.key} kind="status" fieldKey={column.key} value={raw} tu={tu} />
+              <FormattedValue key={column.key} kind="status" fieldKey={column.key} value={raw} tu={tu} statusLabels={column.statusLabels} />
             ) : null;
           })}
         </span>
@@ -871,7 +873,7 @@ function Cell({
       </span>
     );
   }
-  return <FormattedValue kind={columnKind(column)} fieldKey={column.key} value={raw} tu={tu} />;
+  return <FormattedValue kind={columnKind(column)} fieldKey={column.key} value={raw} tu={tu} statusLabels={column.statusLabels} />;
 }
 
 function FormattedValue({
@@ -880,12 +882,14 @@ function FormattedValue({
   value,
   tu,
   full,
+  statusLabels,
 }: {
   kind: NonNullable<WorkspaceColumn["format"]>;
   fieldKey: string;
   value: unknown;
   tu: UiT;
   full?: boolean;
+  statusLabels?: WorkspaceColumn["statusLabels"];
 }) {
   if (value === null || value === undefined || value === "") {
     return <span className="text-rule-strong">—</span>;
@@ -914,7 +918,7 @@ function FormattedValue({
   if (typeof value === "string" && kind === "status") {
     // The expected state (an active, linked account) is quiet text; only a
     // state that needs attention gets a coloured chip.
-    return <StatusValue field={fieldKey} value={value} size="sm" emphasize={full} />;
+    return <StatusValue field={fieldKey} value={value} size="sm" emphasize={full} label={statusLabels?.[value]} />;
   }
   if (typeof value === "string" && kind === "id") {
     return full ? (
@@ -1158,7 +1162,7 @@ function RecordHeadline({
   return (
     <span className="mt-1 flex flex-wrap items-center gap-1.5">
       {chips.map(([column, raw]) => (
-        <FormattedValue key={column.key} kind="status" fieldKey={column.key} value={raw} tu={tu} full />
+        <FormattedValue key={column.key} kind="status" fieldKey={column.key} value={raw} tu={tu} statusLabels={column.statusLabels} full />
       ))}
     </span>
   );

@@ -262,12 +262,24 @@ namespace AdviseCare.Application.Services
                 .ToList();
             var importedTriples = import.Rows.Select(r => (r.Student.AccountId, r.DataAttribute.DataAttributeId, r.Term.TermId)).ToHashSet();
             var importedPairs = import.Rows.Where(r => !r.DataAttribute.IsSubjectSpecific).Select(r => (r.DataAttribute, r.Term)).DistinctBy(p => (p.DataAttribute.DataAttributeId, p.Term.TermId)).ToList();
+            // A student who already has a row for the pair (an earlier value or an earlier 'missing' row) gets no new 'missing' row:
+            // a later file that leaves the student out must not hide the value already on record
+            var pairAttributeIds = importedPairs.Select(p => p.DataAttribute.DataAttributeId).Distinct().ToList();
+            var pairTermIds = importedPairs.Select(p => p.Term.TermId).Distinct().ToList();
+            var existingTriples = pairAttributeIds.Count == 0
+                ? new HashSet<(Guid, Guid, Guid)>()
+                : (await _studentDataRepository.SearchAsync(d =>
+                        pairAttributeIds.Contains(d.DataAttributeId) && pairTermIds.Contains(d.TermId)
+                        && d.SubjectId == null && d.ErasedAt == null))
+                    .Select(d => (d.StudentId, d.DataAttributeId, d.TermId))
+                    .ToHashSet();
             var missingCount = 0;
             foreach (var studentId in enrolledStudentIds)
             {
                 foreach (var (dataAttribute, term) in importedPairs)
                 {
-                    if (importedTriples.Contains((studentId, dataAttribute.DataAttributeId, term.TermId)))
+                    if (importedTriples.Contains((studentId, dataAttribute.DataAttributeId, term.TermId))
+                        || existingTriples.Contains((studentId, dataAttribute.DataAttributeId, term.TermId)))
                         continue;
 
                     _studentDataRepository.PrepareCreate(new Studentdata

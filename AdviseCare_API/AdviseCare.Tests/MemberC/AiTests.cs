@@ -1,8 +1,10 @@
+using AdviseCare.Application.Contracts.Requests.AiAssist;
 using AdviseCare.Application.DTOs;
 using AdviseCare.Application.Exceptions;
 using AdviseCare.Application.Interfaces.Services;
 using AdviseCare.Application.Services;
 using AdviseCare.Domain.Models;
+using AdviseCare.Infrastructure.Ai;
 using AdviseCare.Tests.Infrastructure;
 using Microsoft.EntityFrameworkCore;
 using Xunit;
@@ -65,6 +67,12 @@ public class AiTextRedactor_Redact
     }
 }
 
+// Builds the request body of POST /api/AiAssist/suggest-reply
+internal static class AiAssistRequests
+{
+    public static SuggestReplyAiAssistRequest Reply(Guid CaseId, string? Instruction) => new() { CaseId = CaseId, Instruction = Instruction ?? string.Empty };
+}
+
 // Function: AiAssistService.SuggestReplyAsync (C5.2 advisor asks AI for a draft reply)
 public class AiAssistService_SuggestReplyAsync : IDisposable
 {
@@ -87,11 +95,11 @@ public class AiAssistService_SuggestReplyAsync : IDisposable
         _s.AddMessage(c, _s.Student, "How do I prepare for the PRF192 resit?");
         _host.AiProvider.ReplyText = "Start with the week 3 exercises.";
 
-        var r = await _sut.SuggestReplyAsync(_s.AcademicAdvisor.AccountId, c.CaseId, "be brief");
+        var r = await _sut.SuggestReplyAsync(_s.AcademicAdvisor.AccountId, AiAssistRequests.Reply(c.CaseId, "be brief"));
 
         Assert.Equal("Start with the week 3 exercises.", r.DraftText);
         using var db = _host.FreshDb();
-        var ai = await db.AiRequests.SingleAsync(x => x.AiRequestId == r.AiRequestId);
+        var ai = await db.Airequests.SingleAsync(x => x.AiRequestId == r.AiRequestId);
         Assert.Equal("succeeded", ai.Status);
         Assert.Equal("replySuggestion", ai.Purpose);
         Assert.Equal(1, await db.Accesslogs.CountAsync(l => l.AccessorId == _s.AcademicAdvisor.AccountId && l.RecordedUserId == _s.Student.AccountId));
@@ -103,7 +111,7 @@ public class AiAssistService_SuggestReplyAsync : IDisposable
     {
         var c = _s.AddCase(_s.Student, _s.AcademicCategory, _s.AcademicAdvisor, "contacted");
         _s.AddMessage(c, _s.Student, "I am Nguyen Van An, write to an.nguyen@fpt.edu.vn");
-        await _sut.SuggestReplyAsync(_s.AcademicAdvisor.AccountId, c.CaseId, null);
+        await _sut.SuggestReplyAsync(_s.AcademicAdvisor.AccountId, AiAssistRequests.Reply(c.CaseId, null));
         var prompt = _host.AiProvider.Requests.Single().UserPrompt;
         Assert.DoesNotContain("Nguyen Van An", prompt);
         Assert.DoesNotContain("an.nguyen@fpt.edu.vn", prompt);
@@ -114,7 +122,7 @@ public class AiAssistService_SuggestReplyAsync : IDisposable
     {
         var c = _s.AddCase(_s.Student, _s.AcademicCategory, _s.AcademicAdvisor, "contacted");
         _s.AddMessage(c, _s.Student, "Hello");
-        await Assert.ThrowsAsync<ForbiddenException>(() => _sut.SuggestReplyAsync(_s.AcademicAdvisor2.AccountId, c.CaseId, null));
+        await Assert.ThrowsAsync<ForbiddenException>(() => _sut.SuggestReplyAsync(_s.AcademicAdvisor2.AccountId, AiAssistRequests.Reply(c.CaseId, null)));
         Assert.Empty(_host.AiProvider.Requests);
     }
 
@@ -122,7 +130,7 @@ public class AiAssistService_SuggestReplyAsync : IDisposable
     public async Task UTCID04()
     {
         var c = _s.AddCase(_s.Student, _s.AcademicCategory, _s.AcademicAdvisor, "contacted");
-        await Assert.ThrowsAsync<ConflictException>(() => _sut.SuggestReplyAsync(_s.AcademicAdvisor.AccountId, c.CaseId, null));
+        await Assert.ThrowsAsync<ConflictException>(() => _sut.SuggestReplyAsync(_s.AcademicAdvisor.AccountId, AiAssistRequests.Reply(c.CaseId, null)));
     }
 
     [Fact(DisplayName = "UTCID05 A: provider failure -> ServiceUnavailable and the AIREQUESTS row is marked failed")]
@@ -131,9 +139,9 @@ public class AiAssistService_SuggestReplyAsync : IDisposable
         var c = _s.AddCase(_s.Student, _s.AcademicCategory, _s.AcademicAdvisor, "contacted");
         _s.AddMessage(c, _s.Student, "Hello");
         _host.AiProvider.Failure = new AiProviderException("Gemini returned 503");
-        await Assert.ThrowsAsync<ServiceUnavailableException>(() => _sut.SuggestReplyAsync(_s.AcademicAdvisor.AccountId, c.CaseId, null));
+        await Assert.ThrowsAsync<ServiceUnavailableException>(() => _sut.SuggestReplyAsync(_s.AcademicAdvisor.AccountId, AiAssistRequests.Reply(c.CaseId, null)));
         using var db = _host.FreshDb();
-        Assert.Equal("failed", (await db.AiRequests.SingleAsync()).Status);
+        Assert.Equal("failed", (await db.Airequests.SingleAsync()).Status);
     }
 
     [Fact(DisplayName = "UTCID06 A: a closed case is refused")]
@@ -141,7 +149,7 @@ public class AiAssistService_SuggestReplyAsync : IDisposable
     {
         var c = _s.AddCase(_s.Student, _s.AcademicCategory, _s.AcademicAdvisor, "closed", status: "closed");
         _s.AddMessage(c, _s.Student, "Hello");
-        await Assert.ThrowsAsync<ConflictException>(() => _sut.SuggestReplyAsync(_s.AcademicAdvisor.AccountId, c.CaseId, null));
+        await Assert.ThrowsAsync<ConflictException>(() => _sut.SuggestReplyAsync(_s.AcademicAdvisor.AccountId, AiAssistRequests.Reply(c.CaseId, null)));
     }
 }
 
@@ -155,11 +163,11 @@ public class AiAssistService_SuggestReplyAsync_Limits
         var c = s.AddCase(s.Student, s.AcademicCategory, s.AcademicAdvisor, "contacted");
         s.AddMessage(c, s.Student, "Hello");
         var sut = host.Get<IAiAssistService>();
-        await sut.SuggestReplyAsync(s.AcademicAdvisor.AccountId, c.CaseId, null);
-        await Assert.ThrowsAsync<ServiceUnavailableException>(() => sut.SuggestReplyAsync(s.AcademicAdvisor.AccountId, c.CaseId, null));
+        await sut.SuggestReplyAsync(s.AcademicAdvisor.AccountId, AiAssistRequests.Reply(c.CaseId, null));
+        await Assert.ThrowsAsync<ServiceUnavailableException>(() => sut.SuggestReplyAsync(s.AcademicAdvisor.AccountId, AiAssistRequests.Reply(c.CaseId, null)));
         Assert.Single(host.AiProvider.Requests);
         using var db = host.FreshDb();
-        Assert.Equal(1, await db.AiRequests.CountAsync(r => r.Status == "blocked"));
+        Assert.Equal(1, await db.Airequests.CountAsync(r => r.Status == "blocked"));
     }
 
     [Fact(DisplayName = "UTCID08 A: AI not configured (no API key) -> ServiceUnavailable, provider never called")]
@@ -169,7 +177,7 @@ public class AiAssistService_SuggestReplyAsync_Limits
         var s = Seed.Build(host);
         var c = s.AddCase(s.Student, s.AcademicCategory, s.AcademicAdvisor, "contacted");
         s.AddMessage(c, s.Student, "Hello");
-        await Assert.ThrowsAsync<ServiceUnavailableException>(() => host.Get<IAiAssistService>().SuggestReplyAsync(s.AcademicAdvisor.AccountId, c.CaseId, null));
+        await Assert.ThrowsAsync<ServiceUnavailableException>(() => host.Get<IAiAssistService>().SuggestReplyAsync(s.AcademicAdvisor.AccountId, AiAssistRequests.Reply(c.CaseId, null)));
         Assert.Empty(host.AiProvider.Requests);
     }
 }
@@ -189,7 +197,7 @@ public class AiCaseService_GetSuitabilityAsync : IDisposable
 
     public void Dispose() => _host.Dispose();
 
-    private static bool Passed(AdviseCare.Application.Contracts.Responses.Ai.AiSuitabilityResponse r, string rule) => r.Rules.Single(x => x.Name == rule).Passed;
+    private static bool Passed(AdviseCare.Application.Contracts.Responses.AiCase.GetAiCaseSuitabilityResponse r, string rule) => r.Rules.Single(x => x.Name == rule).Passed;
 
     [Fact(DisplayName = "UTCID01 N: open, unassigned, medium-priority academic case in an AI-eligible category -> suitable")]
     public async Task UTCID01()
@@ -290,7 +298,7 @@ public class AiCaseService_HandleStudentMessageAsync : IDisposable
         Assert.Equal("ai", reply.Origin);
         Assert.Equal("Please check the exam schedule on FAP.", reply.MessageText);
         Assert.True(await db.Notifications.AnyAsync(n => n.AccountId == _s.Student.AccountId && n.Title == "New reply from AdviseCare AI"));
-        Assert.Equal(reply.CaseMessageId, (await db.AiRequests.SingleAsync()).CaseMessageId);
+        Assert.Equal(reply.CaseMessageId, (await db.Airequests.SingleAsync()).CaseMessageId);
     }
 
     [Fact(DisplayName = "UTCID02 A: crisis wording -> no AI call, case returned to the human queue (advisor cleared, stage pending, aiReturnedAt set)")]
@@ -335,7 +343,7 @@ public class AiCaseService_HandleStudentMessageAsync : IDisposable
         await _sut.HandleStudentMessageAsync(c.CaseId, "Explain recursion");
         using var db = _host.FreshDb();
         Assert.Equal(0, await db.Casemessages.CountAsync(m => m.AuthorId == AiSystemAccount.AccountId));
-        Assert.Equal("failed", (await db.AiRequests.SingleAsync()).Status);
+        Assert.Equal("failed", (await db.Airequests.SingleAsync()).Status);
         Assert.Null((await db.Cases.SingleAsync(x => x.CaseId == c.CaseId)).AdvisorId);
     }
 
@@ -362,7 +370,7 @@ public class AiCaseService_HandleStudentMessageAsync : IDisposable
     {
         var c = AiCase();
         for (var i = 0; i < _host.AiSettings.MaxAiRepliesPerCasePerDay; i++)
-            _host.Db.AiRequests.Add(new AiRequest { AiRequestId = Guid.NewGuid(), CaseId = c.CaseId, RequestedBy = AiSystemAccount.AccountId, Model = "m", CreatedAt = DateTime.UtcNow, Purpose = "aiReply", Status = "succeeded" });
+            _host.Db.Airequests.Add(new Airequest { AiRequestId = Guid.NewGuid(), CaseId = c.CaseId, RequestedBy = AiSystemAccount.AccountId, Model = "m", CreatedAt = DateTime.UtcNow, Purpose = "aiReply", Status = "succeeded" });
         await _host.Db.SaveChangesAsync();
         await _sut.HandleStudentMessageAsync(c.CaseId, "One more question");
         Assert.Empty(_host.AiProvider.Requests);

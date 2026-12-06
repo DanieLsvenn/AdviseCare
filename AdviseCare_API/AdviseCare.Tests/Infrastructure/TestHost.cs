@@ -174,11 +174,11 @@ public sealed class FakeAiProvider : IAiProvider
     public Exception? Failure { get; set; }
     public List<AiProviderRequest> Requests { get; } = new();
 
-    public Task<AiProviderResponse> GenerateAsync(AiProviderRequest request, CancellationToken cancellationToken = default)
+    public Task<AiProviderResponse> GenerateAsync(AiProviderRequest request)
     {
         Requests.Add(request);
         if (Failure != null)
             throw Failure;
-        return Task.FromResult(new AiProviderResponse(ReplyText, "fake-model", 120, 40));
+        return Task.FromResult(new AiProviderResponse { Text = ReplyText, Model = "fake-model", InputTokenCount = 120, OutputTokenCount = 40 });
     }
 }
