@@ -242,15 +242,28 @@ function isSameOriginMutation(request: NextRequest): boolean {
   const origin = request.headers.get("origin");
   const referer = request.headers.get("referer");
   const fetchSite = request.headers.get("sec-fetch-site");
+  const expectedOrigin = getExpectedOrigin(request);
 
-  if (fetchSite === "cross-site") return false;
-  if (origin) return origin === request.nextUrl.origin;
+  if (!expectedOrigin || fetchSite === "cross-site") return false;
+  if (origin) return origin === expectedOrigin;
   if (!referer) return false;
 
   try {
-    return new URL(referer).origin === request.nextUrl.origin;
+    return new URL(referer).origin === expectedOrigin;
   } catch {
     return false;
+  }
+}
+
+function getExpectedOrigin(request: NextRequest): string | undefined {
+  const configuredOrigin = process.env.ADVISECARE_WEB_ORIGIN;
+  if (!configuredOrigin) return request.nextUrl.origin;
+
+  try {
+    const parsedOrigin = new URL(configuredOrigin);
+    return parsedOrigin.origin === configuredOrigin ? parsedOrigin.origin : undefined;
+  } catch {
+    return undefined;
   }
 }
 
