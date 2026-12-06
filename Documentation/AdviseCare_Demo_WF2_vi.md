@@ -138,6 +138,7 @@ PHẦN 1. CHUẨN BỊ
 =====================================================================
 PHẦN 2. KỊCH BẢN THAO TÁC
 =====================================================================
+Phần này là thao tác chi tiết; lời dẫn đầy đủ để nói khi bấm nằm ở Phần 2B.
 
 BƯỚC 1 — Programme Head thấy danh sách (Cửa sổ A)
   >>> CỬA SỔ A · programmehead@gmail.com · /en/head/students-in-need
@@ -220,6 +221,108 @@ BƯỚC 7 — Sinh viên được thông báo
     menu "My requests" thấy hồ sơ ghi "With your advisor".
   - Hoặc mở email của Thành nếu bật gửi email thông báo.
   Nói: "Từ đây hồ sơ đi tiếp như WF4 bước 3: advisor xem dữ liệu đã chia sẻ, liên hệ, hẹn gặp."
+  -> Chuyển lượt cho người demo WF4.
+
+=====================================================================
+PHẦN 2B. LỜI DẪN KHI THAO TÁC (nói trong lúc bấm)
+=====================================================================
+Cách đọc: [A] / [B] / [C] = đang đứng ở cửa sổ nào; chữ trong [ ] là thao tác làm đúng lúc nói câu đó.
+Tổng thời lượng khoảng 4–5 phút. Câu in trong ngoặc ( ) là câu có thể bỏ nếu thiếu thời gian.
+
+MỞ ĐẦU (trước bước 1)
+  [A + B xếp cạnh nhau trên màn hình]
+  "Ở WF1, quản trị viên vừa nhập dữ liệu học kỳ Fall 2026. Câu hỏi tiếp theo là: trong rất nhiều sinh viên,
+   ai đang cần được giúp, và ai sẽ giúp bạn ấy? Đó là nội dung của WF2.
+   Trên màn hình có hai cửa sổ: bên trái là Trưởng chương trình, bên phải là một cố vấn học tập."
+
+BƯỚC 1 — Hệ thống phát hiện, Trưởng chương trình nhìn thấy  [A]
+  [chỉ chuông thông báo]
+  "Ngay sau khi import, server tự so dữ liệu của từng sinh viên với các quy tắc chỉ báo do người phụ trách
+   bảo vệ dữ liệu định nghĩa: ví dụ GPA dưới 5, điểm danh một môn dưới 75%, rớt từ hai môn, hoặc nợ học phí.
+   Có sinh viên vượt ngưỡng thì Trưởng chương trình nhận thông báo và thấy danh sách ở trang này."
+  [chỉ 4 dòng của Thành]
+  "Sinh viên Nguyễn Như Thành đang có bốn cờ. Mỗi cờ cho biết quy tắc nào bị vượt, mức độ nghiêm trọng,
+   độ ưu tiên, học kỳ và môn học."
+  [chỉ vào dòng Very low GPA]
+  "Thầy cô có thể thấy ở đây không có con số nào. Trưởng chương trình biết GPA của Thành thấp hơn ngưỡng,
+   nhưng không biết là bao nhiêu. Giá trị thật là dữ liệu cá nhân, chỉ cố vấn phụ trách hồ sơ xem được,
+   khi sinh viên đã đồng ý, và mỗi lần xem đều được ghi log."
+  "(Danh sách xếp theo mức độ nghiêm trọng, rồi độ ưu tiên, nên việc gấp nhất luôn ở trên cùng.)"
+  [bấm "Run check now"]
+  "Việc kiểm tra cũng có thể chạy tay. Kết quả là 0 cờ mới: hệ thống không tạo cờ trùng, mỗi sinh viên,
+   mỗi quy tắc, mỗi kỳ và mỗi môn chỉ có một cờ đang mở."
+  "Điểm quan trọng nhất: hệ thống không tự mở hồ sơ. Cờ chỉ là tín hiệu; người quyết định là con người.
+   Một cờ có ba cách xử lý, nhóm sẽ demo lần lượt cả ba."
+
+BƯỚC 2 — Cố vấn chủ động xin nhận  [chuyển sang B]
+  "Cách thứ nhất bắt đầu từ phía cố vấn. Cố vấn cũng có trang Students in need, tab Flagged students."
+  [chỉ 3 cờ]
+  "Cố vấn học tập chỉ thấy ba cờ thuộc loại học tập. Cờ nợ học phí thuộc loại đời sống, nên chỉ cố vấn
+   đời sống mới thấy. Mỗi người chỉ thấy việc đúng chuyên môn của mình."
+  [chỉ dòng "Only the student's name, the kind of help and the rule that was crossed are shown here."]
+  "Ở phía cố vấn cũng vậy: chỉ có tên, loại hỗ trợ và quy tắc, không có dữ liệu."
+  [bấm "Ask to take on" ở cờ Very low GPA, gõ ghi chú]
+  "Giả sử thầy cô cố vấn này đang dạy Thành môn CSD201 và muốn giúp bạn. Cố vấn không tự nhận được,
+   mà gửi yêu cầu kèm ghi chú để Trưởng chương trình quyết định."
+  [bấm "Send request" -> mở tab "My requests"]
+  "Yêu cầu đang ở trạng thái chờ quyết định. Trong lúc chờ, cố vấn có thể sửa ghi chú hoặc rút lại."
+
+BƯỚC 3 — Trưởng chương trình duyệt  [chuyển sang A]
+  [bấm "Refresh", chỉ chấm đỏ trên nút "Requests"]
+  "Bên Trưởng chương trình, nút Requests của cờ GPA đã có chấm đỏ: có người đang xin nhận."
+  [bấm "Requests"]
+  "Trưởng chương trình thấy ai xin nhận, ghi chú của họ, và số hồ sơ người đó đang giữ.
+   Con số này giúp cân đối khối lượng, tránh dồn hết việc cho một cố vấn."
+  [bấm "Approve" -> xác nhận]
+  "Khi duyệt, hệ thống mở một hồ sơ ở trạng thái assigned cho cố vấn này. Hồ sơ tự lấy danh mục,
+   mức độ và độ ưu tiên từ quy tắc. Nếu có cố vấn khác cũng xin nhận, yêu cầu của họ tự huỷ
+   và họ được báo lý do."
+  [đổi "Show" = "Case opened"]
+  "Cờ chuyển sang Case opened, ghi rõ ai mở và lúc nào."
+
+BƯỚC 4 — Trưởng chương trình giao thẳng  [A, đổi "Show" về "Open"]
+  "Cách thứ hai: Trưởng chương trình không cần chờ ai xin nhận. Cờ điểm danh môn DBI202 là việc gấp:
+   nếu nghỉ thêm vài buổi, Thành có thể bị cấm thi."
+  [bấm "Open case", gõ "Mai" trong ô "Advisor"]
+  "Trưởng chương trình chọn thẳng một cố vấn. Danh sách chỉ hiện cố vấn học tập đang hoạt động,
+   nên không thể giao nhầm một việc học tập cho cố vấn đời sống."
+  [chọn Đỗ Thanh Mai, gõ ghi chú, bấm "Open case"]
+  "Hồ sơ được giao ngay; cố vấn và sinh viên đều nhận thông báo."
+
+BƯỚC 5 — Bỏ qua có lý do  [A]
+  [chỉ cờ Two or more failed subjects]
+  "Cách thứ ba là bỏ qua. Cờ rớt hai môn thực chất có cùng gốc với cờ GPA thấp, mà cờ GPA đã có hồ sơ xử lý.
+   Mở thêm một hồ sơ nữa chỉ làm sinh viên bị nhiều người liên hệ cùng lúc."
+  [bấm "Dismiss"]
+  "Nhưng bỏ qua không phải là xoá: hệ thống bắt buộc nhập lý do."
+  [gõ lý do, bấm "Dismiss", đổi "Show" = "Dismissed"]
+  "Cờ vẫn nằm trong danh sách, ghi rõ ai bỏ qua, lúc nào và vì sao, nên sau này có thể kiểm tra lại.
+   (Cờ này cũng không bị gắn lại trong kỳ này.)"
+  "Cờ nợ học phí em để nguyên, đó là việc của cố vấn đời sống."
+
+BƯỚC 6 — Cố vấn tự mở hồ sơ, không cần cờ  [chuyển sang B]
+  "Không phải sinh viên nào cần giúp cũng bị gắn cờ. Có những điều chỉ cố vấn nhìn thấy trên lớp."
+  [vào "My cases" -> bấm "Open a case for a student"]
+  "Ví dụ bạn Công không có cờ nào, nhưng sau giờ học kể với cố vấn rằng bài kiểm tra PRN212 làm không tốt."
+  [điền: SE180099 -> Exam preparation -> PRN212 -> lý do]
+  "Phần lý do này sinh viên sẽ đọc, nên được viết bằng lời lẽ hỗ trợ, và chỉ dựa vào những gì cố vấn
+   tự biết, không dựa vào dữ liệu sinh viên chưa chia sẻ."
+  [chỉ khung "No data is shared yet"]
+  "Mở hồ sơ không có nghĩa là được xem dữ liệu: cố vấn chỉ thấy dữ liệu sau khi sinh viên đồng ý."
+  [bấm "Open case" -> "Back to my cases"]
+  "Trong My cases giờ có hai hồ sơ mới ở trạng thái Matched, tức là assigned: một của Thành,
+   một của Công."
+
+BƯỚC 7 — Sinh viên nhận thông báo  [C nếu có, không thì chỉ nói]
+  "Ở phía sinh viên, Thành nhận thông báo 'An advisor would like to meet you' kèm tên và email cố vấn.
+   Trong My requests, hồ sơ hiện là đang được cố vấn hỗ trợ.
+   Sinh viên không cần tự đi tìm người giúp nữa: người giúp chủ động tìm đến sinh viên."
+
+KẾT WF2
+  "Tóm lại, ở WF2 hệ thống làm phần việc mà máy làm tốt: quét dữ liệu, phát hiện sớm, không bỏ sót,
+   không trùng lặp. Còn việc giúp ai và ai giúp thì luôn do con người quyết định, và mọi quyết định
+   đều để lại dấu vết. Trong suốt quá trình, chưa có giá trị dữ liệu cá nhân nào bị lộ ra.
+   Hồ sơ đã có cố vấn; tiếp theo là WF4, nơi cố vấn xử lý hồ sơ dưới sự đồng ý của sinh viên."
   -> Chuyển lượt cho người demo WF4.
 
 =====================================================================
