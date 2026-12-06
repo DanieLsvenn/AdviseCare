@@ -20,6 +20,7 @@ pnpm lint
 pnpm build
 ```
 
+Sao chép `.env.example` thành `.env.local` (máy cá nhân) hoặc đặt các biến đó trên nền tảng deploy.
 `.env.local` đã được cấu hình cho API phát triển tại
 `https://localhost:7286`. Nếu cần đổi môi trường, đặt
 `ADVISECARE_API_BASE_URL` thành origin của ASP.NET Core API, không bao gồm
