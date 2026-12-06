@@ -12,25 +12,28 @@ sequenceDiagram
     participant N as INotificationService
     participant R as IGenericRepository
     participant DB as SQL Server
-    ADV->>W: Ask the student for "Accommodation status" with a stated purpose
-    W->>C: POST /api/ConsentRequests {studentId, consentPurposeId, dataAttributeId, purposeStated}
-    C->>S: CreateAsync(CreatorId, request)
-    S->>R: Check purpose covers the attribute, active policy for the advisor's role, no pending duplicate
-    S->>R: CreateAsync(request, status = pending)
-    R->>DB: INSERT CONSENTREQUESTS
-    S->>N: NotifyAsync(student, "Consent request")
-    STU->>W: Open received requests
+    ADV->>W: Case page - tick the "not shared" items (or open the consent request form), find the student by name, code or e-mail, check the chips, write the reason
+    W->>C: POST /api/ConsentRequests/batch {studentId, consentPurposeId, dataAttributeIds[], purposeStated}
+    C->>S: CreateBatchAsync(CreatorId, request)
+    S->>R: Check the purpose is active and covers every attribute, an active policy for the advisor's role
+    S->>R: Skip attributes already shared or already asked for (fails only when nothing is left)
+    S->>R: PrepareCreate one request per attribute (pending, same purpose, reason and time), SaveAsync()
+    R->>DB: INSERT CONSENTREQUESTS (one row per item)
+    S->>N: NotifyAsync(student, one notice for the whole request)
+    C-->>W: 200 OK (created items, skipped items)
+    STU->>W: Data requests - open the request
     W->>C: GET /api/ConsentRequests/me/received
-    alt student grants
-        W->>C: PUT /api/ConsentRequests/{id}/grant
-        C->>S: GrantAsync(StudentId, ConsentRequestId)
-        S->>R: PrepareUpdate request (granted, respondedAt), PrepareCreate Consent and ConsentHistory
-        S->>R: SaveAsync()
-        R->>DB: UPDATE CONSENTREQUESTS, INSERT CONSENTS, CONSENTHISTORIES
-    else student denies
-        W->>C: PUT /api/ConsentRequests/{id}/deny
-        C->>S: DenyAsync(StudentId, ConsentRequestId)
-        S->>R: UpdateAsync(status = denied)
+    STU->>W: Choose Share or Do not share for each item (or Share all / Deny all), Send answer
+    W->>C: PUT /api/ConsentRequests/respond {decisions: [consentRequestId, grant]}
+    C->>S: RespondAsync(StudentId, request)
+    loop each answered item
+        alt share
+            S->>R: PrepareUpdate request (granted, respondedAt), PrepareCreate Consent and ConsentHistory
+        else do not share
+            S->>R: PrepareUpdate request (denied, respondedAt)
+        end
     end
-    S->>N: NotifyAsync(advisor, answer)
-    C-->>W: 200 OK
+    S->>R: SaveAsync()
+    R->>DB: UPDATE CONSENTREQUESTS, INSERT CONSENTS, CONSENTHISTORIES
+    S->>N: NotifyAsync(each advisor, list of shared and not shared items)
+    C-->>W: 200 OK (items left unanswered keep waiting)

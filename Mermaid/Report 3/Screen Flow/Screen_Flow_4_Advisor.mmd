@@ -3,7 +3,7 @@ title: AdviseCare - Screen Flow - Academic Advisor and Wellbeing Advisor
 ---
 %%{init: {"theme":"base","themeVariables":{"background":"#ffffff","textColor":"#000000","primaryColor":"#ffffff","primaryTextColor":"#000000","primaryBorderColor":"#000000","lineColor":"#000000","mainBkg":"#ffffff","nodeBorder":"#000000","clusterBkg":"#ffffff","clusterBorder":"#000000","edgeLabelBackground":"#ffffff","fontSize":"13px"}}}%%
 flowchart LR
-    HOME(("Sign in")) --> MC["My cases<br/>/advisor/caseload"]
+    HOME(("Sign in")) --> MC["My cases<br/>/advisor/caseload (own feedback summary)"]
     MC -->|"Open a case for a student"| OUT["Outreach form<br/>/advisor/outreach"]
     OUT -->|"case starts assigned"| CP
     MC -->|"open a case"| CP["Case page<br/>/advisor/cases/{id}"]
@@ -22,6 +22,7 @@ flowchart LR
     SCH -->|"open a block"| CP
     MC --> RF["Referrals<br/>/advisor/referrals (accept / return)"]
     RF -->|"accepted"| CP
-    MC --> CR["Consent requests<br/>/advisor/consent-requests"]
+    MC --> CR["Consent requests<br/>/advisor/consent-requests (several items per request, chips)"]
+    CP -->|"tick not-shared items: Request consent for n items"| CR
     MC --> COR["Corrections<br/>/advisor/corrections (approve / reject)"]
     MC --> EMA["Emergency access<br/>/advisor/emergency-access (request, active)"]

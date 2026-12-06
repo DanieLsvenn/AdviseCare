@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type DragEvent } from "react";
 import { useTranslations } from "next-intl";
 import { ApiError, isRecord } from "@/lib/api-contract";
+import { announceRecordsChanged } from "@/lib/records-changed";
 import { clientApiGet, clientApiRequest } from "@/lib/client-api";
 import { cn } from "@/lib/cn";
 import { formatDateTime } from "@/lib/format";
@@ -221,6 +222,8 @@ export function TranscriptImportWorkflow() {
           replacedCount: count(r.replacedCount),
         });
         clear();
+        // Lists on the page (and the ledger, when shown) reload at once
+        announceRecordsChanged();
       } else {
         // Something changed since the check (e.g. a subject was archived): show the new errors, nothing was written
         applyChecks(payload);

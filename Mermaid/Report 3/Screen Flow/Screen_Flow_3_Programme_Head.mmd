@@ -18,5 +18,6 @@ flowchart LR
     MQ --> CCR["Case change requests<br/>/head/assignment-changes (approve / reject)"]
     MQ --> ESC["Escalations<br/>/head/escalations (respond)"]
     MQ --> ALL["All cases<br/>/head/cases (reassign, priority, history)"]
-    MQ --> WRK["Advisor workload<br/>/head/advisor-workload"]
+    MQ --> WRK["Advisor workload<br/>/head/advisor-workload (cases, closure rate, average rating)"]
+    MQ --> FB["Feedback<br/>/head/feedback (ratings and comments, filters)"]
     MQ --> RPT["Case reports<br/>/head/reports (filters, caseload and closure, export Excel/CSV/PDF)"]

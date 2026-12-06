@@ -84,6 +84,8 @@ export function MatchingQueue() {
   const [aiSuitability, setAiSuitability] = useState<{ isSuitable: boolean; rules: AiSuitabilityRule[] } | null>(null);
   const [aiSuitabilityLoading, setAiSuitabilityLoading] = useState(false);
   const [aiSuitabilityError, setAiSuitabilityError] = useState("");
+  // Bumped after a severity or priority change: the AI rules depend on them, so the panel reloads (DEF-04)
+  const [suitabilityVersion, setSuitabilityVersion] = useState(0);
   const [aiAssigning, setAiAssigning] = useState(false);
   const [aiAssignError, setAiAssignError] = useState("");
   const [aiAssignedNotice, setAiAssignedNotice] = useState("");
@@ -151,7 +153,9 @@ export function MatchingQueue() {
       setAiSuitabilityLoading(true);
       setAiSuitabilityError("");
       setAiSuitability(null);
-      clientApiGet<unknown>(`AiCases/${encodeURIComponent(selectedId)}/suitability`)
+      clientApiGet<unknown>(`AiCases/${encodeURIComponent(selectedId)}/suitability`, {
+        query: { v: suitabilityVersion },
+      })
         .then((payload) => {
           if (!active) return;
           const result = unwrap(payload);
@@ -174,7 +178,7 @@ export function MatchingQueue() {
       active = false;
       window.clearTimeout(timer);
     };
-  }, [selectedId, tw]);
+  }, [selectedId, suitabilityVersion, tw]);
 
   useEffect(() => {
     if (!selectedId) return;
@@ -236,6 +240,7 @@ export function MatchingQueue() {
         body: { [kind]: value },
       });
       await loadQueue();
+      setSuitabilityVersion((current) => current + 1);
     } catch (cause) {
       setRatingError(
         cause instanceof ApiError && cause.status < 500 && cause.message ? cause.message : tw("apiErrorNetwork"),

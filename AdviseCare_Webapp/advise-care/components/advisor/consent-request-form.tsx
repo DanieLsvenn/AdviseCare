@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
-import { useSearchParams } from "next/navigation";
+import { useSearchParams, type ReadonlyURLSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { ApiError, isRecord } from "@/lib/api-contract";
@@ -41,6 +41,13 @@ const studentSource = {
   searchKeys: ["fullName", "studentCode", "email"],
 };
 
+/** The attribute ids passed in the link: ?attributeId= (one) and/or ?attributeIds=a,b (several). */
+function prefilledAttributeIds(params: URLSearchParams | ReadonlyURLSearchParams): string[] {
+  const many = (params.get("attributeIds") ?? "").split(",").map((id) => id.trim()).filter(Boolean);
+  const one = params.get("attributeId");
+  return [...new Set([...(one ? [one] : []), ...many])];
+}
+
 const errorText = (cause: unknown, fallback: string) =>
   cause instanceof ApiError && cause.status < 500 && cause.message ? cause.message : fallback;
 
@@ -64,10 +71,8 @@ export function ConsentRequestForm() {
   const [attributes, setAttributes] = useState<Attribute[]>([]);
   const [attributesLoading, setAttributesLoading] = useState(false);
   const [pendingIds, setPendingIds] = useState<Set<string>>(new Set());
-  const [selected, setSelected] = useState<Set<string>>(() => {
-    const attributeId = params.get("attributeId");
-    return new Set(attributeId ? [attributeId] : []);
-  });
+  // Opened from the case page: one attribute (?attributeId=) or several ticked ones (?attributeIds=a,b)
+  const [selected, setSelected] = useState<Set<string>>(() => new Set(prefilledAttributeIds(params)));
   const [purposeStated, setPurposeStated] = useState("");
   const [sending, setSending] = useState(false);
   const [outcome, setOutcome] = useState<Outcome | null>(null);
@@ -84,8 +89,8 @@ export function ConsentRequestForm() {
           .sort((a, b) => a.name.localeCompare(b.name));
         if (!active) return;
         setPurposes(list);
-        // Opened for one attribute but no purpose: take the first purpose that covers it
-        const attributeId = params.get("attributeId");
+        // Opened for an attribute but no purpose: take the first purpose that covers it
+        const attributeId = prefilledAttributeIds(params)[0];
         if (!params.get("purposeId") && attributeId) {
           const links = listOf(
             await clientApiGet<unknown>("ConsentPurposes/purpose-attributes/search", {
@@ -360,6 +365,28 @@ export function ConsentRequestForm() {
               </ul>
             )}
           </fieldset>
+
+          {chosen.length ? (
+            <div className="flex flex-wrap items-center gap-space-sm" aria-label={t("chosen")}>
+              <span className="text-[0.8125rem] font-semibold text-text-muted">{t("chosen")}</span>
+              {chosen.map((item) => (
+                <span
+                  key={item.id}
+                  className="inline-flex items-center gap-1 rounded-full border border-ink/30 bg-ink-wash py-0.5 pl-3 pr-1 text-[0.8125rem] font-semibold text-ink"
+                >
+                  {item.name}
+                  <button
+                    type="button"
+                    onClick={() => toggle(item.id)}
+                    aria-label={t("removeChip", { name: item.name })}
+                    className="flex size-6 items-center justify-center rounded-full hover:bg-ink/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink/30"
+                  >
+                    <Icon name="close" className="text-[16px]" />
+                  </button>
+                </span>
+              ))}
+            </div>
+          ) : null}
 
           <Field label={t("reason")} hint={t("reasonHint")} required>
             <TextArea

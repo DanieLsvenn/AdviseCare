@@ -13,6 +13,10 @@ namespace AdviseCare.Application.Services
         private static readonly Regex PhonePattern = new(
             @"(?<!\w)(?:\+?\d[\d\s().-]{7,}\d)(?!\w)",
             RegexOptions.Compiled);
+        // Dates such as 2026-12-15, 15/12/2026 or 15.12.2026 look like phone numbers but carry deadlines the AI needs (DEF-01)
+        private static readonly Regex DatePattern = new(
+            @"^(?:\d{4}[-/.]\d{1,2}[-/.]\d{1,2}|\d{1,2}[-/.]\d{1,2}[-/.]\d{2,4})$",
+            RegexOptions.Compiled);
         private static readonly Regex LongNumberPattern = new(
             @"\b\d{6,}\b",
             RegexOptions.Compiled);
@@ -39,7 +43,7 @@ namespace AdviseCare.Application.Services
         public static string Redact(string Text)
         {
             var redacted = EmailPattern.Replace(Text, "[email removed]");
-            redacted = PhonePattern.Replace(redacted, "[phone removed]");
+            redacted = PhonePattern.Replace(redacted, m => DatePattern.IsMatch(m.Value.Trim()) ? m.Value : "[phone removed]");
             return LongNumberPattern.Replace(redacted, "[number removed]");
         }
     }

@@ -14,7 +14,7 @@ sequenceDiagram
     A->>W: Case page - Request a meet-up (date, start time, duration, location, room, reason)
     W->>M: POST /api/MeetupRequests
     M->>CA: Caller is the case's student or current advisor
-    M->>DB: Check stage contacted/followUp, Mon-Fri 08:30-11:30 or 13:30-18:00 Vietnam time, 15-minute steps, no pending request, no overlap with a scheduled meet-up
+    M->>DB: Check stage contacted/followUp, Mon-Fri 08:30-11:30 or 13:30-18:00 Vietnam time, 15-minute steps, at most 30 days ahead, no pending request, no overlap with a scheduled meet-up
     M->>DB: INSERT MEETUPREQUESTS (pending, proposedBy = requester, advisorId)
     M->>N: NotifyAsync(other side)
     B->>W: Open the request

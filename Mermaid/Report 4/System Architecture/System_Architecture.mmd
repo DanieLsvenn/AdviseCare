@@ -1,0 +1,34 @@
+---
+title: AdviseCare - System Architecture
+---
+%%{init: {"flowchart":{"wrappingWidth":420,"nodeSpacing":30,"rankSpacing":60},"theme":"base","themeVariables":{"background":"#ffffff","textColor":"#000000","primaryColor":"#ffffff","primaryTextColor":"#000000","primaryBorderColor":"#000000","secondaryColor":"#ffffff","secondaryTextColor":"#000000","secondaryBorderColor":"#000000","tertiaryColor":"#ffffff","tertiaryTextColor":"#000000","tertiaryBorderColor":"#000000","lineColor":"#000000","mainBkg":"#ffffff","secondBkg":"#ffffff","nodeBorder":"#000000","clusterBkg":"#ffffff","clusterBorder":"#000000","defaultLinkColor":"#000000","actorBkg":"#ffffff","actorBorder":"#000000","actorTextColor":"#000000","actorLineColor":"#000000","signalColor":"#000000","signalTextColor":"#000000","labelBoxBkgColor":"#ffffff","labelBoxBorderColor":"#000000","labelTextColor":"#000000","noteBkgColor":"#ffffff","noteBorderColor":"#000000","noteTextColor":"#000000","activationBkgColor":"#ffffff","activationBorderColor":"#000000","sequenceNumberColor":"#000000","attributeBackgroundColor":"#ffffff","classBackground":"#ffffff","classBorder":"#000000"}}}%%
+flowchart TB
+    USERS["Users in a web browser (Chrome / Edge): System Administrator, Data Protection Steward, Programme Head, Academic Advisor, Wellbeing Advisor, Student Welfare Officer, Student"]
+
+    subgraph RENDER["Render (web hosting): AdviseCare_Webapp, Next.js 16"]
+        PAGES["Pages of every role<br/>React 19, Tailwind CSS 4, next-intl (vi / en)"]
+        BFF["API proxy /api/[...path]<br/>JWT in the httpOnly cookie advisecare_session, sent as Bearer token"]
+    end
+
+    subgraph MONSTER["MonsterASP (API and database hosting)"]
+        subgraph APISOL["AdviseCare_API: ASP.NET Core 8 Web API, four layers"]
+            API["AdviseCare.API (presentation)<br/>44 REST controllers, role-based authorization, Swagger, JWT bearer, CORS, AppException handler, ExternalReferralOverdueService"]
+            APP["AdviseCare.Application (business)<br/>43 services: business rules, access guard (role + purpose + consent), AI text redaction, contracts, interfaces"]
+            INF["AdviseCare.Infrastructure (technical)<br/>GenericRepository, JWT, Google token check, password hash, AES-256-GCM envelope encryption, e-mail, Excel / CSV / PDF, storage, AI service (Gemini or fake)"]
+            DOM["AdviseCare.Domain (data model)<br/>entities of the 53 tables, AdviseCareContext"]
+        end
+        DB[("Microsoft SQL Server: AdviseCareDB<br/>53 tables, student data values encrypted")]
+    end
+
+    EXT["External services<br/>Google Identity (Google sign-in) | Gmail SMTP (e-mails)<br/>Supabase Storage (profile pictures) | Google Gemini API (AI, redacted text only)"]
+
+    USERS -->|"HTTPS"| PAGES
+    USERS -->|"HTTPS, same origin"| BFF
+    PAGES -->|"HTTPS / REST + JWT"| API
+    BFF -->|"HTTPS / REST + JWT"| API
+    API -->|"calls"| APP
+    INF -.->|"implements interfaces of"| APP
+    APP -->|"uses entities"| DOM
+    INF -->|"uses"| DOM
+    DOM -->|"EF Core"| DB
+    INF -->|"HTTPS / SMTP"| EXT

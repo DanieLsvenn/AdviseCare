@@ -62,6 +62,8 @@ export function CaseSharedData({
   const [values, setValues] = useState<DataValue[]>([]);
   const [loading, setLoading] = useState(canReadValues);
   const [error, setError] = useState("");
+  // "Not shared" items the advisor ticked to ask for in one consent request
+  const [ticked, setTicked] = useState<Set<string>>(new Set());
 
   const load = useCallback(async () => {
     if (!canReadValues) return;
@@ -91,6 +93,13 @@ export function CaseSharedData({
   const requestTarget: ConsentRequestTarget | undefined = canReadValues
     ? { studentId: record.studentId, caseId: record.caseId, purposeId: record.consentPurposeId || undefined }
     : undefined;
+  const toggleTick = (id: string) =>
+    setTicked((current) => {
+      const next = new Set(current);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
   const notes = new Map(record.sharedAttributes.map((item) => [item.dataAttributeId, item]));
   const offeredIds = new Set(record.sharedAttributes.map((item) => item.dataAttributeId));
 
@@ -155,13 +164,46 @@ export function CaseSharedData({
               {t("nothingSharedBody")}
             </Notice>
           ) : null}
+          {requestTarget && ticked.size ? (
+            <div className="sticky top-16 z-20 mb-space-sm flex flex-wrap items-center justify-between gap-space-sm rounded-md border border-ink/30 bg-ink-wash px-space-md py-space-sm">
+              <span className="text-sm font-semibold text-ink">{t("tickedCount", { count: ticked.size })}</span>
+              <span className="flex items-center gap-space-sm">
+                <Button size="sm" variant="tertiary" onClick={() => setTicked(new Set())}>
+                  {t("clearTicks")}
+                </Button>
+                <RequestConsentButton
+                  target={{ ...requestTarget, dataAttributeIds: [...ticked] }}
+                  label={t("requestTicked", { count: ticked.size })}
+                />
+              </span>
+            </div>
+          ) : null}
           <ul className="divide-y divide-rule rounded-md border border-rule">
             {rows.map((row) => {
               const note = notes.get(row.dataAttributeId);
+              // Only a value that exists but is not shared can be asked for
+              const askable = Boolean(requestTarget) && !row.isShared && !row.isErased && Boolean(row.dataAttributeId);
+              const isTicked = askable && ticked.has(row.dataAttributeId);
               return (
-                <li key={`${row.dataAttributeId}-${row.termName}`} className="px-space-base py-space-sm">
+                <li
+                  key={`${row.dataAttributeId}-${row.termName}`}
+                  className={cn("group px-space-base py-space-sm", isTicked && "bg-ink-wash/60")}
+                >
                   <div className="flex flex-wrap items-baseline justify-between gap-x-space-md gap-y-1">
-                    <p className="text-sm font-semibold text-text">
+                    <p className="flex items-baseline text-sm font-semibold text-text">
+                      {askable ? (
+                        <input
+                          type="checkbox"
+                          checked={isTicked}
+                          onChange={() => toggleTick(row.dataAttributeId)}
+                          aria-label={t("tickLabel", { name: row.attributeName })}
+                          className={cn(
+                            "mr-space-sm size-4 shrink-0 self-center accent-[#2142b8] transition-opacity focus-visible:opacity-100 group-hover:opacity-100",
+                            isTicked ? "opacity-100" : "opacity-0",
+                          )}
+                        />
+                      ) : null}
+                      <span>
                       {row.attributeName}
                       {row.termName ? (
                         <span className="ml-space-sm text-[0.75rem] font-normal text-text-faint">{row.termName}</span>
@@ -169,6 +211,7 @@ export function CaseSharedData({
                       {offeredIds.has(row.dataAttributeId) ? (
                         <span className="ml-space-sm text-[0.75rem] font-normal text-ink">{t("offered")}</span>
                       ) : null}
+                      </span>
                     </p>
                     <p className="font-mono text-sm text-text">
                       {row.isErased ? (

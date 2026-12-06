@@ -60,6 +60,8 @@ classDiagram
         +GetById() GET /:id
         +Search() GET /search
         +Create() POST /
+        +CreateBatch() POST /batch
+        +Respond() PUT /respond
         +Update() PUT /:id
         +Grant() PUT /:id/grant
         +Deny() PUT /:id/deny
@@ -149,6 +151,8 @@ classDiagram
         +GetByIdAsync(ConsentRequestId) GetConsentRequestByIdResponse
         +SearchAsync(request) List~SearchConsentRequestResponse~
         +CreateAsync(CreatorId, request) CreateConsentRequestResponse
+        +CreateBatchAsync(CreatorId, request) CreateConsentRequestBatchResponse
+        +RespondAsync(StudentId, request) RespondConsentRequestsResponse
         +UpdateAsync(AdvisorId, ConsentRequestId, request) UpdateConsentRequestResponse
         +GrantAsync(StudentId, ConsentRequestId) bool
         +DenyAsync(StudentId, ConsentRequestId) bool

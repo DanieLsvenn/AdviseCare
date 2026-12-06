@@ -10,6 +10,8 @@ export interface ConsentRequestTarget {
   studentId: string;
   /** The attribute to tick in the form; left out to choose there. */
   dataAttributeId?: string;
+  /** Several attributes to tick at once (the advisor ticked them on the case page). */
+  dataAttributeIds?: string[];
   /** The purpose to ask under (e.g. the case category's purpose); left out to take the first that covers the attribute. */
   purposeId?: string;
   /** The case the advisor came from, for the way back. */
@@ -20,6 +22,7 @@ export interface ConsentRequestTarget {
 export function consentRequestHref(target: ConsentRequestTarget): string {
   const query = new URLSearchParams({ studentId: target.studentId });
   if (target.dataAttributeId) query.set("attributeId", target.dataAttributeId);
+  if (target.dataAttributeIds?.length) query.set("attributeIds", target.dataAttributeIds.join(","));
   if (target.purposeId) query.set("purposeId", target.purposeId);
   if (target.caseId) query.set("caseId", target.caseId);
   return `/advisor/consent-requests?${query.toString()}`;

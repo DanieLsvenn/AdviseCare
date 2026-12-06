@@ -28,6 +28,41 @@ classDiagram
         +Search() GET /search
     }
     CaseStageHistoriesController --> ICaseService : uses
+    class CaseFeedbacksController {
+        +GetAll() GET /
+        +GetById() GET /:id
+        +Search() GET /search
+        +Create() POST /
+        +GetMine() GET /me
+        +GetAdvisorSummary() GET /advisor-summary
+    }
+    CaseFeedbacksController --> ICaseFeedbackService : uses
+    class ICaseFeedbackService {
+        +GetAll() IEnumerable~GetAllCaseFeedbackResponse~
+        +GetAllWithPaginationAsync(page, pageSize) IEnumerable~GetAllCaseFeedbackWithPaginationResponse~
+        +GetByIdAsync(CallerId, CaseFeedbackId) GetCaseFeedbackByIdResponse
+        +SearchAsync(request) List~SearchCaseFeedbackResponse~
+        +CreateAsync(CreatorId, request) CreateCaseFeedbackResponse
+        +GetMyAllAsync(StudentId) List~GetMyCaseFeedbackResponse~
+        +GetAdvisorSummaryAsync(AdvisorId) GetAdvisorFeedbackSummaryResponse
+    }
+    class CaseFeedbackService {
+    }
+    CaseFeedbackService ..|> ICaseFeedbackService
+    CaseFeedbackService --> Casefeedback : IGenericRepository
+    CaseFeedbackService --> Case : IGenericRepository
+    CaseFeedbackService --> INotificationService : uses
+    CaseFeedbackService --> IActivityLogService : uses
+    class Casefeedback {
+        +Guid caseFeedbackId
+        +Guid advisorId
+        +Guid caseId
+        +Guid createdBy
+        +string comment
+        +DateTime createdAt
+        +int rating
+    }
+    Case "1" -- "0..1" Casefeedback : caseId
     class ICaseNoteService {
         +GetAll(AuthorId) IEnumerable~GetAllCaseNoteResponse~
         +GetAllWithPaginationAsync(AuthorId, page, pageSize) IEnumerable~GetAllCaseNoteWithPaginationResponse~

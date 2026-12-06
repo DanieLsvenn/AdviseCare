@@ -1,0 +1,36 @@
+---
+title: AdviseCare - Sequence Diagram SD-47 - Rate a Closed Case
+---
+%%{init: {"theme":"base","themeVariables":{"background":"#ffffff","textColor":"#000000","primaryColor":"#ffffff","primaryTextColor":"#000000","primaryBorderColor":"#000000","secondaryColor":"#ffffff","secondaryTextColor":"#000000","secondaryBorderColor":"#000000","tertiaryColor":"#ffffff","tertiaryTextColor":"#000000","tertiaryBorderColor":"#000000","lineColor":"#000000","mainBkg":"#ffffff","secondBkg":"#ffffff","nodeBorder":"#000000","clusterBkg":"#ffffff","clusterBorder":"#000000","defaultLinkColor":"#000000","actorBkg":"#ffffff","actorBorder":"#000000","actorTextColor":"#000000","actorLineColor":"#000000","signalColor":"#000000","signalTextColor":"#000000","labelBoxBkgColor":"#ffffff","labelBoxBorderColor":"#000000","labelTextColor":"#000000","noteBkgColor":"#ffffff","noteBorderColor":"#000000","noteTextColor":"#000000","activationBkgColor":"#ffffff","activationBorderColor":"#000000","sequenceNumberColor":"#000000","attributeBackgroundColor":"#ffffff","classBackground":"#ffffff","classBorder":"#000000"}}}%%
+sequenceDiagram
+    autonumber
+    actor STU as Student
+    actor ADV as Advisor
+    actor PH as Programme Head
+    participant W as Web App
+    participant C as CaseFeedbacksController
+    participant S as CaseFeedbackService
+    participant N as INotificationService
+    participant R as IGenericRepository
+    participant DB as SQL Server
+    STU->>W: My requests - open a closed case (badge Rate) - choose 1-5 stars, optional comment, Send rating
+    W->>C: POST /api/CaseFeedbacks {caseId, rating, comment}
+    C->>S: CreateAsync(CreatorId, request)
+    S->>R: Check the case is the student's own and closed, has an advisor, was not answered by AdviseCare AI, not rated yet
+    alt check fails
+        S-->>C: ConflictException (not closed, no advisor, AI case or already rated)
+        C-->>W: 409 with the message
+    else check passes
+        S->>R: CreateAsync(Casefeedback: rating, comment, advisorId of the case)
+        R->>DB: INSERT CASEFEEDBACKS
+        S->>N: NotifyAsync(advisor, new rating without the student's name)
+        C-->>W: 200 OK (the case shows the student's stars and comment)
+    end
+    ADV->>W: My cases - My feedback
+    W->>C: GET /api/CaseFeedbacks/advisor-summary
+    C->>S: GetAdvisorSummaryAsync(AdvisorId)
+    S-->>W: Average rating, rating count, comments without student names
+    PH->>W: Feedback page (filter by advisor, stars, dates)
+    W->>C: GET /api/CaseFeedbacks/search
+    C->>S: SearchAsync(request)
+    S-->>W: Every rating with student, advisor, case and comment

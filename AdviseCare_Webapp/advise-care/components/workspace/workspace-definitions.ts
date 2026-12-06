@@ -140,6 +140,15 @@ export function getWorkspaceDefinitions(
     columns: columns(columnKeys),
     ...options,
   });
+  // A status column worded for this list (a pending referral is "Pending", not the case stage "Waiting for match")
+  const withValueLabels = (
+    definition: ApiWorkspaceDefinition,
+    columnKey: string,
+    valueLabels: Record<string, string>,
+  ): ApiWorkspaceDefinition => ({
+    ...definition,
+    columns: definition.columns.map((column) => (column.key === columnKey ? { ...column, valueLabels } : column)),
+  });
   const caseStageOptions = [
     "pending",
     "assigned",
@@ -1326,13 +1335,13 @@ export function getWorkspaceDefinitions(
 
     case "welfare.referrals":
       return [
-        workspace(
+        withValueLabels(workspace(
           "welfareReferrals",
           "Referrals/me/incoming",
           [
-            "studentName",
+            ["studentFullName", "studentName"],
             ["categoryName", "supportCategoryName"],
-            "fromAccountName",
+            ["fromAccountFullName", "fromAccountName"],
             "referralReason",
             "priority",
             "status",
@@ -1360,7 +1369,7 @@ export function getWorkspaceDefinitions(
               ], { bodyFromRecord: { caseId: { key: "caseId" } } }),
             ],
           },
-        ),
+        ), "status", { pending: t("pending") }),
       ];
 
     case "welfare.escalations":

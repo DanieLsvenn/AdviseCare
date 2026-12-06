@@ -114,6 +114,8 @@ export interface WorkspaceColumn {
   label: string;
   /** Override the automatic cell format. */
   format?: "text" | "status" | "date" | "datetime" | "id" | "number" | "identity" | "label" | "code" | "dataType";
+  /** Screen-specific wording of a status value (e.g. a pending referral is not "Waiting for match"). */
+  valueLabels?: Record<string, string>;
 }
 
 export interface WorkspaceOperation {
@@ -871,7 +873,15 @@ function Cell({
       </span>
     );
   }
-  return <FormattedValue kind={columnKind(column)} fieldKey={column.key} value={raw} tu={tu} />;
+  return (
+    <FormattedValue
+      kind={columnKind(column)}
+      fieldKey={column.key}
+      value={raw}
+      tu={tu}
+      valueLabel={typeof raw === "string" ? column.valueLabels?.[raw] : undefined}
+    />
+  );
 }
 
 function FormattedValue({
@@ -880,12 +890,14 @@ function FormattedValue({
   value,
   tu,
   full,
+  valueLabel,
 }: {
   kind: NonNullable<WorkspaceColumn["format"]>;
   fieldKey: string;
   value: unknown;
   tu: UiT;
   full?: boolean;
+  valueLabel?: string;
 }) {
   if (value === null || value === undefined || value === "") {
     return <span className="text-rule-strong">—</span>;
@@ -914,7 +926,7 @@ function FormattedValue({
   if (typeof value === "string" && kind === "status") {
     // The expected state (an active, linked account) is quiet text; only a
     // state that needs attention gets a coloured chip.
-    return <StatusValue field={fieldKey} value={value} size="sm" emphasize={full} />;
+    return <StatusValue field={fieldKey} value={value} size="sm" emphasize={full} label={valueLabel} />;
   }
   if (typeof value === "string" && kind === "id") {
     return full ? (
