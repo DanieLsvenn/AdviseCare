@@ -833,6 +833,88 @@ namespace AdviseCare.Application.Services
             };
         }
 
+        // Close a case at the student's explicit request, without requiring an advisor assignment
+        public async Task<ChangeCaseStageResponse> CloseByStudentAsync(Guid StudentId, Guid CaseId)
+        {
+            if (!await _accountRoleRepository.ExistsAsync(ar => ar.AccountId == StudentId && ar.Role.RoleName == "Student"))
+                throw new ForbiddenException("Only a student can close a case as its owner.");
+
+            var caseRecord = await GetCaseAsync(CaseId);
+            if (caseRecord.StudentId != StudentId)
+                throw new NotFoundException("Case not found.");
+            if (caseRecord.Status == "closed")
+                throw new ConflictException("The case is already closed.");
+
+            const string reason = "Closed by the student.";
+            await CloseCaseRecordAsync(caseRecord, StudentId, reason);
+            await _activityLogService.LogAsync(StudentId, "caseClosedByStudent",
+                $"Closed the {caseRecord.SupportCategory.CategoryName} case by student request.");
+
+            if (caseRecord.AdvisorId == AiSystemAccount.AccountId)
+            {
+                await NotifyProgrammeHeadsAsync(
+                    "A student closed a case",
+                    $"{caseRecord.Student.FullName} closed their {caseRecord.SupportCategory.CategoryName} case.",
+                    "/head/matching");
+            }
+            else if (caseRecord.AdvisorId.HasValue)
+            {
+                await _notificationService.NotifyAsync(caseRecord.AdvisorId.Value, "The student closed their case",
+                    $"{caseRecord.Student.FullName} closed the {caseRecord.SupportCategory.CategoryName} case.",
+                    $"/cases/{CaseId}");
+            }
+
+            return ToStageResponse(caseRecord);
+        }
+
+        // A Programme Head may close only an open case currently assigned to AdviseCare AI
+        public async Task<ChangeCaseStageResponse> CloseAiHandledCaseAsync(Guid ProgrammeHeadId, Guid CaseId, string Reason)
+        {
+            if (!await _accountRoleRepository.ExistsAsync(ar => ar.AccountId == ProgrammeHeadId && ar.Role.RoleName == "Programme Head"))
+                throw new ForbiddenException("Only a Programme Head can close an AI-handled case.");
+
+            var caseRecord = await GetCaseAsync(CaseId);
+            if (caseRecord.AdvisorId != AiSystemAccount.AccountId)
+                throw new ConflictException("Only a case currently handled by AdviseCare AI can be closed here.");
+            if (caseRecord.Status == "closed")
+                throw new ConflictException("The case is already closed.");
+
+            var reason = (Reason ?? string.Empty).Trim();
+            if (reason.Length == 0)
+                throw new ValidationException("A reason is required to close the case.");
+            if (reason.Length > 500)
+                throw new ValidationException("The reason cannot exceed 500 characters.");
+
+            await CloseCaseRecordAsync(caseRecord, ProgrammeHeadId, $"Closed by the Programme Head after reviewing the AI conversation: {reason}");
+            await _activityLogService.LogAsync(ProgrammeHeadId, "aiCaseClosed",
+                $"Closed AI-handled case {CaseId} for {caseRecord.Student.FullName}: {reason}");
+            await _notificationService.NotifyAsync(caseRecord.StudentId, "Your case has been closed",
+                $"A Programme Head closed your {caseRecord.SupportCategory.CategoryName} case after reviewing the AI conversation: {reason}",
+                $"/cases/{CaseId}");
+
+            return ToStageResponse(caseRecord);
+        }
+
+        private async Task CloseCaseRecordAsync(Case CaseRecord, Guid ActorId, string Reason)
+        {
+            var now = DateTime.UtcNow;
+            AddStageHistory(CaseRecord, ActorId, "closed", Reason, now);
+            CaseRecord.Status = "closed";
+            CaseRecord.ClosedAt = now;
+            _caseRepository.PrepareUpdate(CaseRecord);
+            await _caseRepository.SaveAsync();
+            await _meetupRequestService.CancelOpenMeetupsForCaseAsync(CaseRecord.CaseId, ActorId, $"The case was closed: {Reason}");
+        }
+
+        private async Task NotifyProgrammeHeadsAsync(string Title, string Message, string RedirectUrl)
+        {
+            var heads = await _accountRoleRepository.SearchAsyncInclude(
+                ar => ar.Role.RoleName == "Programme Head" && ar.Account.Status == "active" && !ar.Account.IsSystem,
+                ar => ar.Account);
+            foreach (var headId in heads.Select(ar => ar.AccountId).Distinct())
+                await _notificationService.NotifyAsync(headId, Title, Message, RedirectUrl);
+        }
+
         // Reopen Case: the case's advisor reopens a closed case (status = reopened, stage closed -> assigned, closedAt cleared); the student is notified
         public async Task<ReopenCaseResponse> ReopenAsync(Guid AdvisorId, Guid CaseId, ReopenCaseRequest request)
         {

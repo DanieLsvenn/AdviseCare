@@ -81,6 +81,22 @@ namespace AdviseCare.API.Controllers
             return Ok(response);
         }
 
+        // Close an AI-handled case after reviewing the student and AI conversation
+        [HttpPut("{id}/close")]
+        [Authorize(Roles = "Programme Head")]
+        [SwaggerOperation(Summary = "[Programme Head] Close an AI-handled case",
+            Description = "Closes only a case currently assigned to AdviseCare AI, records the reason and Programme Head in case history, cancels open meet-ups and notifies the student. Review the conversation before closing.")]
+        [SwaggerResponse(StatusCodes.Status400BadRequest, "- A reason is required and cannot exceed 500 characters.", typeof(ErrorResponse))]
+        [SwaggerResponse(StatusCodes.Status401Unauthorized, "- No valid sign-in token.", typeof(ErrorResponse))]
+        [SwaggerResponse(StatusCodes.Status403Forbidden, "- Your role cannot use this route.", typeof(ErrorResponse))]
+        [SwaggerResponse(StatusCodes.Status404NotFound, "- Case not found.", typeof(ErrorResponse))]
+        [SwaggerResponse(StatusCodes.Status409Conflict, "- The case is not currently handled by AdviseCare AI or is already closed.", typeof(ErrorResponse))]
+        public async Task<IActionResult> Close([FromRoute] Guid id, [FromBody] CloseAiCaseRequest request)
+        {
+            var programmeHeadId = Guid.Parse(User.FindFirstValue(ClaimTypes.Sid)!);
+            return Ok(await _caseService.CloseAiHandledCaseAsync(programmeHeadId, id, request.Reason));
+        }
+
         // Ask for a person on an AI-handled Case
         [HttpPut("{id}/ask-for-person")]
         [Authorize(Roles = "Student")]

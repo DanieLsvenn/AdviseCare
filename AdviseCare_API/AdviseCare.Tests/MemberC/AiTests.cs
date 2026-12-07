@@ -386,6 +386,96 @@ public class AiCaseService_HandleStudentMessageAsync : IDisposable
         Assert.Contains("I failed the PRF192 progress test and need a study plan.", _host.AiProvider.Requests.Single().UserPrompt);
     }
 
+    [Fact]
+    public async Task Student_can_close_own_ai_handled_case()
+    {
+        var c = AiCase();
+
+        await _host.Get<ICaseService>().CloseByStudentAsync(_s.Student.AccountId, c.CaseId);
+
+        using var db = _host.FreshDb();
+        var closed = await db.Cases.SingleAsync(x => x.CaseId == c.CaseId);
+        Assert.Equal("closed", closed.Status);
+        Assert.Equal("closed", closed.CurrentStage);
+        Assert.Equal(AiSystemAccount.AccountId, closed.AdvisorId);
+        Assert.NotNull(closed.ClosedAt);
+        var history = await db.Casestagehistories
+            .OrderByDescending(x => x.ChangedAt)
+            .FirstAsync(x => x.CaseId == c.CaseId);
+        Assert.Equal(_s.Student.AccountId, history.ChangedBy);
+        Assert.Equal("Closed by the student.", history.Reason);
+        Assert.True(await db.Notifications.AnyAsync(n =>
+            n.AccountId == _s.ProgrammeHead.AccountId && n.Title == "A student closed a case"));
+    }
+
+    [Fact]
+    public async Task Student_cannot_close_another_students_case()
+    {
+        var c = AiCase();
+
+        await Assert.ThrowsAsync<NotFoundException>(() =>
+            _host.Get<ICaseService>().CloseByStudentAsync(_s.Student2.AccountId, c.CaseId));
+
+        using var db = _host.FreshDb();
+        Assert.Equal("open", (await db.Cases.SingleAsync(x => x.CaseId == c.CaseId)).Status);
+        Assert.Empty(await db.Casestagehistories.Where(x => x.CaseId == c.CaseId && x.ToStage == "closed").ToListAsync());
+    }
+
+    [Fact]
+    public async Task Programme_head_can_close_ai_case_with_reason()
+    {
+        var c = AiCase();
+
+        await _host.Get<ICaseService>().CloseAiHandledCaseAsync(
+            _s.ProgrammeHead.AccountId,
+            c.CaseId,
+            "The student confirmed the study plan resolved the issue.");
+
+        using var db = _host.FreshDb();
+        var closed = await db.Cases.SingleAsync(x => x.CaseId == c.CaseId);
+        Assert.Equal("closed", closed.Status);
+        Assert.Equal("closed", closed.CurrentStage);
+        var history = await db.Casestagehistories
+            .OrderByDescending(x => x.ChangedAt)
+            .FirstAsync(x => x.CaseId == c.CaseId);
+        Assert.Equal(_s.ProgrammeHead.AccountId, history.ChangedBy);
+        Assert.Contains("The student confirmed the study plan resolved the issue.", history.Reason);
+        Assert.True(await db.Notifications.AnyAsync(n =>
+            n.AccountId == _s.Student.AccountId && n.Title == "Your case has been closed"));
+    }
+
+    [Fact]
+    public async Task Programme_head_close_route_rejects_non_ai_cases()
+    {
+        var c = _s.AddCase(_s.Student, _s.AcademicCategory, _s.AcademicAdvisor, "contacted");
+
+        await Assert.ThrowsAsync<ConflictException>(() =>
+            _host.Get<ICaseService>().CloseAiHandledCaseAsync(
+                _s.ProgrammeHead.AccountId,
+                c.CaseId,
+                "Reviewed and resolved."));
+
+        using var db = _host.FreshDb();
+        Assert.Equal("open", (await db.Cases.SingleAsync(x => x.CaseId == c.CaseId)).Status);
+    }
+
+    [Fact]
+    public async Task Programme_head_can_read_ai_thread_but_not_human_advisor_thread()
+    {
+        var aiCase = AiCase();
+        _s.AddMessage(aiCase, _s.Student, "Can you help me plan for the exam?");
+        var humanCase = _s.AddCase(_s.Student, _s.AcademicCategory, _s.AcademicAdvisor, "contacted");
+
+        var messages = await _host.Get<ICaseMessageService>().SearchAsync(
+            _s.ProgrammeHead.AccountId,
+            new SearchCaseMessageRequest { CaseId = aiCase.CaseId });
+        Assert.Single(messages);
+        await Assert.ThrowsAsync<NotFoundException>(() =>
+            _host.Get<ICaseMessageService>().SearchAsync(
+                _s.ProgrammeHead.AccountId,
+                new SearchCaseMessageRequest { CaseId = humanCase.CaseId }));
+    }
+
     [Fact(DisplayName = "UTCID02 A: crisis wording -> no AI call, case returned to the human queue (advisor cleared, stage pending, aiReturnedAt set)")]
     public async Task UTCID02()
     {

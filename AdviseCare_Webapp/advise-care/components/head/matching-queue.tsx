@@ -8,10 +8,12 @@ import { cn } from "@/lib/cn";
 import { moveRowFocus } from "@/lib/keyboard";
 import { daysSince, formatDateTime } from "@/lib/format";
 import { listOf, str, toCase, unwrap, type CaseRecord } from "@/components/case/case-api";
+import { CaseMessages } from "@/components/case/case-messages";
 import { Avatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { useConfirm } from "@/components/ui/confirm-dialog";
 import { controlClass } from "@/components/ui/field";
+import { Drawer } from "@/components/ui/drawer";
 import { Icon } from "@/components/ui/icon";
 import { Notice } from "@/components/ui/notice";
 import { PageHeader } from "@/components/ui/page-header";
@@ -96,6 +98,10 @@ export function MatchingQueue() {
   const [returningAiCase, setReturningAiCase] = useState<string | null>(null);
   const [returnAiError, setReturnAiError] = useState("");
   const returnReasonRef = useRef("");
+  const [reviewingAiCase, setReviewingAiCase] = useState<AiHandledCase | null>(null);
+  const [closingAiCase, setClosingAiCase] = useState<string | null>(null);
+  const [closeAiError, setCloseAiError] = useState("");
+  const closeReasonRef = useRef("");
 
   const loadQueue = useCallback(async () => {
     setLoading(true);
@@ -395,6 +401,7 @@ export function MatchingQueue() {
         body: { reason: returnReasonRef.current.trim() || t("ai.returnDefaultReason") },
         redirectOnUnauthorized: true,
       });
+      setReviewingAiCase(null);
       await Promise.all([loadQueue(), loadAiCases()]);
     } catch (cause) {
       setReturnAiError(
@@ -404,6 +411,52 @@ export function MatchingQueue() {
       );
     } finally {
       setReturningAiCase(null);
+    }
+  }
+
+  async function closeAiCase(item: AiHandledCase) {
+    closeReasonRef.current = "";
+    const ok = await confirm({
+      title: t("ai.closeTitle", { student: item.studentName }),
+      body: (
+        <>
+          <p>{t("ai.closeBody")}</p>
+          <AssignNote
+            label={t("ai.closeReason")}
+            placeholder={t("ai.closeReasonPlaceholder")}
+            hint={t("ai.closeReasonHint")}
+            maxLength={500}
+            onChange={(value) => {
+              closeReasonRef.current = value;
+            }}
+          />
+        </>
+      ),
+      confirmLabel: t("ai.close"),
+      cancelLabel: tu("cancel"),
+      destructive: true,
+      icon: "lock",
+    });
+    if (!ok) return;
+
+    setClosingAiCase(item.caseId);
+    setCloseAiError("");
+    try {
+      await clientApiRequest(`AiCases/${encodeURIComponent(item.caseId)}/close`, {
+        method: "PUT",
+        body: { reason: closeReasonRef.current.trim() || t("ai.closeDefaultReason") },
+        redirectOnUnauthorized: true,
+      });
+      setReviewingAiCase(null);
+      await Promise.all([loadQueue(), loadAiCases()]);
+    } catch (cause) {
+      setCloseAiError(
+        cause instanceof ApiError && cause.status < 500 && cause.message
+          ? cause.message
+          : tw("apiErrorNetwork"),
+      );
+    } finally {
+      setClosingAiCase(null);
     }
   }
 
@@ -755,15 +808,27 @@ export function MatchingQueue() {
                   <p className="text-sm text-text-muted">{item.categoryName} · {formatDateTime(item.openedAt)}</p>
                   <p className="mt-1 line-clamp-2 text-sm text-text-faint">{item.requestReason}</p>
                 </div>
-                <Button
-                  variant="secondary"
-                  icon="person"
-                  loading={returningAiCase === item.caseId}
-                  disabled={returningAiCase !== null}
-                  onClick={() => void returnAiCase(item)}
-                >
-                  {t("ai.return")}
-                </Button>
+                <div className="flex flex-wrap gap-space-sm">
+                  <Button
+                    variant="secondary"
+                    icon="forum"
+                    onClick={() => {
+                      setCloseAiError("");
+                      setReviewingAiCase(item);
+                    }}
+                  >
+                    {t("ai.review")}
+                  </Button>
+                  <Button
+                    variant="secondary"
+                    icon="person"
+                    loading={returningAiCase === item.caseId}
+                    disabled={returningAiCase !== null || closingAiCase !== null}
+                    onClick={() => void returnAiCase(item)}
+                  >
+                    {t("ai.return")}
+                  </Button>
+                </div>
               </li>
             ))}
           </ul>
@@ -775,6 +840,57 @@ export function MatchingQueue() {
         onClose={() => setRequestsTarget(null)}
         onChanged={() => void Promise.all([loadQueue(), loadAiCases()])}
       />
+      <Drawer
+        open={reviewingAiCase !== null}
+        onClose={() => {
+          if (closingAiCase === null) setReviewingAiCase(null);
+        }}
+        title={reviewingAiCase ? t("ai.reviewTitle", { student: reviewingAiCase.studentName }) : t("ai.review")}
+        description={reviewingAiCase?.categoryName}
+        closeLabel={tu("close")}
+        width="lg"
+        footer={
+          reviewingAiCase ? (
+            <>
+              <Button
+                variant="secondary"
+                icon="person"
+                disabled={closingAiCase !== null || returningAiCase !== null}
+                loading={returningAiCase === reviewingAiCase.caseId}
+                onClick={() => void returnAiCase(reviewingAiCase)}
+              >
+                {t("ai.return")}
+              </Button>
+              <Button
+                variant="destructive"
+                icon="lock"
+                loading={closingAiCase === reviewingAiCase.caseId}
+                disabled={closingAiCase !== null || returningAiCase !== null}
+                onClick={() => void closeAiCase(reviewingAiCase)}
+              >
+                {t("ai.close")}
+              </Button>
+            </>
+          ) : null
+        }
+      >
+        {reviewingAiCase ? (
+          <div className="flex flex-col gap-space-lg">
+            <section className="rounded-md border border-rule bg-paper-tint p-space-base">
+              <h3 className="text-sm font-semibold text-text">{t("ai.originalRequest")}</h3>
+              <p className="mt-space-sm whitespace-pre-wrap text-sm leading-6 text-text">{reviewingAiCase.requestReason}</p>
+            </section>
+            <CaseMessages
+              caseId={reviewingAiCase.caseId}
+              viewerId=""
+              audience="staff"
+              canWrite={false}
+              readOnlyMessage={t("ai.reviewReadOnly")}
+            />
+            {closeAiError ? <Notice tone="urgent" icon="error" title={closeAiError} /> : null}
+          </div>
+        ) : null}
+      </Drawer>
       {confirmDialog}
     </div>
   );

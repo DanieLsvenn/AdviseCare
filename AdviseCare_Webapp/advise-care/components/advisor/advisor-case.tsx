@@ -259,7 +259,7 @@ export function AdvisorCase({ caseId, viewerId }: { caseId: string; viewerId: st
           ) : null}
         </div>
 
-        {/* QC-238: only the student and the current advisor read the thread */}
+        {/* The current advisor can work in the thread; Programme Heads review AI threads from the matching queue. */}
         {record.advisorId === viewerId ? (
           <CaseMessages
             caseId={record.caseId}

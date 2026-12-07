@@ -11,7 +11,7 @@ namespace AdviseCare.API.Controllers
     // Case messages are append-only: there is no update or delete
     [Route("api/[controller]")]
     [ApiController]
-    [Authorize(Roles = "Student,Academic Advisor,Wellbeing Advisor")]
+    [Authorize(Roles = "Student,Academic Advisor,Wellbeing Advisor,Programme Head")]
     public class CaseMessagesController(ICaseMessageService caseMessageService) : ControllerBase
     {
         private readonly ICaseMessageService _caseMessageService = caseMessageService;
@@ -39,8 +39,8 @@ namespace AdviseCare.API.Controllers
 
         // Get a Case message by Id
         [HttpGet("{id}")]
-        [SwaggerOperation(Summary = "[Student, Academic Advisor, Wellbeing Advisor] Get case message by Id",
-            Description = "Visible only to the student of the case and its current advisor (the readers of the thread); others get 404.")]
+        [SwaggerOperation(Summary = "[Student, advisors, Programme Head] Get case message by Id",
+            Description = "Visible to the student and current advisor of the case. Programme Heads can also read messages on cases currently assigned to AdviseCare AI; others get 404.")]
         [SwaggerResponse(StatusCodes.Status401Unauthorized, "- No valid sign-in token (missing, expired, or its session was ended).", typeof(ErrorResponse))]
         [SwaggerResponse(StatusCodes.Status403Forbidden, "- Your role cannot use this route.", typeof(ErrorResponse))]
         [SwaggerResponse(StatusCodes.Status404NotFound, "- Case message not found.", typeof(ErrorResponse))]
@@ -53,9 +53,9 @@ namespace AdviseCare.API.Controllers
 
         // Search Case messages of a case
         [HttpGet("search")]
-        [SwaggerOperation(Summary = "[Student, Academic Advisor, Wellbeing Advisor] Get the message thread of a case",
+        [SwaggerOperation(Summary = "[Student, advisors, Programme Head] Get the message thread of a case",
             Description = "caseId is required. Returns every message of the case, oldest first, with its author and authorRole (student/advisor). " +
-                "Same readers as GET /api/CaseMessages/{id}.")]
+                "Visible to the student and current advisor; Programme Heads may read threads only while the case is assigned to AdviseCare AI.")]
         [SwaggerResponse(StatusCodes.Status400BadRequest, "- One or more validation errors occurred (the errors field lists each invalid field).", typeof(ErrorResponse))]
         [SwaggerResponse(StatusCodes.Status401Unauthorized, "- No valid sign-in token (missing, expired, or its session was ended).", typeof(ErrorResponse))]
         [SwaggerResponse(StatusCodes.Status403Forbidden, "- Your role cannot use this route.", typeof(ErrorResponse))]

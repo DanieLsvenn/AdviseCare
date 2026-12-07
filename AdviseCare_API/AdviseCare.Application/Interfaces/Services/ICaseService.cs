@@ -19,6 +19,8 @@ namespace AdviseCare.Application.Interfaces.Services
         Task<IEnumerable<GetAssignedCaseWithPaginationResponse>> GetAssignedWithPaginationAsync(Guid AdvisorId, SearchAssignedCaseRequest request, int page, int pageSize);
         Task<int> GetAssignedUnreadCountAsync(Guid AdvisorId);
         Task<ChangeCaseStageResponse> ChangeStageAsync(Guid AdvisorId, Guid CaseId, ChangeCaseStageRequest request);
+        Task<ChangeCaseStageResponse> CloseByStudentAsync(Guid StudentId, Guid CaseId);
+        Task<ChangeCaseStageResponse> CloseAiHandledCaseAsync(Guid ProgrammeHeadId, Guid CaseId, string Reason);
         Task<ReopenCaseResponse> ReopenAsync(Guid AdvisorId, Guid CaseId, ReopenCaseRequest request);
         Task<ChangeCaseStageResponse> AcceptAsync(Guid StudentId, Guid CaseId, AcceptCaseRequest request);
         Task<ChangeCaseStageResponse> DeclineAsync(Guid StudentId, Guid CaseId, DeclineCaseRequest request);

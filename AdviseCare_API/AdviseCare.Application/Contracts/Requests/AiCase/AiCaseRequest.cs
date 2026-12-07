@@ -14,4 +14,11 @@ namespace AdviseCare.Application.Contracts.Requests.AiCase
             ErrorMessage = "Reason cannot exceed 500 characters.")]
         public string Reason { get; set; } = string.Empty;
     }
+
+    public class CloseAiCaseRequest
+    {
+        [Required(ErrorMessage = "Reason is required."), StringLength(500,
+            ErrorMessage = "Reason cannot exceed 500 characters.")]
+        public string Reason { get; set; } = string.Empty;
+    }
 }

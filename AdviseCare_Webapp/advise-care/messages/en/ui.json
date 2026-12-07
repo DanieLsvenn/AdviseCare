@@ -221,7 +221,10 @@
     "waitingFor": "{count, plural, =0 {Sent today} one {Waiting # day so far} other {Waiting # days so far}}",
     "aiHandlingTitle": "AdviseCare AI is handling your case",
     "aiHandlingBody": "You are chatting with AI, not a person. A human advisor will follow up if needed.",
-    "askForPerson": "Ask for a person"
+    "askForPerson": "Ask for a person",
+    "closeCase": "Close case",
+    "closeConfirmTitle": "Close your case?",
+    "closeConfirmBody": "This ends the current support conversation. Contact your advisor if you need support again."
   },
   "matching": {
     "title": "Matching queue",
@@ -305,13 +308,24 @@
       "handledHint": "Open cases currently assigned to AdviseCare AI.",
       "emptyTitle": "No cases are with AI",
       "emptyBody": "Cases sent to AI will appear here.",
+      "review": "Review conversation",
+      "reviewTitle": "Review {student}'s AI conversation",
+      "reviewReadOnly": "This conversation is read-only for Programme Heads. Review it before closing or handing the case back.",
+      "originalRequest": "Original request",
       "return": "Hand back to a person",
       "returnTitle": "Return {student}'s case to the human queue?",
       "returnBody": "AdviseCare AI will stop replying. A Programme Head can match the case with an advisor.",
       "returnReason": "Reason for handback",
       "returnReasonPlaceholder": "Why should a person take over?",
       "returnReasonHint": "This reason is recorded in the case history.",
-      "returnDefaultReason": "Returned to the human queue by the Programme Head."
+      "returnDefaultReason": "Returned to the human queue by the Programme Head.",
+      "close": "Close case",
+      "closeTitle": "Close {student}'s AI-handled case?",
+      "closeBody": "The student will be notified and the case will be removed from the open AI queue.",
+      "closeReason": "Closure reason",
+      "closeReasonPlaceholder": "Why is this case resolved?",
+      "closeReasonHint": "This reason is recorded in the case history.",
+      "closeDefaultReason": "Closed by the Programme Head after reviewing the AI conversation."
     }
   },
   "advisorCase": {
@@ -403,7 +417,7 @@
     "title": "Messages",
     "studentIntro": "Write to your advisor and read their replies. Your advisor's private case notes are not shown here.",
     "studentAiIntro": "You are chatting with AdviseCare AI in this thread. Ask for a person at any time.",
-    "staffIntro": "The thread between the student and the case's advisor. Messages are recorded for good and cannot be edited or deleted.",
+    "staffIntro": "The conversation between the student and the case's advisor or AI. Messages are recorded for good and cannot be edited or deleted.",
     "you": "You",
     "advisorLabel": "Advisor",
     "studentLabel": "Student",

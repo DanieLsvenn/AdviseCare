@@ -274,6 +274,20 @@ namespace AdviseCare.API.Controllers
             return Ok(response);
         }
 
+        [HttpPut("{id}/close")]
+        [Authorize(Roles = "Student")]
+        [SwaggerOperation(Summary = "[Student] Close my case",
+            Description = "Closes the signed-in student's own open case, records the student as the actor in case history, cancels open meet-ups and notifies the current advisor or Programme Heads.")]
+        [SwaggerResponse(StatusCodes.Status401Unauthorized, "- No valid sign-in token.", typeof(ErrorResponse))]
+        [SwaggerResponse(StatusCodes.Status403Forbidden, "- Your role cannot use this route.", typeof(ErrorResponse))]
+        [SwaggerResponse(StatusCodes.Status404NotFound, "- Case not found.", typeof(ErrorResponse))]
+        [SwaggerResponse(StatusCodes.Status409Conflict, "- The case is already closed.", typeof(ErrorResponse))]
+        public async Task<IActionResult> CloseByStudent([FromRoute] Guid id)
+        {
+            var studentId = Guid.Parse(User.FindFirstValue(ClaimTypes.Sid)!);
+            return Ok(await _caseService.CloseByStudentAsync(studentId, id));
+        }
+
         // Change the priority of a Case
         [HttpPut("{id}/priority")]
         [Authorize(Roles = "Academic Advisor,Wellbeing Advisor,Student Welfare Officer,Programme Head")]

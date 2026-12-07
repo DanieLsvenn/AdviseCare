@@ -11,7 +11,7 @@ namespace AdviseCare.Application.Services
 {
     // Case messages (CASEMESSAGES): a two-way thread on one case between its student and its current advisor.
     // Messages are append-only (no edit or delete) and cannot be added once the case is closed; each message notifies the other side.
-    // The thread is read only by the student of the case and its current advisor (QC-238, 26/11/2026; not real time, read by request).
+    // The student and current advisor can read any thread; Programme Heads can review only AI-handled threads.
     // Private advisor records stay in CASENOTES.
     // A message can carry up to 5 files (CASEMESSAGEATTACHMENTS, 10 MB each, documents and images only), stored in the database
     // and downloaded only through the API by the readers of the thread
@@ -46,6 +46,7 @@ namespace AdviseCare.Application.Services
         private readonly IGenericRepository<Casemessageattachment> _attachmentRepository;
         private readonly IGenericRepository<Airequest> _aiRequestRepository;
         private readonly IGenericRepository<Case> _caseRepository;
+        private readonly IGenericRepository<AccountRole> _accountRoleRepository;
         private readonly ICaseAccessService _caseAccessService;
         private readonly IActivityLogService _activityLogService;
         private readonly INotificationService _notificationService;
@@ -56,6 +57,7 @@ namespace AdviseCare.Application.Services
             IGenericRepository<Casemessageattachment> attachmentRepository,
             IGenericRepository<Airequest> aiRequestRepository,
             IGenericRepository<Case> caseRepository,
+            IGenericRepository<AccountRole> accountRoleRepository,
             ICaseAccessService caseAccessService,
             IActivityLogService activityLogService,
             INotificationService notificationService,
@@ -65,6 +67,7 @@ namespace AdviseCare.Application.Services
             _attachmentRepository = attachmentRepository;
             _aiRequestRepository = aiRequestRepository;
             _caseRepository = caseRepository;
+            _accountRoleRepository = accountRoleRepository;
             _caseAccessService = caseAccessService;
             _activityLogService = activityLogService;
             _notificationService = notificationService;
@@ -118,7 +121,7 @@ namespace AdviseCare.Application.Services
         {
             var message = await _caseMessageRepository.GetByIdAsyncInclude(CaseMessageId, m => m.Author, m => m.Case)
                 ?? throw new NotFoundException("Case message not found.");
-            if (!CanReadThread(message.Case, CallerId))
+            if (!await CanReadThreadAsync(message.Case, CallerId))
                 throw new NotFoundException("Case message not found.");
 
             return new GetCaseMessageByIdResponse
@@ -140,7 +143,7 @@ namespace AdviseCare.Application.Services
         {
             var caseRecord = await _caseRepository.GetByIdAsync(request.CaseId)
                 ?? throw new NotFoundException("Case not found.");
-            if (!CanReadThread(caseRecord, CallerId))
+            if (!await CanReadThreadAsync(caseRecord, CallerId))
                 throw new NotFoundException("Case not found.");
 
             var messages = await _caseMessageRepository.SearchAsyncIncludeOrderBy(m => m.CaseId == request.CaseId, m => m.CreatedAt, true, m => m.Author, m => m.Case);
@@ -188,7 +191,7 @@ namespace AdviseCare.Application.Services
         {
             var attachment = await _attachmentRepository.GetByIdAsyncInclude(CaseMessageAttachmentId, a => a.CaseMessage, a => a.CaseMessage.Case)
                 ?? throw new NotFoundException("File not found.");
-            if (!CanReadThread(attachment.CaseMessage.Case, CallerId))
+            if (!await CanReadThreadAsync(attachment.CaseMessage.Case, CallerId))
                 throw new NotFoundException("File not found.");
 
             return new DownloadCaseMessageAttachmentResponse
@@ -387,10 +390,15 @@ namespace AdviseCare.Application.Services
                 }).ToList());
         }
 
-        // Helper: the thread is read only by the student of the case and its current advisor
-        private static bool CanReadThread(Case CaseRecord, Guid CallerId)
+        // The student and current advisor can read any case thread; Programme Heads can review only AI-handled threads
+        private async Task<bool> CanReadThreadAsync(Case CaseRecord, Guid CallerId)
         {
-            return CaseRecord.StudentId == CallerId || CaseRecord.AdvisorId == CallerId;
+            if (CaseRecord.StudentId == CallerId || CaseRecord.AdvisorId == CallerId)
+                return true;
+
+            return CaseRecord.AdvisorId == AiSystemAccount.AccountId &&
+                   await _accountRoleRepository.ExistsAsync(ar =>
+                       ar.AccountId == CallerId && ar.Role.RoleName == "Programme Head");
         }
 
         // Helper: whether a message was written by the student of the case or by an advisor

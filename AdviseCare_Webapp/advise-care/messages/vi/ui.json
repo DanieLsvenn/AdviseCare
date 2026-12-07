@@ -221,7 +221,10 @@
     "waitingFor": "{count, plural, =0 {Gửi hôm nay} other {Đã chờ # ngày}}",
     "aiHandlingTitle": "AdviseCare AI đang hỗ trợ case của bạn",
     "aiHandlingBody": "Bạn đang trò chuyện với AI, không phải người thật. Cố vấn sẽ tiếp tục hỗ trợ nếu cần.",
-    "askForPerson": "Yêu cầu người hỗ trợ"
+    "askForPerson": "Yêu cầu người hỗ trợ",
+    "closeCase": "Đóng case",
+    "closeConfirmTitle": "Đóng case của bạn?",
+    "closeConfirmBody": "Thao tác này kết thúc cuộc trao đổi hỗ trợ hiện tại. Hãy liên hệ cố vấn nếu bạn cần hỗ trợ thêm."
   },
   "matching": {
     "title": "Hàng đợi ghép cố vấn",
@@ -305,13 +308,24 @@
       "handledHint": "Các case đang mở được giao cho AdviseCare AI.",
       "emptyTitle": "Hiện không có case nào do AI xử lý",
       "emptyBody": "Case được giao cho AI sẽ xuất hiện ở đây.",
+      "review": "Xem cuộc trò chuyện",
+      "reviewTitle": "Xem cuộc trò chuyện AI của {student}",
+      "reviewReadOnly": "Trưởng chương trình chỉ có thể xem cuộc trò chuyện. Hãy xem trước khi đóng hoặc chuyển case lại.",
+      "originalRequest": "Yêu cầu ban đầu",
       "return": "Chuyển lại cho người hỗ trợ",
       "returnTitle": "Chuyển case của {student} về hàng đợi người hỗ trợ?",
       "returnBody": "AdviseCare AI sẽ dừng trả lời. Trưởng chương trình có thể ghép case với cố vấn.",
       "returnReason": "Lý do chuyển lại",
       "returnReasonPlaceholder": "Vì sao cần người hỗ trợ tiếp nhận?",
       "returnReasonHint": "Lý do sẽ được ghi lại trong lịch sử case.",
-      "returnDefaultReason": "Trưởng chương trình chuyển case lại hàng đợi người hỗ trợ."
+      "returnDefaultReason": "Trưởng chương trình chuyển case lại hàng đợi người hỗ trợ.",
+      "close": "Đóng case",
+      "closeTitle": "Đóng case do AI hỗ trợ của {student}?",
+      "closeBody": "Sinh viên sẽ được thông báo và case sẽ bị xóa khỏi hàng đợi AI đang mở.",
+      "closeReason": "Lý do đóng",
+      "closeReasonPlaceholder": "Vì sao case này đã được giải quyết?",
+      "closeReasonHint": "Lý do sẽ được ghi lại trong lịch sử case.",
+      "closeDefaultReason": "Trưởng chương trình đóng case sau khi xem cuộc trò chuyện AI."
     }
   },
   "advisorCase": {
@@ -403,7 +417,7 @@
     "title": "Tin nhắn",
     "studentIntro": "Nhắn cho cố vấn và đọc phản hồi của họ. Ghi chú nội bộ của cố vấn không hiển thị ở đây.",
     "studentAiIntro": "Bạn đang trò chuyện với AdviseCare AI trong cùng cuộc hội thoại. Bạn có thể yêu cầu người hỗ trợ bất cứ lúc nào.",
-    "staffIntro": "Cuộc trao đổi giữa sinh viên và cố vấn của case. Tin nhắn được lưu vĩnh viễn, không thể sửa hay xoá.",
+    "staffIntro": "Cuộc trò chuyện giữa sinh viên với cố vấn hoặc AI của case. Tin nhắn được lưu vĩnh viễn, không thể sửa hay xoá.",
     "you": "Bạn",
     "advisorLabel": "Cố vấn",
     "studentLabel": "Sinh viên",

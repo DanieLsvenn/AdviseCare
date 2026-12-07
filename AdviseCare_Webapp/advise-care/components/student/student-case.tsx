@@ -32,6 +32,7 @@ import { Notice } from "@/components/ui/notice";
 import { EmptyState, ErrorState, SkeletonRows } from "@/components/ui/states";
 import { StatusValue } from "@/components/ui/status-value";
 import { getInitials } from "@/lib/initials";
+import { useConfirm } from "@/components/ui/confirm-dialog";
 
 /**
  * A student's own case: where it stands, who is looking after it and how to
@@ -48,6 +49,9 @@ export function StudentCase({ caseId }: { caseId: string }) {
   const [notFound, setNotFound] = useState(false);
   const [askingForPerson, setAskingForPerson] = useState(false);
   const [personRequestError, setPersonRequestError] = useState("");
+  const [closingCase, setClosingCase] = useState(false);
+  const [closeError, setCloseError] = useState("");
+  const { confirm, element: confirmElement } = useConfirm();
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -79,6 +83,36 @@ export function StudentCase({ caseId }: { caseId: string }) {
       {t("case.backToRequests")}
     </Link>
   );
+
+  async function closeCase() {
+    const accepted = await confirm({
+      title: t("case.closeConfirmTitle"),
+      body: t("case.closeConfirmBody"),
+      confirmLabel: t("case.closeCase"),
+      cancelLabel: t("cancel"),
+      destructive: true,
+      icon: "lock",
+    });
+    if (!accepted) return;
+
+    setClosingCase(true);
+    setCloseError("");
+    try {
+      await clientApiRequest(`Cases/${encodeURIComponent(caseId)}/close`, {
+        method: "PUT",
+        redirectOnUnauthorized: true,
+      });
+      await load();
+    } catch (cause) {
+      setCloseError(
+        cause instanceof ApiError && cause.status < 500 && cause.message
+          ? cause.message
+          : tw("apiErrorNetwork"),
+      );
+    } finally {
+      setClosingCase(false);
+    }
+  }
 
   if (loading) {
     return (
@@ -117,7 +151,7 @@ export function StudentCase({ caseId }: { caseId: string }) {
 
       {awaiting ? <CaseInvitation record={record} onAnswered={() => void load()} /> : null}
 
-      {record.isAiHandled ? (
+      {record.isAiHandled && record.status !== "closed" ? (
         <Notice tone="ontrack" icon="smart_toy" title={t("case.aiHandlingTitle")}>
           <div className="flex flex-wrap items-center justify-between gap-space-md">
             <p>{t("case.aiHandlingBody")}</p>
@@ -166,12 +200,27 @@ export function StudentCase({ caseId }: { caseId: string }) {
               })}
             </p>
           </div>
-          <StatusValue
-            field="currentStage"
-            value={record.currentStage}
-            label={awaiting ? t("caseInvitation.stage") : undefined}
-          />
+          <div className="flex flex-wrap items-center gap-space-sm">
+            <StatusValue
+              field="currentStage"
+              value={record.currentStage}
+              label={awaiting ? t("caseInvitation.stage") : undefined}
+            />
+            {record.status !== "closed" && !awaiting ? (
+              <Button
+                variant="destructive"
+                size="sm"
+                icon="lock"
+                loading={closingCase}
+                disabled={closingCase}
+                onClick={() => void closeCase()}
+              >
+                {t("case.closeCase")}
+              </Button>
+            ) : null}
+          </div>
         </div>
+        {closeError ? <p role="alert" className="mt-space-sm text-sm text-red-ink">{closeError}</p> : null}
         <CaseProgress className="mt-space-lg" stage={record.currentStage} />
       </header>
 
@@ -277,6 +326,7 @@ export function StudentCase({ caseId }: { caseId: string }) {
           <p className="text-sm text-text-muted">{t("case.noHistory")}</p>
         )}
       </section>
+      {confirmElement}
     </div>
   );
 }
