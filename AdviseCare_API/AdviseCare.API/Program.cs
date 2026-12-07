@@ -1,4 +1,5 @@
-﻿using AdviseCare.Application.Exceptions;
+﻿using AdviseCare.API;
+using AdviseCare.Application.Exceptions;
 using AdviseCare.Application.Interfaces.Email;
 using AdviseCare.Application.Interfaces.Excel;
 using AdviseCare.Application.Interfaces.Repository;
@@ -19,21 +20,34 @@ using AdviseCare.Infrastructure.Storage;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Diagnostics;
+using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi.Models;
 using System.Security.Claims;
 using System.Text;
 
+// --- Configuration sources ---
+// Later sources win: appsettings.json < appsettings.{Environment}.json < environment variables < command line.
+// For deployment, put every setting in environment variables (see .env.example); appsettings.json is optional.
+// A local .env file next to the project (dotnet run) or next to the published app is loaded as environment variables first.
+DotEnv.Load(Path.Combine(Directory.GetCurrentDirectory(), ".env"), Path.Combine(AppContext.BaseDirectory, ".env"));
+
 var builder = WebApplication.CreateBuilder(args);
 
 // --- Database (SQL Server) ---
 // Enums are stored as NVARCHAR + CHECK in AdviseCareDB and stay as string in code, so no enum mapping is needed here.
-var connectionString = builder.Configuration.GetConnectionString("DBDefault") ?? throw new InvalidOperationException("Connection string 'AdviseCareDB' was not found.");
+var connectionString = builder.Configuration.GetConnectionString("DBDefault");
+if (string.IsNullOrWhiteSpace(connectionString))
+    throw new InvalidOperationException("Connection string 'DBDefault' was not found. Set ConnectionStrings__DBDefault (see .env.example).");
 builder.Services.AddDbContext<AdviseCareContext>(options => options.UseSqlServer(connectionString));
 
 // --- CORS ---
-var allowedOrigins = builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>() ?? Array.Empty<string>();
+// Either a list (Cors__AllowedOrigins__0, Cors__AllowedOrigins__1...) or one comma-separated value (Cors__AllowedOrigins)
+var allowedOrigins = builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>() is { Length: > 0 } originList
+    ? originList
+    : (builder.Configuration["Cors:AllowedOrigins"] ?? string.Empty)
+        .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
 builder.Services.AddCors(opt =>
 {
     opt.AddPolicy("CorsPolicy", policyBuilder =>
@@ -171,6 +185,10 @@ builder.Services.AddSwaggerGen(options =>
 });
 
 // --- JWT ---
+var jwtKey = builder.Configuration["Jwt:Key"];
+if (string.IsNullOrWhiteSpace(jwtKey))
+    throw new InvalidOperationException("Jwt:Key is not configured. Set Jwt__Key (see .env.example).");
+
 builder.Services
     .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
     .AddJwtBearer(options =>
@@ -183,11 +201,29 @@ builder.Services
             ValidateIssuerSigningKey = true,
             ValidIssuer = builder.Configuration["Jwt:Issuer"],
             ValidAudience = builder.Configuration["Jwt:Audience"],
-            IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(builder.Configuration["Jwt:Key"]!))
+            IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtKey))
         };
     });
 
+// --- Reverse proxy (opt-in) ---
+// Behind Nginx, IIS, a load balancer or a PaaS that ends HTTPS itself, set ReverseProxy__Enabled=true
+// so the API sees the original scheme (no HTTPS redirect loop) and the client IP from X-Forwarded-* headers.
+// Leave it off when the API is reachable directly, otherwise anyone could spoof those headers.
+var reverseProxyEnabled = builder.Configuration.GetValue<bool>("ReverseProxy:Enabled");
+if (reverseProxyEnabled)
+{
+    builder.Services.Configure<ForwardedHeadersOptions>(options =>
+    {
+        options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+        options.KnownNetworks.Clear();
+        options.KnownProxies.Clear();
+    });
+}
+
 var app = builder.Build();
+
+if (reverseProxyEnabled)
+    app.UseForwardedHeaders();
 
 // --- Global exception handling ---
 app.UseExceptionHandler(errorApp =>

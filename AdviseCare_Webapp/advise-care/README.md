@@ -20,6 +20,7 @@ pnpm lint
 pnpm build
 ```
 
+Sao chép `.env.example` thành `.env.local` (máy cá nhân) hoặc đặt các biến đó trên nền tảng deploy.
 `.env.local` đã được cấu hình cho API phát triển tại
 `https://localhost:7286`. Nếu cần đổi môi trường, đặt
 `ADVISECARE_API_BASE_URL` thành origin của ASP.NET Core API, không bao gồm
@@ -38,6 +39,11 @@ Next.js chuyển tiếp yêu cầu `/api/*` qua Route Handler
 `app/api/[...path]/route.ts`. URL upstream được tạo thành
 `{ADVISECARE_API_BASE_URL}/api/{path}`. Biến này chỉ được đọc phía server và
 không nên dùng tiền tố `NEXT_PUBLIC_`.
+
+Nếu frontend chạy sau reverse proxy (ví dụ Render), đặt
+`ADVISECARE_WEB_ORIGIN` thành origin công khai của frontend để kiểm tra nguồn
+gốc các request ghi, ví dụ `https://advise-care.onrender.com` (không có path
+hoặc dấu `/` cuối). Đây là biến phía server.
 
 Đăng nhập bằng Google cần thêm Client ID (OAuth Web client) của Google
 Identity Services; nếu không đặt biến này, trang đăng nhập chỉ hiện form mật

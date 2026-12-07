@@ -127,7 +127,11 @@ public partial class AdviseCareContext : DbContext
         IConfiguration configuration = new ConfigurationBuilder()
          .SetBasePath(Directory.GetCurrentDirectory())
          .AddJsonFile("appsettings.json", true, true).Build();
-        return configuration["ConnectionStrings:AdviseCareDB"];
+        // Only used when the context is created without DI (e.g. EF tools); the API itself passes DBDefault in Program.cs
+        return Environment.GetEnvironmentVariable("ConnectionStrings__DBDefault")
+            ?? configuration["ConnectionStrings:DBDefault"]
+            ?? configuration["ConnectionStrings:AdviseCareDB"]
+            ?? throw new InvalidOperationException("Connection string 'DBDefault' was not found.");
     }
     protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
     {
