@@ -8,6 +8,8 @@ namespace AdviseCare.Application.DTOs
         public string SystemInstruction { get; set; } = string.Empty;
         public string UserPrompt { get; set; } = string.Empty;
         public int MaxOutputTokens { get; set; } = 500;
+        public bool UseGoogleSearch { get; set; }
+        public List<AiThreadAttachment> Attachments { get; set; } = new();
     }
 
     // The provider's answer and the token counts it reported
@@ -26,12 +28,13 @@ namespace AdviseCare.Application.DTOs
         public string Text { get; set; } = string.Empty;
     }
 
-    // What the AI is given about a case: no names, emails, codes, attachments or data attribute values
+    // Redacted thread context and, only with student consent, selected attachment contents
     public class AiThreadInput
     {
         public string CategoryName { get; set; } = string.Empty;
         public string SubjectCode { get; set; } = string.Empty;
         public List<AiThreadMessage> Messages { get; set; } = new();
+        public List<AiThreadAttachment> Attachments { get; set; } = new();
     }
 
     // One message of the thread, with its author reduced to Student, Advisor or AI
@@ -39,6 +42,16 @@ namespace AdviseCare.Application.DTOs
     {
         public string Author { get; set; } = string.Empty;
         public string Text { get; set; } = string.Empty;
+    }
+
+    // A student-selected case file, sent to the provider only after explicit consent
+    public class AiThreadAttachment
+    {
+        public const int MaxTotalBytes = 10 * 1024 * 1024;
+
+        public string FileName { get; set; } = string.Empty;
+        public string ContentType { get; set; } = string.Empty;
+        public byte[] Content { get; set; } = Array.Empty<byte>();
     }
 
     // The non-login AdviseCare AI account (ACCOUNTS.isSystem = 1, seeded by the database script)

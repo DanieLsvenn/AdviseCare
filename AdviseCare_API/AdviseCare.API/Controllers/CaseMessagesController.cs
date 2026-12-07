@@ -91,6 +91,7 @@ namespace AdviseCare.API.Controllers
         [RequestFormLimits(MultipartBodyLengthLimit = 60 * 1024 * 1024)]
         [SwaggerOperation(Summary = "[Student, Academic Advisor, Wellbeing Advisor] Write a message with files on a case",
             Description = "multipart/form-data: caseId, messageText (1-1000 characters) and up to 5 files (10 MB each; PDF, Word, Excel, PowerPoint, text, CSV, PNG, JPG, GIF, WEBP). " +
+                "On an AI-handled case, the student may set aiAttachmentConsent=true to send the attached files to Google Gemini for analysis (10 MB total maximum); without consent, file contents are not sent to AI. " +
                 "Same rules as POST /api/CaseMessages; the message and its files are saved together and cannot be edited or deleted.")]
         [SwaggerResponse(StatusCodes.Status400BadRequest, "- One or more validation errors occurred (the errors field lists each invalid field).\n- Message text is required.\n- Message text cannot exceed 1000 characters.\n- One of the files is empty.\n- A message can carry at most 5 files.\n- Every file needs a name.\n- The file name '...' is longer than 255 characters.\n- '{fileName}' is larger than 10 MB.\n- '{fileName}' cannot be attached. Allowed: PDF, Word, Excel, PowerPoint, text, CSV and images (PNG, JPG, GIF, WEBP).", typeof(ErrorResponse))]
         [SwaggerResponse(StatusCodes.Status401Unauthorized, "- No valid sign-in token (missing, expired, or its session was ended).", typeof(ErrorResponse))]

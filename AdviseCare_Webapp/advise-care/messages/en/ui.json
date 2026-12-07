@@ -448,7 +448,14 @@
     "fileSizeError": "{name} is larger than 10 MB.",
     "fileCountError": "A message can carry at most {count} files.",
     "awaitingStudentHint": "Accept the case first. You can write to the advisor once you have accepted it.",
-    "awaitingStudentStaffHint": "The student has not accepted this case yet. You can write once they accept it."
+    "awaitingStudentStaffHint": "The student has not accepted this case yet. You can write once they accept it.",
+    "aiAttachmentConsent": "I agree to send the attached files to Google Gemini for analysis with this message.",
+    "aiAttachmentHint": "If unchecked, files are saved in the case but their contents are not sent to AI. AI analysis supports up to 10 MB of attachments per message.",
+    "aiAttachmentSizeError": "AI analysis is limited to 10 MB of attachments per message. Remove files or uncheck consent to send them without AI analysis.",
+    "externalLinkTitle": "Open external link?",
+    "externalLinkWarning": "This AI-provided link opens outside AdviseCare. Review the destination before continuing:",
+    "externalLinkContinue": "Continue",
+    "externalLinkCancel": "Stay here"
   },
   "caseShared": {
     "titleStudent": "What you shared",

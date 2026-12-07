@@ -448,7 +448,14 @@
     "fileSizeError": "{name} lớn hơn 10 MB.",
     "fileCountError": "Mỗi tin nhắn chỉ đính kèm tối đa {count} tệp.",
     "awaitingStudentHint": "Hãy chấp nhận case trước. Bạn có thể nhắn cho cố vấn sau khi chấp nhận.",
-    "awaitingStudentStaffHint": "Sinh viên chưa chấp nhận case. Bạn có thể nhắn tin khi sinh viên chấp nhận."
+    "awaitingStudentStaffHint": "Sinh viên chưa chấp nhận case. Bạn có thể nhắn tin khi sinh viên chấp nhận.",
+    "aiAttachmentConsent": "Tôi đồng ý gửi các tệp đính kèm này cho Google Gemini để phân tích cùng tin nhắn.",
+    "aiAttachmentHint": "Nếu không chọn, tệp vẫn được lưu trong hồ sơ nhưng nội dung không được gửi cho AI. Mỗi tin nhắn có thể phân tích tối đa 10 MB tệp đính kèm.",
+    "aiAttachmentSizeError": "AI chỉ có thể phân tích tối đa 10 MB tệp đính kèm mỗi tin nhắn. Hãy bỏ bớt tệp hoặc bỏ chọn đồng ý để gửi tệp mà không phân tích bằng AI.",
+    "externalLinkTitle": "Mở liên kết bên ngoài?",
+    "externalLinkWarning": "Liên kết do AI cung cấp sẽ mở bên ngoài AdviseCare. Hãy kiểm tra địa chỉ trước khi tiếp tục:",
+    "externalLinkContinue": "Tiếp tục",
+    "externalLinkCancel": "Ở lại"
   },
   "caseShared": {
     "titleStudent": "Dữ liệu bạn đã chia sẻ",

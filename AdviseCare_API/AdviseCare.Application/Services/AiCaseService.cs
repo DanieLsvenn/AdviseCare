@@ -17,6 +17,7 @@ namespace AdviseCare.Application.Services
     {
         private const string ProgrammeHeadRole = "Programme Head";
         private const int MaxThreadMessages = 20;
+        private const int MaxAiAttachmentBytes = AiThreadAttachment.MaxTotalBytes;
         // Wording that always needs a person (English and Vietnamese); kept in one place for the team to review
         private static readonly string[] CrisisTerms =
         {
@@ -35,6 +36,7 @@ namespace AdviseCare.Application.Services
         private readonly IGenericRepository<AccountRole> _accountRoleRepository;
         private readonly IGenericRepository<Airequest> _aiRequestRepository;
         private readonly IGenericRepository<Casemessage> _caseMessageRepository;
+        private readonly IGenericRepository<Casemessageattachment> _attachmentRepository;
         private readonly IGenericRepository<Casestagehistory> _caseStageHistoryRepository;
         private readonly IGenericRepository<Emergencyaccessrequest> _emergencyAccessRepository;
         private readonly IGenericRepository<Externalreferral> _externalReferralRepository;
@@ -51,6 +53,7 @@ namespace AdviseCare.Application.Services
             IGenericRepository<AccountRole> accountRoleRepository,
             IGenericRepository<Airequest> aiRequestRepository,
             IGenericRepository<Casemessage> caseMessageRepository,
+            IGenericRepository<Casemessageattachment> attachmentRepository,
             IGenericRepository<Casestagehistory> caseStageHistoryRepository,
             IGenericRepository<Emergencyaccessrequest> emergencyAccessRepository,
             IGenericRepository<Externalreferral> externalReferralRepository,
@@ -66,6 +69,7 @@ namespace AdviseCare.Application.Services
             _accountRoleRepository = accountRoleRepository;
             _aiRequestRepository = aiRequestRepository;
             _caseMessageRepository = caseMessageRepository;
+            _attachmentRepository = attachmentRepository;
             _caseStageHistoryRepository = caseStageHistoryRepository;
             _emergencyAccessRepository = emergencyAccessRepository;
             _externalReferralRepository = externalReferralRepository;
@@ -215,7 +219,11 @@ namespace AdviseCare.Application.Services
         }
 
         // Answer a student's message on an AI-handled Case (called by CaseMessageService after the message is saved), or stop for safety
-        public async Task HandleStudentMessageAsync(Guid CaseId, string StudentMessage)
+        public async Task HandleStudentMessageAsync(
+            Guid CaseId,
+            string StudentMessage,
+            Guid? StudentMessageId = null,
+            bool AiAttachmentConsent = false)
         {
             var caseRecord = await GetCaseAsync(CaseId);
             if (caseRecord.AdvisorId != AiSystemAccount.AccountId || caseRecord.Status == "closed")
@@ -251,7 +259,9 @@ namespace AdviseCare.Application.Services
             AiCallResult result;
             try
             {
-                result = await _aiService.AnswerAsAdvisorAsync(CaseId, await GetThreadInputAsync(caseRecord));
+                result = await _aiService.AnswerAsAdvisorAsync(
+                    CaseId,
+                    await GetThreadInputAsync(caseRecord, StudentMessageId, AiAttachmentConsent));
             }
             catch (ServiceUnavailableException)
             {
@@ -307,7 +317,7 @@ namespace AdviseCare.Application.Services
         }
 
         // Helper: the student's request and the last messages, redacted, for the AI advisor
-        private async Task<AiThreadInput> GetThreadInputAsync(Case CaseRecord)
+        private async Task<AiThreadInput> GetThreadInputAsync(Case CaseRecord, Guid? StudentMessageId, bool AiAttachmentConsent)
         {
             var messages = await _caseMessageRepository.SearchAsyncOrderBy(m => m.CaseId == CaseRecord.CaseId, m => m.CreatedAt, true);
             var input = new AiThreadInput
@@ -323,6 +333,31 @@ namespace AdviseCare.Application.Services
                     Author = m.Origin == "ai" ? "AI" : m.AuthorId == CaseRecord.StudentId ? "Student" : "Advisor",
                     Text = AiTextRedactor.Redact(m.MessageText, CaseRecord)
                 }));
+
+            if (AiAttachmentConsent)
+            {
+                if (!StudentMessageId.HasValue)
+                    throw new ValidationException("A student message is required to include consented AI attachments.");
+
+                var attachments = await _attachmentRepository.SearchAsync(a =>
+                    a.CaseMessageId == StudentMessageId.Value &&
+                    a.UploadedBy == CaseRecord.StudentId &&
+                    a.CaseMessage.CaseId == CaseRecord.CaseId &&
+                    a.CaseMessage.AuthorId == CaseRecord.StudentId);
+                var totalBytes = attachments.Sum(a => (long)a.FileSize);
+                if (attachments.Count == 0)
+                    throw new ValidationException("Select at least one attachment before consenting to AI analysis.");
+                if (totalBytes > MaxAiAttachmentBytes)
+                    throw new ValidationException("Selected attachments exceed the 10 MB limit for AI analysis.");
+
+                input.Attachments = attachments.Select(a => new AiThreadAttachment
+                {
+                    FileName = AiTextRedactor.Redact(a.FileName, CaseRecord),
+                    ContentType = a.ContentType,
+                    Content = a.FileContent
+                }).ToList();
+            }
+
             return input;
         }
 

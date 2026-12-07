@@ -10,6 +10,6 @@ namespace AdviseCare.Application.Interfaces.Services
         Task<AssignAiCaseResponse> AssignAsync(Guid ProgrammeHeadId, Guid CaseId, AssignAiCaseRequest request);
         Task<ReturnAiCaseResponse> ReturnAsync(Guid ProgrammeHeadId, Guid CaseId, ReturnAiCaseRequest request);
         Task<ReturnAiCaseResponse> AskForPersonAsync(Guid StudentId, Guid CaseId);
-        Task HandleStudentMessageAsync(Guid CaseId, string StudentMessage);
+        Task HandleStudentMessageAsync(Guid CaseId, string StudentMessage, Guid? StudentMessageId = null, bool AiAttachmentConsent = false);
     }
 }
