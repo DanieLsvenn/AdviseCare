@@ -528,6 +528,7 @@ namespace AdviseCare.Application.Services
         public async Task<SendLinkingEmailResponse> SendLinkingEmailsAsync(SendLinkingEmailRequest request)
         {
             var response = new SendLinkingEmailResponse();
+            string? lastError = null;
             foreach (var accountId in request.AccountIds.Distinct())
             {
                 var account = await _accountRepository.GetByIdAsync(accountId);
@@ -542,9 +543,10 @@ namespace AdviseCare.Application.Services
                 {
                     await _emailService.SendAccountLinkingEmailAsync(account.Email, account.FullName, token);
                 }
-                catch (Exception)
+                catch (Exception exception)
                 {
                     response.FailedAccountIds.Add(accountId);
+                    lastError ??= (exception.InnerException ?? exception).Message;
                     continue;
                 }
 
@@ -555,6 +557,13 @@ namespace AdviseCare.Application.Services
                 await _accountRepository.UpdateAsync(account);
                 response.SentCount++;
             }
+
+            // Nothing went out: say so (with the mail server's answer) instead of a silent "done"
+            if (response.SentCount == 0 && response.FailedAccountIds.Count > 0)
+                throw new ServiceUnavailableException(
+                    $"The email could not be sent. Check the Gmail settings of the API (Username and a 16-letter Google app password). Mail server said: {lastError}");
+            if (response.SentCount == 0 && response.SkippedAccountIds.Count > 0)
+                throw new ConflictException("No email was sent: the account is already linked or is not active.");
 
             if (response.SentCount > 0)
                 await _activityLogService.LogCurrentAccountAsync("linkingEmailsSent", $"Sent {response.SentCount} account-linking email(s)");

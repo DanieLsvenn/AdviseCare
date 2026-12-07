@@ -140,14 +140,14 @@ export function getWorkspaceDefinitions(
     columns: columns(columnKeys),
     ...options,
   });
-  // A status column worded for this list (a pending referral is "Pending", not the case stage "Waiting for match")
-  const withValueLabels = (
-    definition: ApiWorkspaceDefinition,
-    columnKey: string,
-    valueLabels: Record<string, string>,
-  ): ApiWorkspaceDefinition => ({
+  // A referral's status uses referral wording: the shared "pending" reads as a case waiting for matching
+  const withReferralStatus = (definition: ApiWorkspaceDefinition): ApiWorkspaceDefinition => ({
     ...definition,
-    columns: definition.columns.map((column) => (column.key === columnKey ? { ...column, valueLabels } : column)),
+    columns: definition.columns.map((column) =>
+      column.key === "status"
+        ? { ...column, statusLabels: { pending: t("pending"), accepted: t("accepted"), returned: t("returned") } }
+        : column,
+    ),
   });
   const caseStageOptions = [
     "pending",
@@ -1192,7 +1192,7 @@ export function getWorkspaceDefinitions(
 
     case "advisor.referrals":
       return [
-        workspace(
+        withReferralStatus(workspace(
           "receivedRequests",
           "Referrals/me/incoming",
           [
@@ -1219,8 +1219,8 @@ export function getWorkspaceDefinitions(
               ], { confirm: true, destructive: true }),
             ],
           },
-        ),
-        workspace(
+        )),
+        withReferralStatus(workspace(
           "sentRequests",
           "Referrals/me/outgoing",
           [
@@ -1233,7 +1233,7 @@ export function getWorkspaceDefinitions(
             "createdAt",
           ],
           { queryFields: [select("status", ["pending", "accepted", "returned"])] },
-        ),
+        )),
       ];
 
     case "advisor.emergency":
@@ -1335,7 +1335,7 @@ export function getWorkspaceDefinitions(
 
     case "welfare.referrals":
       return [
-        withValueLabels(workspace(
+        withReferralStatus(workspace(
           "welfareReferrals",
           "Referrals/me/incoming",
           [
@@ -1369,7 +1369,7 @@ export function getWorkspaceDefinitions(
               ], { bodyFromRecord: { caseId: { key: "caseId" } } }),
             ],
           },
-        ), "status", { pending: t("pending") }),
+        )),
       ];
 
     case "welfare.escalations":
