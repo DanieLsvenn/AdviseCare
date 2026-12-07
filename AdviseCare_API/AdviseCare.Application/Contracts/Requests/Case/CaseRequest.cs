@@ -92,6 +92,18 @@ namespace AdviseCare.Application.Contracts.Requests.Case
         public string ToStage { get; set; } = "contacted";
     }
 
+    // The student accepts a case opened for them; SharedAttributes optional, as with a support request
+    public class AcceptCaseRequest
+    {
+        public List<CreateCaseSharedAttributeRequest> SharedAttributes { get; set; } = new();
+    }
+
+    public class DeclineCaseRequest
+    {
+        [StringLength(1000, ErrorMessage = "The reason cannot exceed 1000 characters.")]
+        public string Reason { get; set; } = string.Empty;
+    }
+
     public class ReopenCaseRequest
     {
         [Required(ErrorMessage = "Reason is required.")]

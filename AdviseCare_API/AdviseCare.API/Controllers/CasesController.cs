@@ -239,6 +239,41 @@ namespace AdviseCare.API.Controllers
             return Ok(response);
         }
 
+        // The student accepts a Case opened for them
+        [HttpPut("{id}/accept")]
+        [Authorize(Roles = "Student")]
+        [SwaggerOperation(Summary = "[Student] Accept a case an advisor opened for me",
+            Description = "A case an advisor opened for the student (or one opened from an indicator flag) waits in stage pending until the student accepts it. " +
+                "Accepting moves it to assigned (stage history row) and notifies the advisor. sharedAttributes is optional, as with a support request: each is granted as a consent under the category's purpose.")]
+        [SwaggerResponse(StatusCodes.Status400BadRequest, "- One or more validation errors occurred (the errors field lists each invalid field).\n- Only the data attributes of '{PurposeName}' can be shared with a '{CategoryName}' case.", typeof(ErrorResponse))]
+        [SwaggerResponse(StatusCodes.Status401Unauthorized, "- No valid sign-in token (missing, expired, or its session was ended).", typeof(ErrorResponse))]
+        [SwaggerResponse(StatusCodes.Status403Forbidden, "- Your role cannot use this route.", typeof(ErrorResponse))]
+        [SwaggerResponse(StatusCodes.Status404NotFound, "- Case not found.", typeof(ErrorResponse))]
+        [SwaggerResponse(StatusCodes.Status409Conflict, "- This case is not waiting for your answer.", typeof(ErrorResponse))]
+        public async Task<IActionResult> Accept([FromRoute] Guid id, [FromBody] AcceptCaseRequest request)
+        {
+            var studentId = Guid.Parse(User.FindFirstValue(ClaimTypes.Sid)!);
+            var response = await _caseService.AcceptAsync(studentId, id, request);
+            return Ok(response);
+        }
+
+        // The student declines a Case opened for them
+        [HttpPut("{id}/decline")]
+        [Authorize(Roles = "Student")]
+        [SwaggerOperation(Summary = "[Student] Decline a case an advisor opened for me",
+            Description = "Closes a case that waits for the student's answer (stage pending -> closed, status closed); it cannot be reopened. The advisor is notified with the optional reason.")]
+        [SwaggerResponse(StatusCodes.Status400BadRequest, "- One or more validation errors occurred (the errors field lists each invalid field).", typeof(ErrorResponse))]
+        [SwaggerResponse(StatusCodes.Status401Unauthorized, "- No valid sign-in token (missing, expired, or its session was ended).", typeof(ErrorResponse))]
+        [SwaggerResponse(StatusCodes.Status403Forbidden, "- Your role cannot use this route.", typeof(ErrorResponse))]
+        [SwaggerResponse(StatusCodes.Status404NotFound, "- Case not found.", typeof(ErrorResponse))]
+        [SwaggerResponse(StatusCodes.Status409Conflict, "- This case is not waiting for your answer.", typeof(ErrorResponse))]
+        public async Task<IActionResult> Decline([FromRoute] Guid id, [FromBody] DeclineCaseRequest request)
+        {
+            var studentId = Guid.Parse(User.FindFirstValue(ClaimTypes.Sid)!);
+            var response = await _caseService.DeclineAsync(studentId, id, request);
+            return Ok(response);
+        }
+
         // Change the priority of a Case
         [HttpPut("{id}/priority")]
         [Authorize(Roles = "Academic Advisor,Wellbeing Advisor,Student Welfare Officer,Programme Head")]

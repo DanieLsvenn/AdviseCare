@@ -89,6 +89,8 @@ namespace AdviseCare.Application.Services
                 throw new ForbiddenException("Only the case's current advisor can use AI help.");
             if (caseRecord.Status == "closed")
                 throw new ConflictException("The case is closed.");
+            if (CaseService.IsAwaitingStudent(caseRecord))
+                throw new ConflictException("The student has not accepted this case yet.");
 
             return caseRecord;
         }

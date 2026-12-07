@@ -580,6 +580,8 @@ namespace AdviseCare.Application.Services
                     throw new NotFoundException("Case not found for this student.");
                 if (caseRecord.AdvisorId != AccessorId)
                     throw new ForbiddenException("Only the advisor of this case may read the student's data through it.");
+                if (CaseService.IsAwaitingStudent(caseRecord))
+                    throw new ForbiddenException("The student has not accepted this case yet, so its data cannot be read through it.");
                 consentPurposeId = caseRecord.SupportCategory.ConsentPurposeId;
             }
 

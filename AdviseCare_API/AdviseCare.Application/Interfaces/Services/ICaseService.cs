@@ -20,6 +20,8 @@ namespace AdviseCare.Application.Interfaces.Services
         Task<int> GetAssignedUnreadCountAsync(Guid AdvisorId);
         Task<ChangeCaseStageResponse> ChangeStageAsync(Guid AdvisorId, Guid CaseId, ChangeCaseStageRequest request);
         Task<ReopenCaseResponse> ReopenAsync(Guid AdvisorId, Guid CaseId, ReopenCaseRequest request);
+        Task<ChangeCaseStageResponse> AcceptAsync(Guid StudentId, Guid CaseId, AcceptCaseRequest request);
+        Task<ChangeCaseStageResponse> DeclineAsync(Guid StudentId, Guid CaseId, DeclineCaseRequest request);
         Task<ChangeCasePriorityResponse> ChangePriorityAsync(Guid CallerId, Guid CaseId, ChangeCasePriorityRequest request);
         Task<ChangeCaseSeverityResponse> ChangeSeverityAsync(Guid ProgrammeHeadId, Guid CaseId, ChangeCaseSeverityRequest request);
         Task<List<GetTakeOnCaseResponse>> GetTakeOnCasesAsync(Guid AdvisorId);

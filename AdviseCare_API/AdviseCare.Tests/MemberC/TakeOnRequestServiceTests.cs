@@ -166,6 +166,7 @@ public class TakeOnRequestService_ApproveAsync : IDisposable
         Assert.Equal("caseOpened", savedFlag.Status);
         var opened = await db.Cases.SingleAsync(x => x.CaseId == savedFlag.CaseId);
         Assert.Equal(_s.AcademicAdvisor.AccountId, opened.AdvisorId);
+        Assert.Equal("pending", opened.CurrentStage); // waits for the student to accept it
         Assert.Equal("high", opened.Severity);
         Assert.Equal("approved", (await db.Takeonrequests.SingleAsync()).Status);
     }

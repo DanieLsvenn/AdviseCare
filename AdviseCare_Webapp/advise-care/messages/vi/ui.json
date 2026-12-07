@@ -215,7 +215,8 @@
     "event": {
       "opened": "Đã gửi yêu cầu",
       "updated": "Cập nhật case",
-      "moved": "Chuyển sang {to}"
+      "moved": "Chuyển sang {to}",
+      "openedForYou": "Case được mở cho bạn"
     },
     "waitingFor": "{count, plural, =0 {Gửi hôm nay} other {Đã chờ # ngày}}",
     "aiHandlingTitle": "AdviseCare AI đang hỗ trợ case của bạn",
@@ -445,7 +446,9 @@
     "fileTypeError": "Không thể đính kèm {name}. Hãy dùng PDF, Word, Excel, PowerPoint, văn bản, CSV hoặc hình ảnh.",
     "fileEmptyError": "{name} là tệp rỗng.",
     "fileSizeError": "{name} lớn hơn 10 MB.",
-    "fileCountError": "Mỗi tin nhắn chỉ đính kèm tối đa {count} tệp."
+    "fileCountError": "Mỗi tin nhắn chỉ đính kèm tối đa {count} tệp.",
+    "awaitingStudentHint": "Hãy chấp nhận case trước. Bạn có thể nhắn cho cố vấn sau khi chấp nhận.",
+    "awaitingStudentStaffHint": "Sinh viên chưa chấp nhận case. Bạn có thể nhắn tin khi sinh viên chấp nhận."
   },
   "caseShared": {
     "titleStudent": "Dữ liệu bạn đã chia sẻ",
@@ -942,5 +945,32 @@
     "colPurpose": "Mục đích",
     "colStatus": "Trạng thái",
     "colAnsweredAt": "Trả lời lúc"
+  },
+  "caseInvitation": {
+    "title": "{advisor} muốn mở một case với bạn",
+    "body": "Case chỉ bắt đầu khi bạn chấp nhận. Trước đó cố vấn không thể đọc dữ liệu của bạn qua case này hay nhắn tin cho bạn ở đây. Nếu bạn từ chối, case sẽ đóng và cố vấn được thông báo.",
+    "accept": "Chấp nhận",
+    "decline": "Từ chối",
+    "cancel": "Hủy",
+    "acceptTitle": "Chấp nhận case này?",
+    "acceptBody": "{advisor} sẽ là cố vấn của bạn cho case này và có thể liên hệ với bạn. Việc chia sẻ dữ liệu bạn chọn riêng.",
+    "declineTitle": "Từ chối case này?",
+    "declineBody": "Case sẽ đóng và không mở lại được. {advisor} sẽ được thông báo.",
+    "declineReason": "Lý do (không bắt buộc)",
+    "declineReasonHint": "Cố vấn đọc lý do này cùng thông báo.",
+    "stage": "Chờ bạn trả lời",
+    "stageStaff": "Chờ sinh viên chấp nhận",
+    "whyOpened": "Lý do cố vấn mở case",
+    "advisorHint": "Chấp nhận case để bắt đầu làm việc với cố vấn này.",
+    "listHint": "{name} muốn mở case này · chấp nhận hoặc từ chối",
+    "staffTitle": "Đang chờ {name} chấp nhận case",
+    "staffBody": "Case bắt đầu khi sinh viên chấp nhận. Trước đó bạn không thể đọc dữ liệu của sinh viên qua case, nhắn tin hay chuyển tiếp case. Bạn có thể rút lại case.",
+    "withdraw": "Rút lại case",
+    "withdrawHint": "Đóng case trước khi sinh viên trả lời. Sinh viên sẽ được thông báo.",
+    "withdrawConfirmTitle": "Rút lại case này?",
+    "withdrawConfirmBody": "Case sẽ đóng và không mở lại được. Nếu cần, hãy mở case mới sau.",
+    "withdrawn": "Đã rút lại case.",
+    "neverAcceptedTitle": "Case này chưa từng được chấp nhận",
+    "neverAcceptedBody": "Sinh viên đã từ chối, hoặc case bị rút lại trước khi sinh viên trả lời, nên không mở lại được. Hãy mở case mới cho sinh viên nếu cần."
   }
 }

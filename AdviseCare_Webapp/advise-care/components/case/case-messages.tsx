@@ -38,6 +38,7 @@ export function CaseMessages({
   canWrite,
   closed = false,
   waitingForAdvisor = false,
+  awaitingStudent = false,
   aiHandled = false,
   onSent,
   className = "",
@@ -48,6 +49,8 @@ export function CaseMessages({
   canWrite: boolean;
   closed?: boolean;
   waitingForAdvisor?: boolean;
+  /** The case waits for the student to accept it: nobody writes until then. */
+  awaitingStudent?: boolean;
   aiHandled?: boolean;
   onSent?: () => void | Promise<void>;
   className?: string;
@@ -222,7 +225,9 @@ export function CaseMessages({
 
   const readOnlyHint = closed
     ? t("closedHint")
-    : waitingForAdvisor
+    : awaitingStudent
+      ? t(audience === "student" ? "awaitingStudentHint" : "awaitingStudentStaffHint")
+      : waitingForAdvisor
       ? t("waitingHint")
       : audience === "staff" && !canWrite
         ? t("readOnlyHint")

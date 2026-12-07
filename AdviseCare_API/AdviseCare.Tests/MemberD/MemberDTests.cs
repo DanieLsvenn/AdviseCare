@@ -46,7 +46,7 @@ public class CaseService_CreateAsync : IDisposable
         Assert.True(await db.Notifications.AnyAsync(n => n.AccountId == _s.ProgrammeHead.AccountId));
     }
 
-    [Fact(DisplayName = "UTCID02 N: academic advisor opens a case for a student (outreach) -> stage assigned to that advisor, student notified")]
+    [Fact(DisplayName = "UTCID02 N: academic advisor opens a case for a student (outreach) -> stage pending with that advisor until the student accepts, student notified")]
     public async Task UTCID02()
     {
         var r = await _sut.CreateAsync(_s.AcademicAdvisor.AccountId, new CaseReq.CreateCaseRequest
@@ -56,9 +56,10 @@ public class CaseService_CreateAsync : IDisposable
         using var db = _host.FreshDb();
         var c = await db.Cases.SingleAsync(x => x.CaseId == r.CaseId);
         Assert.Equal(_s.AcademicAdvisor.AccountId, c.AdvisorId);
-        Assert.Equal("assigned", c.CurrentStage);
+        Assert.Equal("pending", c.CurrentStage);
+        Assert.Equal("open", c.Status);
         Assert.Equal("high", c.Priority);
-        Assert.True(await db.Notifications.AnyAsync(n => n.AccountId == _s.Student.AccountId && n.Title == "An advisor would like to meet you"));
+        Assert.True(await db.Notifications.AnyAsync(n => n.AccountId == _s.Student.AccountId && n.Title == "An advisor would like to open a case with you"));
     }
 
     [Fact(DisplayName = "UTCID03 A: a wellbeing request naming a subject is refused")]

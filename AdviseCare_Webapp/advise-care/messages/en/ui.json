@@ -215,7 +215,8 @@
     "event": {
       "opened": "Request sent",
       "updated": "Case updated",
-      "moved": "Moved to {to}"
+      "moved": "Moved to {to}",
+      "openedForYou": "Case opened for you"
     },
     "waitingFor": "{count, plural, =0 {Sent today} one {Waiting # day so far} other {Waiting # days so far}}",
     "aiHandlingTitle": "AdviseCare AI is handling your case",
@@ -445,7 +446,9 @@
     "fileTypeError": "{name} cannot be attached. Use PDF, Word, Excel, PowerPoint, text, CSV or an image.",
     "fileEmptyError": "{name} is empty.",
     "fileSizeError": "{name} is larger than 10 MB.",
-    "fileCountError": "A message can carry at most {count} files."
+    "fileCountError": "A message can carry at most {count} files.",
+    "awaitingStudentHint": "Accept the case first. You can write to the advisor once you have accepted it.",
+    "awaitingStudentStaffHint": "The student has not accepted this case yet. You can write once they accept it."
   },
   "caseShared": {
     "titleStudent": "What you shared",
@@ -942,5 +945,32 @@
     "colPurpose": "Purpose",
     "colStatus": "Status",
     "colAnsweredAt": "Answered at"
+  },
+  "caseInvitation": {
+    "title": "{advisor} would like to open a case with you",
+    "body": "The case only starts if you accept it. Until then the advisor cannot read your data through this case or write to you here. If you decline, the case is closed and the advisor is told.",
+    "accept": "Accept",
+    "decline": "Decline",
+    "cancel": "Cancel",
+    "acceptTitle": "Accept this case?",
+    "acceptBody": "{advisor} becomes your advisor for this case and can contact you. You choose separately what data to share.",
+    "declineTitle": "Decline this case?",
+    "declineBody": "The case is closed and cannot be reopened. {advisor} is notified.",
+    "declineReason": "Reason (optional)",
+    "declineReasonHint": "The advisor reads this with the notification.",
+    "stage": "Waiting for your answer",
+    "stageStaff": "Waiting for the student",
+    "whyOpened": "Why the advisor opened this case",
+    "advisorHint": "Accept the case to start working with this advisor.",
+    "listHint": "{name} would like to open this case · accept or decline",
+    "staffTitle": "Waiting for {name} to accept this case",
+    "staffBody": "The case starts once the student accepts it. Until then you cannot read their data through it, write to them or refer it. You can withdraw it.",
+    "withdraw": "Withdraw case",
+    "withdrawHint": "Close the case before the student answers. The student is notified.",
+    "withdrawConfirmTitle": "Withdraw this case?",
+    "withdrawConfirmBody": "The case is closed and cannot be reopened. Open a new case if you need to later.",
+    "withdrawn": "Case withdrawn.",
+    "neverAcceptedTitle": "This case was never accepted",
+    "neverAcceptedBody": "The student declined it, or it was withdrawn before they answered, so it cannot be reopened. Open a new case for the student if needed."
   }
 }

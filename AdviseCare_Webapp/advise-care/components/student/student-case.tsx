@@ -8,6 +8,7 @@ import { ApiError } from "@/lib/api-contract";
 import { daysSince, formatDateTime } from "@/lib/format";
 import {
   byDate,
+  isAwaitingStudent,
   listOf,
   signerRole,
   type SignerRole,
@@ -21,6 +22,7 @@ import { CaseMessages } from "@/components/case/case-messages";
 import { CaseMeetups } from "@/components/case/case-meetups";
 import { CaseSharedData } from "@/components/case/case-shared-data";
 import { CaseProgress } from "@/components/case/case-progress";
+import { CaseInvitation } from "@/components/student/case-invitation";
 import { StudentCaseFeedback } from "@/components/case/case-feedback";
 import { Avatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
@@ -106,10 +108,14 @@ export function StudentCase({ caseId }: { caseId: string }) {
   }
 
   const matched = Boolean(record.advisorName);
+  const awaiting = isAwaitingStudent(record);
+  const openedForStudent = Boolean(record.openedBy) && record.openedBy !== record.studentId;
 
   return (
     <div className="flex flex-col gap-space-lg">
       {back}
+
+      {awaiting ? <CaseInvitation record={record} onAnswered={() => void load()} /> : null}
 
       {record.isAiHandled ? (
         <Notice tone="ontrack" icon="smart_toy" title={t("case.aiHandlingTitle")}>
@@ -160,7 +166,11 @@ export function StudentCase({ caseId }: { caseId: string }) {
               })}
             </p>
           </div>
-          <StatusValue field="currentStage" value={record.currentStage} />
+          <StatusValue
+            field="currentStage"
+            value={record.currentStage}
+            label={awaiting ? t("caseInvitation.stage") : undefined}
+          />
         </div>
         <CaseProgress className="mt-space-lg" stage={record.currentStage} />
       </header>
@@ -171,7 +181,9 @@ export function StudentCase({ caseId }: { caseId: string }) {
 
       <div className="grid gap-space-lg md:grid-cols-[minmax(0,1fr)_18rem]">
         <section className="rounded-lg border border-rule bg-paper p-space-lg">
-          <h2 className="text-base font-semibold text-text">{t("case.yourRequest")}</h2>
+          <h2 className="text-base font-semibold text-text">
+            {openedForStudent ? t("caseInvitation.whyOpened") : t("case.yourRequest")}
+          </h2>
           <p className="mt-space-sm whitespace-pre-line text-[0.9375rem] leading-7 text-text">
             {record.requestReason}
           </p>
@@ -195,7 +207,9 @@ export function StudentCase({ caseId }: { caseId: string }) {
                   ) : null}
                 </div>
               </div>
-              <p className="mt-space-md text-[0.8125rem] leading-5 text-text-muted">{t("case.meetHint")}</p>
+              <p className="mt-space-md text-[0.8125rem] leading-5 text-text-muted">
+                {awaiting ? t("caseInvitation.advisorHint") : t("case.meetHint")}
+              </p>
             </div>
           ) : (
             <div className="mt-space-sm">
@@ -214,9 +228,10 @@ export function StudentCase({ caseId }: { caseId: string }) {
         caseId={record.caseId}
         viewerId={record.studentId}
         audience="student"
-        canWrite={record.status !== "closed" && Boolean(record.advisorId)}
+        canWrite={record.status !== "closed" && Boolean(record.advisorId) && !awaiting}
         closed={record.status === "closed"}
         waitingForAdvisor={!record.advisorId}
+        awaitingStudent={awaiting}
         aiHandled={record.isAiHandled}
         onSent={() => load()}
       />
@@ -225,7 +240,7 @@ export function StudentCase({ caseId }: { caseId: string }) {
         caseId={record.caseId}
         viewerId={record.studentId}
         audience="student"
-        isParticipant={Boolean(record.advisorId)}
+        isParticipant={Boolean(record.advisorId) && !awaiting}
         stage={record.currentStage}
         closed={record.status === "closed"}
         onCaseChanged={() => void load()}
@@ -246,7 +261,7 @@ export function StudentCase({ caseId }: { caseId: string }) {
               at: item.changedAt,
               title:
                 item.fromStage === item.toStage
-                  ? t(`case.event.${item.toStage === "pending" ? "opened" : "updated"}`)
+                  ? t(`case.event.${item.toStage === "pending" ? (openedForStudent ? "openedForYou" : "opened") : "updated"}`)
                   : t("case.event.moved", {
                       to: t(`status.${item.toStage.toLowerCase()}`),
                     }),

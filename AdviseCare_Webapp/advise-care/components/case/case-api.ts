@@ -10,6 +10,7 @@ export interface CaseRecord {
   advisorId: string | null;
   advisorName: string;
   advisorEmail: string;
+  openedBy: string;
   openedByName: string;
   subjectCode: string;
   subjectName: string;
@@ -114,6 +115,7 @@ export function toCase(record: Record<string, unknown>): CaseRecord {
     advisorId: str(record.advisorId) || null,
     advisorName: str(record.advisorName ?? record.advisorFullName),
     advisorEmail: str(record.advisorEmail),
+    openedBy: str(record.openedBy),
     openedByName: str(record.openedByName ?? record.openedByFullName),
     subjectCode: str(record.subjectCode),
     subjectName: str(record.subjectName),
@@ -205,4 +207,14 @@ export function signerRole(
   if (entry.fromStage === "pending" && entry.toStage === "assigned") return "programmeHead";
   if (entry.changedBy && record.advisorId && entry.changedBy === record.advisorId) return "advisor";
   return undefined;
+}
+
+/**
+ * A case someone else opened for the student (an advisor's outreach, or a case
+ * opened from an indicator flag) waits in stage pending with its advisor until
+ * the student accepts it. A case the student asked for has no advisor while
+ * pending, so it never matches.
+ */
+export function isAwaitingStudent(record: Pick<CaseRecord, "advisorId" | "currentStage" | "status">): boolean {
+  return Boolean(record.advisorId) && record.currentStage === "pending" && record.status !== "closed";
 }

@@ -9,6 +9,7 @@ import { cn } from "@/lib/cn";
 import { formatDateTime } from "@/lib/format";
 import {
   byDate,
+  isAwaitingStudent,
   listOf,
   signerRole,
   str,
@@ -159,6 +160,10 @@ export function AdvisorCase({ caseId, viewerId }: { caseId: string; viewerId: st
   }
 
   const closed = record.currentStage === "closed";
+  // Opened by the advisor (or from a flag) and not accepted by the student yet: only withdrawing is possible
+  const awaiting = isAwaitingStudent(record);
+  // Declined by the student or withdrawn before they accepted: it was never opened, so it cannot be reopened
+  const neverAccepted = closed && history.some((item) => item.fromStage === "pending" && item.toStage === "closed");
   const ledgerLabels = {
     date: tu("ledger.date"),
     entry: tu("ledger.entry"),
@@ -197,11 +202,21 @@ export function AdvisorCase({ caseId, viewerId }: { caseId: string; viewerId: st
           </div>
           <div className="flex flex-wrap items-center gap-space-sm">
             <StatusValue field="priority" value={record.priority} />
-            <StatusValue field="currentStage" value={record.currentStage} />
+            <StatusValue
+              field="currentStage"
+              value={record.currentStage}
+              label={awaiting ? tu("caseInvitation.stageStaff") : undefined}
+            />
           </div>
         </div>
         <CaseProgress className="mt-space-lg" stage={record.currentStage} />
       </header>
+
+      {awaiting ? (
+        <Notice tone="attention" icon="hourglass_top" title={tu("caseInvitation.staffTitle", { name: record.studentName })}>
+          <p>{tu("caseInvitation.staffBody")}</p>
+        </Notice>
+      ) : null}
 
       {flash ? (
         <Notice
@@ -227,9 +242,10 @@ export function AdvisorCase({ caseId, viewerId }: { caseId: string; viewerId: st
           </section>
 
         <div className="flex flex-col gap-space-lg lg:[grid-area:shared]">
-          <CaseSharedData record={record} audience="staff" canReadValues={record.advisorId === viewerId} />
+          {/* Nothing of the student's data is read through the case until the student accepts it */}
+          {awaiting ? null : <CaseSharedData record={record} audience="staff" canReadValues={record.advisorId === viewerId} />}
           {/* Grade and attendance per subject, read for this case (only what the student consented under its purpose) */}
-          {record.advisorId === viewerId ? (
+          {record.advisorId === viewerId && !awaiting ? (
             <AcademicResultsView
               audience="staff"
               studentId={record.studentId}
@@ -249,8 +265,9 @@ export function AdvisorCase({ caseId, viewerId }: { caseId: string; viewerId: st
             caseId={record.caseId}
             viewerId={viewerId}
             audience="staff"
-            canWrite={!closed}
+            canWrite={!closed && !awaiting}
             closed={closed}
+            awaitingStudent={awaiting}
             className="lg:[grid-area:messages]"
           />
         ) : null}
@@ -270,7 +287,28 @@ export function AdvisorCase({ caseId, viewerId }: { caseId: string; viewerId: st
           aria-label={t("nextSteps")}
           className="flex flex-col gap-space-md lg:sticky lg:top-20 lg:[grid-area:rail] lg:self-start"
         >
-          {closed ? (
+          {neverAccepted ? (
+            <Notice tone="sealed" icon="block" title={tu("caseInvitation.neverAcceptedTitle")}>
+              <p>{tu("caseInvitation.neverAcceptedBody")}</p>
+            </Notice>
+          ) : awaiting ? (
+            <ActionCard icon="undo" title={tu("caseInvitation.withdraw")} hint={tu("caseInvitation.withdrawHint")} defaultOpen>
+              <ReasonForm
+                submitLabel={tu("caseInvitation.withdraw")}
+                onSubmit={async (reason) =>
+                  (await confirm({
+                    title: tu("caseInvitation.withdrawConfirmTitle"),
+                    body: tu("caseInvitation.withdrawConfirmBody"),
+                    confirmLabel: tu("caseInvitation.withdraw"),
+                    cancelLabel: tu("cancel"),
+                    destructive: true,
+                    icon: "undo",
+                  })) &&
+                  send(`Cases/${record.caseId}/stage`, "PUT", { toStage: "closed", reason }, tu("caseInvitation.withdrawn"))
+                }
+              />
+            </ActionCard>
+          ) : closed ? (
             <ActionCard icon="lock_open" title={t("reopen")} hint={t("reopenHint")} defaultOpen>
               <ReasonForm
                 submitLabel={t("reopen")}
@@ -333,7 +371,7 @@ export function AdvisorCase({ caseId, viewerId }: { caseId: string; viewerId: st
             />
           </ActionCard>
 
-          {!closed ? (
+          {!closed && !awaiting ? (
             <ActionCard plain icon="forward_to_inbox" title={t("refer")} hint={t("referHint")}>
               <ReferForm
                 onSubmit={async (toAccountId, referralReason, priority) =>
@@ -349,7 +387,7 @@ export function AdvisorCase({ caseId, viewerId }: { caseId: string; viewerId: st
             </ActionCard>
           ) : null}
 
-          {!closed ? (
+          {!closed && !awaiting ? (
             <ActionCard plain icon="swap_horiz" title={t("changeAdvisor")} hint={t("changeAdvisorHint")}>
               <ChangeAdvisorForm
                 onSubmit={async (proposedAdvisorId, reason) =>

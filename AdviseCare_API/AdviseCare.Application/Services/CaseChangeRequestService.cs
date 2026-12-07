@@ -183,6 +183,8 @@ namespace AdviseCare.Application.Services
                 throw new NotFoundException("Case not found.");
             if (caseRecord.Status == "closed")
                 throw new ConflictException("The case is closed.");
+            if (CaseService.IsAwaitingStudent(caseRecord))
+                throw new ConflictException("The student has not accepted this case yet.");
             if (caseRecord.AdvisorId == null)
                 throw new ConflictException("The case has no advisor yet; the Programme Head will match it.");
             if (request.ProposedAdvisorId == caseRecord.AdvisorId)

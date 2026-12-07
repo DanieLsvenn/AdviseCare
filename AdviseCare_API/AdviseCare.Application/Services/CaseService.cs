@@ -248,7 +248,8 @@ namespace AdviseCare.Application.Services
         // Create Case:
         // - a student requests support (WF3): stage pending, priority medium, no advisor; the chosen data attributes of the category's purpose
         //   are granted as consents and recorded on the case with the student's notes (CASE_ATTRIBUTE) in the same save; the Programme Heads are notified
-        // - an advisor opens a case for a student (EX3): stage assigned with the advisor; the student is notified with the advisor's contact information
+        // - an advisor opens a case for a student (EX3): stage pending with the advisor, waiting for the student to accept it (AcceptAsync / DeclineAsync);
+        //   until then the advisor cannot read the student's data through it or write to them; the student is notified
         public async Task<CreateCaseResponse> CreateAsync(Guid CreatorId, CreateCaseRequest request)
         {
             var creatorRoles = await GetRoleNamesAsync(CreatorId);
@@ -344,8 +345,8 @@ namespace AdviseCare.Application.Services
                 Status = "open"
             };
             _caseRepository.PrepareCreate(caseRecord);
-            AddStageHistory(caseRecord, CreatorId, isOutreach ? "assigned" : "pending",
-                isOutreach ? "Case opened by the advisor" : "Support requested by the student", now);
+            AddStageHistory(caseRecord, CreatorId, "pending",
+                isOutreach ? "Case opened by the advisor, waiting for the student to accept" : "Support requested by the student", now);
 
             if (sharedAttributeIds.Count > 0)
             {
@@ -376,8 +377,8 @@ namespace AdviseCare.Application.Services
             {
                 var advisor = await _accountRepository.GetByIdAsync(CreatorId);
                 await _activityLogService.LogAsync(CreatorId, "caseOpened", $"Opened a {category.CategoryName} case{subjectText} for {student.FullName}");
-                await _notificationService.NotifyAsync(student.AccountId, "An advisor would like to meet you",
-                    $"{advisor?.FullName} ({advisor?.Email}) opened a {category.CategoryName} case for you and would like to meet. Please contact them to arrange a meeting.",
+                await _notificationService.NotifyAsync(student.AccountId, "An advisor would like to open a case with you",
+                    $"{advisor?.FullName} ({advisor?.Email}) would like to support you with {category.CategoryName}{subjectText}: {requestReason}. Open the case to accept or decline it.",
                     $"/cases/{caseRecord.CaseId}");
             }
             else
@@ -623,6 +624,8 @@ namespace AdviseCare.Application.Services
                 throw new ConflictException("The case is closed.");
             if (caseRecord.AdvisorId == null)
                 throw new ConflictException("The case has no advisor yet. Use assign instead.");
+            if (IsAwaitingStudent(caseRecord))
+                throw new ConflictException("The student has not accepted this case yet.");
             if (caseRecord.AdvisorId == request.AdvisorId)
                 throw new ValidationException("The case is already handled by this advisor.");
             if (await HasPendingReferralAsync(CaseId))
@@ -759,11 +762,12 @@ namespace AdviseCare.Application.Services
         // closing sets status = closed and closedAt and notifies the student. Refused while a referral of the case is pending
         // Case state machine (Mermaid/Other/State Machine/State_1_Case): the stages an advisor may move a case to by hand, and the stages it may come from.
         // assigned and referred come from matching, reopening and referrals; referred -> assigned/contacted is the receiver returning the case (ReferralService).
+        // pending -> closed is the advisor withdrawing a case the student has not accepted yet (only a case with an advisor reaches this point).
         private static readonly Dictionary<string, string[]> AllowedStageMoves = new()
         {
             ["contacted"] = new[] { "assigned" },
             ["followUp"] = new[] { "contacted", "referred" },
-            ["closed"] = new[] { "assigned", "contacted", "followUp" }
+            ["closed"] = new[] { "pending", "assigned", "contacted", "followUp" }
         };
 
         public async Task<ChangeCaseStageResponse> ChangeStageAsync(Guid AdvisorId, Guid CaseId, ChangeCaseStageRequest request)
@@ -797,9 +801,14 @@ namespace AdviseCare.Application.Services
             {
                 await _meetupRequestService.CancelOpenMeetupsForCaseAsync(CaseId, AdvisorId, $"The case was closed: {reason}");
                 await _activityLogService.LogAsync(AdvisorId, "caseClosed", $"Closed the {caseRecord.SupportCategory.CategoryName} case of {caseRecord.Student.FullName}: {reason}");
-                await _notificationService.NotifyAsync(caseRecord.StudentId, "Your case has been closed",
-                    $"Your {caseRecord.SupportCategory.CategoryName} case was closed by {caseRecord.Advisor?.FullName}: {reason}. You can now rate the support you received on the case page.",
-                    $"/cases/{CaseId}");
+                if (fromStage == "pending")
+                    await _notificationService.NotifyAsync(caseRecord.StudentId, "An advisor withdrew a case",
+                        $"{caseRecord.Advisor?.FullName} withdrew the {caseRecord.SupportCategory.CategoryName} case they proposed to you: {reason}",
+                        $"/cases/{CaseId}");
+                else
+                    await _notificationService.NotifyAsync(caseRecord.StudentId, "Your case has been closed",
+                        $"Your {caseRecord.SupportCategory.CategoryName} case was closed by {caseRecord.Advisor?.FullName}: {reason}. You can now rate the support you received on the case page.",
+                        $"/cases/{CaseId}");
             }
             else
             {
@@ -830,6 +839,9 @@ namespace AdviseCare.Application.Services
             var caseRecord = await GetCaseForAdvisorAsync(AdvisorId, CaseId);
             if (caseRecord.Status != "closed")
                 throw new ConflictException("Only a closed case can be reopened.");
+            // A case closed before the student accepted it (declined or withdrawn) was never opened: open a new case instead
+            if (await _caseStageHistoryRepository.ExistsAsync(h => h.CaseId == CaseId && h.FromStage == "pending" && h.ToStage == "closed"))
+                throw new ConflictException("This case was never accepted by the student, so it cannot be reopened. Open a new case for the student instead.");
 
             var reason = request.Reason.Trim();
             if (reason.Length == 0)
@@ -862,6 +874,126 @@ namespace AdviseCare.Application.Services
                 Status = caseRecord.Status
             };
         }
+
+        // Accept Case: the student accepts a case an advisor opened for them (or one opened for them from an indicator flag); stage pending -> assigned.
+        // Like a support request, the student may share data attributes of the category's purpose with it (granted as consents in the same save).
+        // The advisor is notified and can now work on the case
+        public async Task<ChangeCaseStageResponse> AcceptAsync(Guid StudentId, Guid CaseId, AcceptCaseRequest request)
+        {
+            var caseRecord = await GetCaseForStudentAnswerAsync(StudentId, CaseId);
+            var category = caseRecord.SupportCategory;
+            var sharedAttributes = request.SharedAttributes
+                .Where(a => a.DataAttributeId != Guid.Empty)
+                .GroupBy(a => a.DataAttributeId)
+                .Select(g => g.First())
+                .ToList();
+            var sharedAttributeIds = sharedAttributes.Select(a => a.DataAttributeId).ToList();
+            if (sharedAttributes.Any(a => (a.ShareReason ?? string.Empty).Trim().Length > 1000))
+                throw new ValidationException("The note for a shared data attribute cannot exceed 1000 characters.");
+            if (sharedAttributeIds.Count > 0)
+            {
+                var purpose = await _consentPurposeRepository.GetByIdAsyncInclude(category.ConsentPurposeId, p => p.DataAttributes)
+                    ?? throw new NotFoundException("The consent purpose of this category was not found.");
+                if (purpose.Status != "active")
+                    throw new ValidationException($"Data cannot be shared for '{category.CategoryName}' right now because '{purpose.PurposeName}' is not active. Accept the case without shared data.");
+                var allowedIds = purpose.DataAttributes.Where(a => a.Status == "active").Select(a => a.DataAttributeId).ToHashSet();
+                if (sharedAttributeIds.Any(id => !allowedIds.Contains(id)))
+                    throw new ValidationException($"Only the data attributes of '{purpose.PurposeName}' can be shared with a '{category.CategoryName}' case.");
+            }
+
+            var now = DateTime.UtcNow;
+            AddStageHistory(caseRecord, StudentId, "assigned", "Accepted by the student", now);
+            _caseRepository.PrepareUpdate(caseRecord);
+            if (sharedAttributeIds.Count > 0)
+            {
+                var alreadyRecorded = (await _caseAttributeRepository.SearchAsync(a => a.CaseId == CaseId)).Select(a => a.DataAttributeId).ToHashSet();
+                foreach (var shared in sharedAttributes.Where(a => !alreadyRecorded.Contains(a.DataAttributeId)))
+                {
+                    var shareReason = (shared.ShareReason ?? string.Empty).Trim();
+                    _caseAttributeRepository.PrepareCreate(new CaseAttribute
+                    {
+                        CaseId = CaseId,
+                        DataAttributeId = shared.DataAttributeId,
+                        ShareReason = shareReason.Length == 0 ? null : shareReason,
+                        SharedAt = now
+                    });
+                }
+                // Saves the staged case change, its history and the shared attributes together with the consent rows (same DbContext, one save)
+                await _consentService.CreateAsync(StudentId, new CreateConsentRequest
+                {
+                    ConsentPurposeId = category.ConsentPurposeId,
+                    DataAttributeIds = sharedAttributeIds
+                });
+            }
+            await _caseRepository.SaveAsync();
+
+            await _activityLogService.LogAsync(StudentId, "caseAccepted",
+                $"Accepted the {category.CategoryName} case opened by {caseRecord.Advisor?.FullName}, sharing {sharedAttributeIds.Count} data attribute(s)");
+            await _notificationService.NotifyAsync(caseRecord.AdvisorId!.Value, "The student accepted your case",
+                $"{caseRecord.Student.FullName} accepted the {category.CategoryName} case. You can now contact them and work on it.",
+                $"/cases/{CaseId}");
+
+            return ToStageResponse(caseRecord);
+        }
+
+        // Decline Case: the student declines a case an advisor opened for them; stage pending -> closed, status closed (it cannot be reopened).
+        // The advisor is notified with the student's reason, if any
+        public async Task<ChangeCaseStageResponse> DeclineAsync(Guid StudentId, Guid CaseId, DeclineCaseRequest request)
+        {
+            var caseRecord = await GetCaseForStudentAnswerAsync(StudentId, CaseId);
+            var reason = (request.Reason ?? string.Empty).Trim();
+            if (reason.Length > 1000)
+                throw new ValidationException("The reason cannot exceed 1000 characters.");
+
+            var now = DateTime.UtcNow;
+            AddStageHistory(caseRecord, StudentId, "closed", reason.Length == 0 ? "Declined by the student" : $"Declined by the student: {reason}", now);
+            caseRecord.Status = "closed";
+            caseRecord.ClosedAt = now;
+            _caseRepository.PrepareUpdate(caseRecord);
+            await _caseRepository.SaveAsync();
+
+            var category = caseRecord.SupportCategory;
+            await _activityLogService.LogAsync(StudentId, "caseDeclined", $"Declined the {category.CategoryName} case opened by {caseRecord.Advisor?.FullName}");
+            await _notificationService.NotifyAsync(caseRecord.AdvisorId!.Value, "The student declined your case",
+                reason.Length == 0
+                    ? $"{caseRecord.Student.FullName} declined the {category.CategoryName} case."
+                    : $"{caseRecord.Student.FullName} declined the {category.CategoryName} case: {reason}",
+                $"/cases/{CaseId}");
+
+            return ToStageResponse(caseRecord);
+        }
+
+        // Helper: a case opened for the student by someone else (advisor outreach or an indicator flag) waits in stage pending with its advisor
+        // until the student accepts it. A case the student asked for has no advisor while pending, so this cannot match it.
+        public static bool IsAwaitingStudent(Case CaseRecord) =>
+            CaseRecord.AdvisorId != null && CaseRecord.CurrentStage == "pending" && CaseRecord.Status != "closed";
+
+        // Helper: only the case's own student answers it, and only while it waits for their answer
+        private async Task<Case> GetCaseForStudentAnswerAsync(Guid StudentId, Guid CaseId)
+        {
+            var caseRecord = await GetCaseAsync(CaseId);
+            if (caseRecord.StudentId != StudentId)
+                throw new NotFoundException("Case not found.");
+            if (!IsAwaitingStudent(caseRecord))
+                throw new ConflictException("This case is not waiting for your answer.");
+            return caseRecord;
+        }
+
+        private static ChangeCaseStageResponse ToStageResponse(Case caseRecord) => new()
+        {
+            CaseId = caseRecord.CaseId,
+            AdvisorId = caseRecord.AdvisorId,
+            StudentId = caseRecord.StudentId,
+            AdvisorEmail = caseRecord.Advisor?.Email ?? string.Empty,
+            AdvisorFullName = caseRecord.Advisor?.FullName ?? string.Empty,
+            CategoryName = caseRecord.SupportCategory.CategoryName,
+            StudentFullName = caseRecord.Student.FullName,
+            ClosedAt = caseRecord.ClosedAt,
+            CurrentStage = caseRecord.CurrentStage,
+            Priority = caseRecord.Priority,
+            Severity = caseRecord.Severity,
+            Status = caseRecord.Status
+        };
 
         // Change Case priority: the case's advisor, the Programme Head, or a Welfare Officer who received a referral of the case
         public async Task<ChangeCasePriorityResponse> ChangePriorityAsync(Guid CallerId, Guid CaseId, ChangeCasePriorityRequest request)

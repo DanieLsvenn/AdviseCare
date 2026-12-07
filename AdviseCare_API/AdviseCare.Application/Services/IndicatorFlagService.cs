@@ -440,7 +440,8 @@ namespace AdviseCare.Application.Services
         }
 
         // Open a Case from an Indicator flag: the Programme Head (directly, or by approving an advisor's take-on request) opens a case of the rule's
-        // support category for an advisor of its type: opened by the Programme Head, stage assigned (with its stage history row), the flag's subject,
+        // support category for an advisor of its type: opened by the Programme Head, stage pending with the advisor until the student accepts it
+        // (CaseService.AcceptAsync / DeclineAsync; with its stage history row), the flag's subject,
         // severity and priority, and the rule as the reason. The flag gets the case (status caseOpened); the other pending take-on requests are cancelled.
         // The student is told who will contact them, and the advisor is told about the case
         public async Task<OpenCaseFromIndicatorFlagResponse> OpenCaseAsync(Guid ProgrammeHeadId, Guid IndicatorFlagId, OpenCaseFromIndicatorFlagRequest request)
@@ -467,7 +468,7 @@ namespace AdviseCare.Application.Services
                 SupportCategoryId = category.SupportCategoryId,
                 RequestReason = $"Indicator flag '{f.Indicator.IndicatorName}'{subjectText} ({f.Term.TermName}): {f.Indicator.Description}",
                 OpenedAt = now,
-                CurrentStage = "assigned",
+                CurrentStage = "pending",
                 Priority = f.Priority,
                 Severity = f.Severity,
                 Status = "open"
@@ -478,10 +479,10 @@ namespace AdviseCare.Application.Services
                 CaseStageHistoryId = Guid.NewGuid(),
                 CaseId = caseRecord.CaseId,
                 ChangedBy = ProgrammeHeadId,
-                Reason = reason.Length == 0 ? $"Case opened from the indicator flag '{f.Indicator.IndicatorName}'" : reason,
+                Reason = (reason.Length == 0 ? $"Case opened from the indicator flag '{f.Indicator.IndicatorName}'" : reason) + ", waiting for the student to accept",
                 ChangedAt = now,
                 FromStage = "pending",
-                ToStage = "assigned"
+                ToStage = "pending"
             });
 
             f.CaseId = caseRecord.CaseId;
@@ -496,14 +497,14 @@ namespace AdviseCare.Application.Services
 
             await _activityLogService.LogAsync(ProgrammeHeadId, "caseOpenedFromFlag",
                 $"Opened a {category.CategoryName} case for {f.Student.FullName} from the flag '{f.Indicator.IndicatorName}'{subjectText} ({f.Term.TermName}) and assigned it to {advisor.FullName}");
-            await _notificationService.NotifyAsync(f.StudentId, "An advisor would like to meet you",
-                $"{advisor.FullName} ({advisor.Email}) will support you with {category.CategoryName}. Please contact them to arrange a meeting.",
+            await _notificationService.NotifyAsync(f.StudentId, "An advisor would like to open a case with you",
+                $"{advisor.FullName} ({advisor.Email}) would like to support you with {category.CategoryName}. Open the case to accept or decline it.",
                 $"/cases/{caseRecord.CaseId}");
             var isApproval = approved != null && approved.AdvisorId == advisor.AccountId;
             await _notificationService.NotifyAsync(advisor.AccountId, isApproval ? "Take-on request approved" : "New case assigned",
                 isApproval
-                    ? $"Your request was approved: a {category.CategoryName} case for {f.Student.FullName} ({f.Student.Email}) was opened for you from the flag '{f.Indicator.IndicatorName}'."
-                    : $"You have been assigned a {category.CategoryName} case for {f.Student.FullName} ({f.Student.Email}), opened from the flag '{f.Indicator.IndicatorName}'.",
+                    ? $"Your request was approved: a {category.CategoryName} case for {f.Student.FullName} ({f.Student.Email}) was opened for you from the flag '{f.Indicator.IndicatorName}'. It starts once the student accepts it."
+                    : $"You have been assigned a {category.CategoryName} case for {f.Student.FullName} ({f.Student.Email}), opened from the flag '{f.Indicator.IndicatorName}'. It starts once the student accepts it.",
                 $"/cases/{caseRecord.CaseId}");
             await NotifyCancelledAsync(cancelled, $"a case was opened for {advisor.FullName}");
 

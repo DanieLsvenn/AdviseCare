@@ -188,6 +188,8 @@ namespace AdviseCare.Application.Services
             }
             if (caseRecord.Status == "closed")
                 throw new ConflictException("The case is closed.");
+            if (CaseService.IsAwaitingStudent(caseRecord))
+                throw new ConflictException("The student has not accepted this case yet.");
             if (await _referralRepository.ExistsAsync(r => r.CaseId == caseRecord.CaseId && r.Status == "pending"))
                 throw new ConflictException("This case already has a referral waiting for an answer.");
             if (request.ToAccountId == CreatorId)

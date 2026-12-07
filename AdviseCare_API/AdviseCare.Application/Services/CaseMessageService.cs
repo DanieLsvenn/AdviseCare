@@ -207,6 +207,10 @@ namespace AdviseCare.Application.Services
             }
             if (caseRecord.Status == "closed")
                 throw new ConflictException("The case is closed. Messages can be written again if the advisor reopens it.");
+            if (CaseService.IsAwaitingStudent(caseRecord))
+                throw new ConflictException(isStudent
+                    ? "Accept the case first. You can write to the advisor once you have accepted it."
+                    : "The student has not accepted this case yet. You can write once they accept it.");
             if (isStudent && caseRecord.AdvisorId == null)
                 throw new ConflictException("Your case has no advisor yet. You can write once an advisor is assigned.");
 

@@ -6,7 +6,7 @@ import { Link } from "@/i18n/navigation";
 import { clientApiGet } from "@/lib/client-api";
 import { cn } from "@/lib/cn";
 import { daysSince, formatDate } from "@/lib/format";
-import { listOf, toCase, type CaseRecord } from "@/components/case/case-api";
+import { isAwaitingStudent, listOf, toCase, type CaseRecord } from "@/components/case/case-api";
 import { CaseProgress } from "@/components/case/case-progress";
 import { useRatedCaseIds } from "@/components/case/case-feedback";
 import { Button, ButtonLink } from "@/components/ui/button";
@@ -162,8 +162,9 @@ function RequestCard({ item, canRate = false }: { item: CaseRecord; canRate?: bo
   const tu = useTranslations("ui");
   const waited = daysSince(item.openedAt) ?? 0;
   const isClosed = item.currentStage === "closed";
-  const waiting = item.currentStage === "pending";
-  const matched = !waiting && !isClosed;
+  const awaiting = isAwaitingStudent(item);
+  const waiting = item.currentStage === "pending" && !awaiting;
+  const matched = !waiting && !isClosed && !awaiting;
 
   return (
     <li>
@@ -181,7 +182,12 @@ function RequestCard({ item, canRate = false }: { item: CaseRecord; canRate?: bo
           </div>
           <div className="flex flex-none items-center gap-space-sm">
             {canRate ? <StatusChip tone="attention" size="sm" icon="star" label={t("rate")} /> : null}
-            <StatusValue field="currentStage" value={item.currentStage} size="sm" />
+            <StatusValue
+              field="currentStage"
+              value={item.currentStage}
+              size="sm"
+              label={awaiting ? tu("caseInvitation.stage") : undefined}
+            />
           </div>
         </div>
 
@@ -189,7 +195,9 @@ function RequestCard({ item, canRate = false }: { item: CaseRecord; canRate?: bo
 
         <div className="mt-space-md flex items-center justify-between gap-space-md text-sm">
           <p className={cn("min-w-0 truncate", matched ? "text-text" : "text-text-muted")}>
-            {isClosed
+            {awaiting
+              ? tu("caseInvitation.listHint", { name: item.advisorName })
+              : isClosed
               ? t("closedOn", { date: formatDate(item.closedAt ?? item.openedAt) })
               : matched
                 ? item.advisorName
