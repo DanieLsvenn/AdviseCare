@@ -1,6 +1,7 @@
 using AdviseCare.Application.DTOs;
 using AdviseCare.Application.Interfaces.Services;
 using AdviseCare.Infrastructure.Configuration;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using System.Net.Http.Json;
 using System.Text.Json;
@@ -12,11 +13,16 @@ namespace AdviseCare.Infrastructure.Ai
     {
         private readonly HttpClient _httpClient;
         private readonly AiSettings _settings;
+        private readonly ILogger<GeminiAiProvider>? _logger;
 
-        public GeminiAiProvider(HttpClient httpClient, IOptions<AiSettings> settings)
+        public GeminiAiProvider(
+            HttpClient httpClient,
+            IOptions<AiSettings> settings,
+            ILogger<GeminiAiProvider>? logger = null)
         {
             _httpClient = httpClient;
             _settings = settings.Value;
+            _logger = logger;
             _httpClient.BaseAddress = new Uri("https://generativelanguage.googleapis.com/v1beta/");
             _httpClient.Timeout = TimeSpan.FromSeconds(Math.Clamp(_settings.TimeoutSeconds, 5, 120));
         }
@@ -27,13 +33,37 @@ namespace AdviseCare.Infrastructure.Ai
             if (string.IsNullOrWhiteSpace(_settings.ApiKey))
                 throw new AiProviderException("The AI provider API key is not configured.");
 
-            if (request.UseGoogleSearch || request.Attachments.Count > 0)
+            if (request.Attachments.Count > 0)
                 return await GenerateInteractionAsync(request);
+
+            if (request.UseGoogleSearch)
+            {
+                try
+                {
+                    return await GenerateInteractionAsync(request);
+                }
+                catch (AiProviderException exception)
+                {
+                    _logger?.LogWarning(exception, "Gemini Interactions failed; retrying without Google Search.");
+                }
+                catch (HttpRequestException exception)
+                {
+                    _logger?.LogWarning(exception, "Gemini Interactions request failed; retrying without Google Search.");
+                }
+                catch (TaskCanceledException exception)
+                {
+                    _logger?.LogWarning(exception, "Gemini Interactions request timed out; retrying without Google Search.");
+                }
+
+                return await GenerateContentAsync(request, googleSearchUnavailable: true);
+            }
 
             return await GenerateContentAsync(request);
         }
 
-        private async Task<AiProviderResponse> GenerateContentAsync(AiProviderRequest request)
+        private async Task<AiProviderResponse> GenerateContentAsync(
+            AiProviderRequest request,
+            bool googleSearchUnavailable = false)
         {
             using var message = new HttpRequestMessage(HttpMethod.Post, $"models/{Uri.EscapeDataString(_settings.Model)}:generateContent");
             message.Headers.TryAddWithoutValidation("x-goog-api-key", _settings.ApiKey);
@@ -41,7 +71,15 @@ namespace AdviseCare.Infrastructure.Ai
             {
                 system_instruction = new
                 {
-                    parts = new[] { new { text = request.SystemInstruction } }
+                    parts = new[]
+                    {
+                        new
+                        {
+                            text = googleSearchUnavailable
+                                ? $"{request.SystemInstruction} Google Search is unavailable for this reply. Do not claim to have searched or invent external links; answer from the supplied context and explain if current information cannot be verified."
+                                : request.SystemInstruction
+                        }
+                    }
                 },
                 contents = new[]
                 {

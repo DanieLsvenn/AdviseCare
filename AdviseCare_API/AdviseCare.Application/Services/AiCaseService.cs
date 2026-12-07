@@ -265,7 +265,7 @@ namespace AdviseCare.Application.Services
             }
             catch (ServiceUnavailableException)
             {
-                await BlockAndReturnAsync(CaseId, "Safety stop: AdviseCare AI was temporarily unavailable.");
+                await BlockAndReturnAsync(CaseId, "AdviseCare AI was temporarily unavailable; the case was returned to the human queue.");
                 return;
             }
 

@@ -409,15 +409,21 @@ public class AiCaseService_HandleStudentMessageAsync : IDisposable
         Assert.Null((await db.Cases.SingleAsync(x => x.CaseId == c.CaseId)).AdvisorId);
     }
 
-    [Fact(DisplayName = "UTCID04 A: provider failure -> safety stop, case returned to a person")]
+    [Fact(DisplayName = "UTCID04 A: provider failure -> case returned with an outage reason")]
     public async Task UTCID04()
     {
         var c = AiCase();
         _host.AiProvider.Failure = new AiProviderException("timeout");
-        await _sut.HandleStudentMessageAsync(c.CaseId, "When is the resit?");
+        await _sut.HandleStudentMessageAsync(c.CaseId, "Hello");
         using var db = _host.FreshDb();
         Assert.Null((await db.Cases.SingleAsync(x => x.CaseId == c.CaseId)).AdvisorId);
         Assert.Equal(0, await db.Casemessages.CountAsync(m => m.AuthorId == AiSystemAccount.AccountId));
+        var stageHistory = await db.Casestagehistories
+            .OrderByDescending(history => history.ChangedAt)
+            .FirstAsync(history => history.CaseId == c.CaseId);
+        Assert.Equal(
+            "AdviseCare AI was temporarily unavailable; the case was returned to the human queue.",
+            stageHistory.Reason);
     }
 
     [Fact(DisplayName = "UTCID05 B: a reply of 1001 characters is invalid -> not posted, AIREQUESTS failed, case returned")]
@@ -505,6 +511,37 @@ public class GeminiAiProvider_GoogleSearchAndAttachments
         Assert.Contains("Study guide", result.Text);
     }
 
+    [Fact]
+    public async Task Search_failure_retries_without_search_when_no_attachments_are_present()
+    {
+        const string responseJson = "{\"candidates\":[{\"content\":{\"parts\":[{\"text\":\"Hello! What would you like help with?\"}]}}],\"usageMetadata\":{\"promptTokenCount\":12,\"candidatesTokenCount\":18}}";
+        var handler = new SearchFallbackGeminiHandler(responseJson);
+        var provider = new GeminiAiProvider(
+            new HttpClient(handler),
+            Options.Create(new AiSettings { ApiKey = "test-key", Model = "test-model" }));
+
+        var result = await provider.GenerateAsync(new AiProviderRequest
+        {
+            Purpose = "aiReply",
+            SystemInstruction = "Be helpful.",
+            UserPrompt = "The student said hello.",
+            UseGoogleSearch = true
+        });
+
+        Assert.Equal(
+            new[] { "/v1beta/interactions", "/v1beta/models/test-model:generateContent" },
+            handler.RequestUris);
+        using var fallbackRequest = JsonDocument.Parse(handler.RequestBodies[1]);
+        var systemInstruction = fallbackRequest.RootElement
+            .GetProperty("system_instruction")
+            .GetProperty("parts")[0]
+            .GetProperty("text")
+            .GetString();
+        Assert.Contains("Google Search is unavailable", systemInstruction);
+        Assert.Contains("Do not claim to have searched or invent external links", systemInstruction);
+        Assert.Equal("Hello! What would you like help with?", result.Text);
+    }
+
     private sealed class CapturingGeminiHandler(string responseJson) : HttpMessageHandler
     {
         public string RequestBody { get; private set; } = string.Empty;
@@ -517,6 +554,31 @@ public class GeminiAiProvider_GoogleSearchAndAttachments
             return new HttpResponseMessage(HttpStatusCode.OK)
             {
                 Content = new StringContent(responseJson, Encoding.UTF8, "application/json")
+            };
+        }
+    }
+
+    private sealed class SearchFallbackGeminiHandler(string contentResponseJson) : HttpMessageHandler
+    {
+        public List<string> RequestUris { get; } = new();
+        public List<string> RequestBodies { get; } = new();
+
+        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            RequestUris.Add(request.RequestUri?.AbsolutePath ?? string.Empty);
+            RequestBodies.Add(await request.Content!.ReadAsStringAsync(cancellationToken));
+
+            if (request.RequestUri?.AbsolutePath.EndsWith("/interactions", StringComparison.Ordinal) == true)
+            {
+                return new HttpResponseMessage(HttpStatusCode.BadRequest)
+                {
+                    Content = new StringContent("{\"error\":{\"message\":\"Search is unavailable\"}}", Encoding.UTF8, "application/json")
+                };
+            }
+
+            return new HttpResponseMessage(HttpStatusCode.OK)
+            {
+                Content = new StringContent(contentResponseJson, Encoding.UTF8, "application/json")
             };
         }
     }
