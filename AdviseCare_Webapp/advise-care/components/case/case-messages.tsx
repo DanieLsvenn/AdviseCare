@@ -16,6 +16,7 @@ import { formatDateTime } from "@/lib/format";
 import { Button } from "@/components/ui/button";
 import { controlClass } from "@/components/ui/field";
 import { Icon } from "@/components/ui/icon";
+import { useConfirm } from "@/components/ui/confirm-dialog";
 import { EmptyState, ErrorState, SkeletonRows } from "@/components/ui/states";
 import { cn } from "@/lib/cn";
 
@@ -23,6 +24,7 @@ const MESSAGE_MAX = 1000;
 // Same limits as the API (CaseMessageService): checked here first so a wrong file never travels.
 const MAX_FILES = 5;
 const MAX_FILE_BYTES = 10 * 1024 * 1024;
+const MAX_AI_ATTACHMENT_BYTES = 10 * 1024 * 1024;
 const FILE_TYPES = [".pdf", ".doc", ".docx", ".xls", ".xlsx", ".ppt", ".pptx", ".txt", ".csv", ".png", ".jpg", ".jpeg", ".gif", ".webp"];
 
 /**
@@ -71,6 +73,7 @@ export function CaseMessages({
   const [summaryError, setSummaryError] = useState("");
   const [summaryCopied, setSummaryCopied] = useState(false);
   const fileInput = useRef<HTMLInputElement>(null);
+  const { confirm, element: confirmElement } = useConfirm();
 
   function addFiles(list: FileList | null) {
     if (!list?.length) return;
@@ -109,10 +112,35 @@ export function CaseMessages({
     return () => window.clearTimeout(timer);
   }, [load]);
 
+  async function confirmExternalLink(url: string) {
+    const accepted = await confirm({
+      title: t("externalLinkTitle"),
+      body: (
+        <p>
+          {t("externalLinkWarning")}{" "}
+          <span className="mt-1 block break-all font-mono text-[0.75rem] text-text">{url}</span>
+        </p>
+      ),
+      confirmLabel: t("externalLinkContinue"),
+      cancelLabel: t("externalLinkCancel"),
+      icon: "open_in_new",
+    });
+    if (accepted) window.open(url, "_blank", "noopener,noreferrer");
+  }
+
   async function send(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const messageText = draft.trim();
     if (!messageText || saving || !canWrite) return;
+    const consentedAiAttachments =
+      audience === "student" &&
+      aiHandled &&
+      files.length > 0 &&
+      new FormData(event.currentTarget).get("aiAttachmentConsent") === "on";
+    if (consentedAiAttachments && files.reduce((total, file) => total + file.size, 0) > MAX_AI_ATTACHMENT_BYTES) {
+      setSubmitError(t("aiAttachmentSizeError"));
+      return;
+    }
 
     setSaving(true);
     setSubmitError("");
@@ -126,6 +154,7 @@ export function CaseMessages({
         form.append("caseId", caseId);
         form.append("messageText", messageText);
         if (aiRequestId) form.append("aiRequestId", aiRequestId);
+        if (consentedAiAttachments) form.append("aiAttachmentConsent", "true");
         for (const file of files) form.append("files", file);
         body = form;
       }
@@ -287,7 +316,12 @@ export function CaseMessages({
                   </time>
                 </div>
                 <p className="mt-space-sm whitespace-pre-wrap break-words text-sm leading-6 text-text">
-                  {renderMessage(message.messageText)}
+                  {renderMessage(
+                    message.messageText,
+                    audience === "student" && message.origin === "ai"
+                      ? (url) => void confirmExternalLink(url)
+                      : undefined,
+                  )}
                 </p>
                 {message.attachments.length ? (
                   <ul className="mt-space-sm flex flex-wrap gap-1.5" aria-label={t("attachments")}>
@@ -382,7 +416,9 @@ export function CaseMessages({
                     type="button"
                     aria-label={`${t("removeFile")} ${file.name}`}
                     title={t("removeFile")}
-                    onClick={() => setFiles(files.filter((_, position) => position !== index))}
+                    onClick={() => {
+                      setFiles(files.filter((_, position) => position !== index));
+                    }}
                     className="inline-flex size-6 items-center justify-center rounded text-text-faint hover:bg-status-urgent-surface hover:text-red-ink"
                   >
                     <Icon name="close" className="text-[16px]" />
@@ -390,6 +426,22 @@ export function CaseMessages({
                 </li>
               ))}
             </ul>
+          ) : null}
+          {audience === "student" && aiHandled && files.length ? (
+            <div
+              key={`${caseId}:${files.map((file) => `${file.name}:${file.size}`).join("|")}`}
+              className="mt-space-sm rounded-md border border-rule bg-paper-tint p-space-sm"
+            >
+              <label className="flex items-start gap-2 text-[0.8125rem] leading-5 text-text">
+                <input
+                  type="checkbox"
+                  name="aiAttachmentConsent"
+                  className="mt-1"
+                />
+                <span>{t("aiAttachmentConsent")}</span>
+              </label>
+              <p className="mt-1 pl-6 text-[0.75rem] leading-5 text-text-muted">{t("aiAttachmentHint")}</p>
+            </div>
           ) : null}
           {fileError ? (
             <p role="alert" className="mt-1 text-[0.8125rem] text-red-ink">{fileError}</p>
@@ -424,6 +476,7 @@ export function CaseMessages({
           {readOnlyHint}
         </p>
       ) : null}
+      {confirmElement}
     </section>
   );
 }
@@ -457,12 +510,21 @@ function formatSize(bytes: number): string {
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }
 
-function renderMessage(message: string) {
+function renderMessage(message: string, onExternalLink?: (url: string) => void) {
   const parts = message.split(/(https?:\/\/[^\s]+)/g);
   return parts.map((part, index) =>
     /^https?:\/\//i.test(part) ? (
       <Fragment key={`${index}-${part}`}>
-        <a href={part} target="_blank" rel="noopener noreferrer" className="break-all text-ink underline underline-offset-2">
+        <a
+          href={part}
+          target="_blank"
+          rel="noopener noreferrer"
+          onClick={onExternalLink ? (event) => {
+            event.preventDefault();
+            onExternalLink(part);
+          } : undefined}
+          className="break-all text-ink underline underline-offset-2"
+        >
           {part}
         </a>
       </Fragment>

@@ -21,6 +21,7 @@ namespace AdviseCare.Application.Services
         private const string AdvisorAuthor = "advisor";
         private const int MaxFilesPerMessage = 5;
         private const int MaxFileBytes = 10 * 1024 * 1024;
+        private const int MaxAiAttachmentBytes = AiThreadAttachment.MaxTotalBytes;
 
         // Allowed extensions and the content type each is served with (the browser's own type is not trusted)
         private static readonly Dictionary<string, string> AllowedFileTypes = new(StringComparer.OrdinalIgnoreCase)
@@ -166,14 +167,20 @@ namespace AdviseCare.Application.Services
         // the other side is notified
         public async Task<CreateCaseMessageResponse> CreateAsync(Guid CreatorId, CreateCaseMessageRequest request)
         {
-            return await CreateMessageAsync(CreatorId, request.CaseId, request.MessageText, new List<IFormFile>(), request.AiRequestId);
+            return await CreateMessageAsync(CreatorId, request.CaseId, request.MessageText, new List<IFormFile>(), request.AiRequestId, false);
         }
 
         // Create Case message with files: same rules as a plain message, plus up to 5 files of 10 MB (documents and images);
         // the message and its files are saved together
         public async Task<CreateCaseMessageResponse> CreateWithFilesAsync(Guid CreatorId, CreateCaseMessageWithFilesRequest request)
         {
-            return await CreateMessageAsync(CreatorId, request.CaseId, request.MessageText, request.Files ?? new List<IFormFile>(), request.AiRequestId);
+            return await CreateMessageAsync(
+                CreatorId,
+                request.CaseId,
+                request.MessageText,
+                request.Files ?? new List<IFormFile>(),
+                request.AiRequestId,
+                request.AiAttachmentConsent);
         }
 
         // Download a file of a case message: the readers of the thread only (others get 404, so ids cannot be probed)
@@ -193,7 +200,13 @@ namespace AdviseCare.Application.Services
         }
 
         // Helper: write a message (and its files) on a case
-        private async Task<CreateCaseMessageResponse> CreateMessageAsync(Guid CreatorId, Guid CaseId, string MessageText, List<IFormFile> Files, Guid? AiRequestId)
+        private async Task<CreateCaseMessageResponse> CreateMessageAsync(
+            Guid CreatorId,
+            Guid CaseId,
+            string MessageText,
+            List<IFormFile> Files,
+            Guid? AiRequestId,
+            bool AiAttachmentConsent)
         {
             var caseRecord = await _caseRepository.GetByIdAsync(CaseId)
                 ?? throw new NotFoundException("Case not found.");
@@ -233,6 +246,12 @@ namespace AdviseCare.Application.Services
             }
 
             var files = await ReadFilesAsync(Files);
+            if (AiAttachmentConsent && (!isStudent || caseRecord.AdvisorId != AiSystemAccount.AccountId))
+                throw new ValidationException("Only a student on an AI-handled case can consent to AI attachment analysis.");
+            if (AiAttachmentConsent && files.Count == 0)
+                throw new ValidationException("Select at least one attachment before consenting to AI analysis.");
+            if (AiAttachmentConsent && files.Sum(file => (long)file.Content.Length) > MaxAiAttachmentBytes)
+                throw new ValidationException("Selected attachments exceed the 10 MB limit for AI analysis.");
 
             var message = new Casemessage
             {
@@ -272,7 +291,12 @@ namespace AdviseCare.Application.Services
                     ? $"Wrote a message on case {caseRecord.CaseId}"
                     : $"Wrote a message with {files.Count} file(s) on case {caseRecord.CaseId}: {string.Join(", ", files.Select(f => f.FileName))}");
             if (isStudent && caseRecord.AdvisorId == AiSystemAccount.AccountId)
-                await _aiCaseService.HandleStudentMessageAsync(CaseId, messageText);
+            {
+                if (AiAttachmentConsent)
+                    await _activityLogService.LogAsync(CreatorId, "aiAttachmentsConsentGranted",
+                        $"Consented to sending {files.Count} case attachment(s) to AI for analysis on case {caseRecord.CaseId}");
+                await _aiCaseService.HandleStudentMessageAsync(CaseId, messageText, message.CaseMessageId, AiAttachmentConsent);
+            }
             else if (isStudent)
                 await _notificationService.NotifyAsync(caseRecord.AdvisorId!.Value, "New message from your student",
                     "The student of one of your cases wrote a message. Open the case to read it and reply.",
