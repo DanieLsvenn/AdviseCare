@@ -14,6 +14,7 @@ const screens: Record<string, WorkspaceScreen> = {
   cases: "head.cases",
   reports: "head.reports",
   feedback: "head.feedback",
+  statistics: "head.statistics",
 };
 
 export default async function HeadWorkspacePage({

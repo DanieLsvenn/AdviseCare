@@ -136,7 +136,7 @@ namespace AdviseCare.Application.Services
             }).ToList();
         }
 
-        // Execute Erasure request: verify the withdrawal still stands, then destroy the attribute key and clear the values it protected (the audit trail stays)
+        // Execute Erasure request: verify the attribute is not granted under any purpose (State_7: refused with 409 and kept pending while it is shared again), then destroy the attribute key and clear the values it protected (the audit trail stays)
         public async Task<bool> ExecuteAsync(Guid StewardId, Guid ErasureRequestId)
         {
             var request = (await GetRequestsAsync(e => e.ErasureRequestId == ErasureRequestId)).FirstOrDefault()
@@ -144,8 +144,8 @@ namespace AdviseCare.Application.Services
 
             if (request.Status != "pending")
                 throw new ConflictException("This erasure has already been executed.");
-            if (request.Consent.Status != "withdrawn")
-                throw new ConflictException("The consent behind this request is no longer withdrawn, so the erasure cannot go ahead.");
+            // The request waits (stays pending) while the attribute is shared again under any purpose, the original consent included;
+            // once the student withdraws it everywhere again, the same request can be executed (no second request is queued).
             if (await _consentRepository.ExistsAsync(c =>
                     c.StudentId == request.Consent.StudentId &&
                     c.DataAttributeId == request.Consent.DataAttributeId &&

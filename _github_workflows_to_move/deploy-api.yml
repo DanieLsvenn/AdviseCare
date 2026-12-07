@@ -1,0 +1,68 @@
+# Deploys the API to MonsterASP with Web Deploy after CI passes on main (or by hand from the Actions tab).
+#
+# Set these repository secrets first (Settings > Secrets and variables > Actions):
+#   MONSTERASP_SITE      the website ID, e.g. site12345
+#   MONSTERASP_PASSWORD  the Web Deploy password (Control Panel > Websites > Deploy > "Visual Studio access")
+# Without them the job is skipped. The API's secrets are NOT deployed from here: keep them in the .env
+# next to the published app on the server (or in the host's environment variables). The deploy never
+# deletes files that are only on the server, so that .env stays.
+name: Deploy API (MonsterASP)
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-api
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: ${{ github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success' }}
+    runs-on: windows-latest
+    env:
+      SITE: ${{ secrets.MONSTERASP_SITE }}
+      PASSWORD: ${{ secrets.MONSTERASP_PASSWORD }}
+    steps:
+      - name: Check the deploy secrets
+        id: secrets
+        shell: pwsh
+        run: |
+          if ([string]::IsNullOrEmpty($env:SITE) -or [string]::IsNullOrEmpty($env:PASSWORD)) {
+            Write-Host "::warning::MONSTERASP_SITE or MONSTERASP_PASSWORD is not set, so nothing was deployed."
+            "ready=false" >> $env:GITHUB_OUTPUT
+          } else {
+            "ready=true" >> $env:GITHUB_OUTPUT
+          }
+      - uses: actions/checkout@v4
+        if: steps.secrets.outputs.ready == 'true'
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+      - uses: actions/setup-dotnet@v4
+        if: steps.secrets.outputs.ready == 'true'
+        with:
+          dotnet-version: 8.0.x
+      - name: Publish
+        if: steps.secrets.outputs.ready == 'true'
+        run: dotnet publish AdviseCare_API/AdviseCare.API/AdviseCare.API.csproj --configuration Release --output publish
+      - name: Web Deploy to MonsterASP
+        if: steps.secrets.outputs.ready == 'true'
+        shell: pwsh
+        run: |
+          $msdeploy = "C:\Program Files (x86)\IIS\Microsoft Web Deploy V3\msdeploy.exe"
+          if (-not (Test-Path $msdeploy)) { $msdeploy = "C:\Program Files\IIS\Microsoft Web Deploy V3\msdeploy.exe" }
+          $source = (Resolve-Path publish).Path
+          $url = "https://$($env:SITE).siteasp.net:8172/msdeploy.axd?site=$($env:SITE)"
+          & $msdeploy -verb:sync `
+            "-source:contentPath=$source" `
+            "-dest:contentPath=$($env:SITE),computerName=$url,userName=$($env:SITE),password=$($env:PASSWORD),authtype=Basic,includeAcls=False" `
+            -allowUntrusted `
+            -enableRule:AppOffline `
+            -enableRule:DoNotDeleteRule `
+            -disableLink:AppPoolExtension `
+            -disableLink:ContentExtension `
+            -disableLink:CertificateExtension
+          if ($LASTEXITCODE -ne 0) { throw "Web Deploy failed with exit code $LASTEXITCODE" }

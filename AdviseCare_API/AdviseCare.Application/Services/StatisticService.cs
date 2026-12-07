@@ -28,6 +28,7 @@ namespace AdviseCare.Application.Services
         private readonly IGenericRepository<Academicterm> _academicTermRepository;
         private readonly IGenericRepository<Faculty> _facultyRepository;
         private readonly IGenericRepository<Subject> _subjectRepository;
+        private readonly IGenericRepository<Supportgrant> _supportGrantRepository;
         private readonly IAccessGuardService _accessGuardService;
         private readonly IAttributeKeyService _attributeKeyService;
         private readonly IExcelWriter _excelWriter;
@@ -41,6 +42,7 @@ namespace AdviseCare.Application.Services
             IGenericRepository<Academicterm> academicTermRepository,
             IGenericRepository<Faculty> facultyRepository,
             IGenericRepository<Subject> subjectRepository,
+            IGenericRepository<Supportgrant> supportGrantRepository,
             IAccessGuardService accessGuardService,
             IAttributeKeyService attributeKeyService,
             IExcelWriter excelWriter,
@@ -53,6 +55,7 @@ namespace AdviseCare.Application.Services
             _academicTermRepository = academicTermRepository;
             _facultyRepository = facultyRepository;
             _subjectRepository = subjectRepository;
+            _supportGrantRepository = supportGrantRepository;
             _accessGuardService = accessGuardService;
             _attributeKeyService = attributeKeyService;
             _excelWriter = excelWriter;
@@ -144,7 +147,16 @@ namespace AdviseCare.Application.Services
                      c.Interventions.Any(i => i.Supportgrants.Any(g => g.IssuedAt >= start && g.IssuedAt < endExclusive)) ||
                      c.Externalreferrals.Any(e => e.ReferredAt >= start && e.ReferredAt < endExclusive) ||
                      c.Escalations.Any(e => e.EscalatedAt >= start && e.EscalatedAt < endExclusive)),
-                c => c.SupportCategory, c => c.Student.Faculty, c => c.Referrals, c => c.Interventions.Select(i => i.Supportgrants), c => c.Externalreferrals, c => c.Escalations);
+                c => c.SupportCategory, c => c.Student.Faculty, c => c.Referrals, c => c.Interventions, c => c.Externalreferrals, c => c.Escalations);
+
+            // EF Core cannot include a collection through Select, so the grants dated in the range are counted per case here
+            var interventionCaseIds = cases.SelectMany(c => c.Interventions).ToDictionary(i => i.InterventionId, i => i.CaseId);
+            var interventionIds = interventionCaseIds.Keys.ToList();
+            var grantCountByCase = (interventionIds.Count == 0
+                    ? new List<Supportgrant>()
+                    : await _supportGrantRepository.SearchAsync(g => interventionIds.Contains(g.InterventionId) && g.IssuedAt >= start && g.IssuedAt < endExclusive))
+                .GroupBy(g => interventionCaseIds[g.InterventionId])
+                .ToDictionary(g => g.Key, g => g.Count());
 
             return cases
                 .GroupBy(c => (c.SupportCategoryId, FacultyId: IsByFaculty ? c.Student.FacultyId : null))
@@ -166,7 +178,7 @@ namespace AdviseCare.Application.Services
                         InterventionCount = isSuppressed ? null : g.Sum(c => c.Interventions.Count(i => i.InterventionDate >= start && i.InterventionDate < endExclusive)),
                         ReferredCaseCount = isSuppressed ? null : g.Count(c => c.Referrals.Any(r => r.CreatedAt >= start && r.CreatedAt < endExclusive)),
                         StudentCount = isSuppressed ? null : studentCount,
-                        SupportGrantCount = isSuppressed ? null : g.SelectMany(c => c.Interventions).Sum(i => i.Supportgrants.Count(s => s.IssuedAt >= start && s.IssuedAt < endExclusive)),
+                        SupportGrantCount = isSuppressed ? null : g.Sum(c => grantCountByCase.GetValueOrDefault(c.CaseId)),
                         IsSuppressed = isSuppressed,
                         SupportType = category.SupportType
                     };

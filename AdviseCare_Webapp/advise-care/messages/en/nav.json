@@ -33,7 +33,8 @@
     "emergencyReviews": "Emergency access review",
     "attributes": "Data attributes",
     "consents": "Consent history",
-    "keys": "Encryption key status"
+    "keys": "Encryption key status",
+    "indicators": "Early-support indicators"
   },
   "student": {
     "profile": "My profile",
@@ -55,14 +56,17 @@
     "allCases": "All cases",
     "escalations": "Escalations",
     "studentsInNeed": "Students in need",
-    "feedback": "Feedback"
+    "feedback": "Feedback",
+    "statistics": "Statistics"
   },
   "welfare": {
     "referrals": "Incoming referrals",
     "cases": "Welfare casework",
     "externalServices": "External services",
     "externalReferrals": "External referrals",
-    "escalations": "Escalations"
+    "escalations": "Escalations",
+    "supportGrants": "Support grants",
+    "statistics": "Statistics"
   },
   "administrator": {
     "accounts": "Accounts & roles",

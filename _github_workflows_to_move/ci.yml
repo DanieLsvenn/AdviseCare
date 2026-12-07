@@ -1,0 +1,57 @@
+# AdviseCare CI: builds and tests the API and lints and builds the web app on every push and pull request.
+name: CI
+
+on:
+  push:
+    branches: [main, FinalReview, deploy]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  api:
+    name: API build and unit tests
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: AdviseCare_API
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+      - name: Restore
+        run: dotnet restore AdviseCare_API.sln
+      - name: Build
+        run: dotnet build AdviseCare_API.sln --configuration Release --no-restore
+      # The tests use an EF Core InMemory database and throwaway keys, so no secret or SQL Server is needed
+      - name: Unit tests
+        run: dotnet test AdviseCare.Tests/AdviseCare.Tests.csproj --configuration Release --no-build --logger "trx;LogFileName=unit-tests.trx" --results-directory TestResults
+      - name: Upload test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: unit-test-results
+          path: AdviseCare_API/TestResults
+
+  webapp:
+    name: Web app lint and build
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: AdviseCare_Webapp/advise-care
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          package_json_file: AdviseCare_Webapp/advise-care/package.json
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: AdviseCare_Webapp/advise-care/pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm lint
+      # The build only needs to know where the API is; no request is sent to it while building
+      - run: pnpm build
+        env:
+          ADVISECARE_API_BASE_URL: https://example.invalid/api

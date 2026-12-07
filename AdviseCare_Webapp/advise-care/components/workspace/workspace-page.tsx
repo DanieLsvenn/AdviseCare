@@ -14,7 +14,6 @@ import { StudentDataLedger } from "@/components/admin/student-data-ledger";
 import { WorkspaceTabs } from "@/components/workspace/workspace-tabs";
 import { SupportRequestForm } from "@/components/student/support-request-form";
 import { PageHeader } from "@/components/ui/page-header";
-import { Panel } from "@/components/ui/panel";
 import {
   getWorkspaceDefinitions,
   type WorkspaceScreen,
@@ -131,7 +130,7 @@ export async function WorkspacePage({
             fileName="advisecare-cases"
             extensionFromQuery={{
               queryKey: "format",
-              extensions: { pdf: "pdf" },
+              extensions: { csv: "csv", pdf: "pdf" },
               fallback: "xlsx",
             }}
             fields={reportFields(t)}
@@ -142,12 +141,66 @@ export async function WorkspacePage({
             fileName="advisecare-caseload-closure"
             extensionFromQuery={{
               queryKey: "format",
-              extensions: { pdf: "pdf" },
+              extensions: { csv: "csv", pdf: "pdf" },
               fallback: "xlsx",
             }}
             fields={reportFields(t)}
           />
         </>
+      ) : null}
+      {screen === "welfare.statistics" || screen === "head.statistics" ? (
+        <ApiDownloadForm
+          title={t("exportWelfareStatistics")}
+          path="Statistics/welfare/export"
+          fileName="advisecare-welfare-statistics"
+          extensionFromQuery={{
+            queryKey: "format",
+            extensions: { csv: "csv", pdf: "pdf" },
+            fallback: "xlsx",
+          }}
+          fields={[
+            { key: "from", label: t("from"), type: "date", required: true },
+            { key: "to", label: t("to"), type: "date", required: true },
+            { key: "isByFaculty", label: t("isByFaculty"), type: "checkbox" },
+            formatField(t),
+          ]}
+        />
+      ) : null}
+      {screen === "head.statistics" ? (
+        <ApiDownloadForm
+          title={t("exportCohortStatistics")}
+          path="Statistics/cohort/export"
+          fileName="advisecare-cohort-data"
+          extensionFromQuery={{
+            queryKey: "format",
+            extensions: { csv: "csv", pdf: "pdf" },
+            fallback: "xlsx",
+          }}
+          fields={[
+            {
+              key: "dataAttributeId",
+              label: t("dataAttributeName"),
+              type: "select",
+              required: true,
+              optionsFrom: { path: "DataAttributes", valueKey: "dataAttributeId", labelKeys: ["attributeName"], match: { status: "active" } },
+            },
+            {
+              key: "termId",
+              label: t("term"),
+              type: "select",
+              required: true,
+              optionsFrom: { path: "AcademicTerms", valueKey: "termId", labelKeys: ["termName"] },
+            },
+            {
+              key: "subjectId",
+              label: t("subject"),
+              type: "select",
+              optionsFrom: { path: "Subjects", valueKey: "subjectId", labelKeys: ["subjectCode", "subjectName"] },
+            },
+            { key: "isByFaculty", label: t("isByFaculty"), type: "checkbox" },
+            formatField(t),
+          ]}
+        />
       ) : null}
       {definitions.map((definition, index) => (
         <ApiWorkspace
@@ -170,23 +223,6 @@ function beforeList(screen: WorkspaceScreen) {
   return undefined;
 }
 
-export async function UnavailableFeaturePage() {
-  const t = await getTranslations("workspace");
-  return (
-    <div className="flex flex-col gap-space-lg">
-      <PageHeader
-        title={t("statistics")}
-        description={t("statisticsUnavailable")}
-      />
-      <Panel className="p-space-lg">
-        <p className="font-body-md text-body-md text-on-surface-variant">
-          {t("noBackendFeature")}
-        </p>
-      </Panel>
-    </div>
-  );
-}
-
 function textField(
   t: Awaited<ReturnType<typeof getTranslations<"workspace">>>,
   key: "fromDate" | "toDate",
@@ -195,21 +231,29 @@ function textField(
   return { key, label: t(key), type };
 }
 
+function formatField(
+  t: Awaited<ReturnType<typeof getTranslations<"workspace">>>,
+): WorkspaceField {
+  return {
+    key: "format",
+    label: t("format"),
+    type: "select",
+    required: true,
+    options: [
+      { label: t("xlsx"), value: "xlsx" },
+      { label: t("csv"), value: "csv" },
+      { label: t("pdf"), value: "pdf" },
+    ],
+  };
+}
+
 function reportFields(
   t: Awaited<ReturnType<typeof getTranslations<"workspace">>>,
 ): WorkspaceField[] {
   return [
     { key: "from", label: t("from"), type: "date", required: true },
     { key: "to", label: t("to"), type: "date", required: true },
-    {
-      key: "format",
-      label: t("format"),
-      type: "select",
-      required: true,
-      options: [
-        { label: t("xlsx"), value: "xlsx" },
-        { label: t("pdf"), value: "pdf" },
-      ],
-    },
+    // Excel, CSV and PDF, as the export API offers (UC-58, DEF-10)
+    formatField(t),
   ];
 }

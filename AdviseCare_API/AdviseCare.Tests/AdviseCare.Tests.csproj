@@ -29,4 +29,9 @@
     <ProjectReference Include="..\AdviseCare.Domain\AdviseCare.Domain.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <!-- The mock transcript PDFs of the repository, used by the transcript import tests -->
+    <None Include="..\..\Documentation\AdviseCare_Mock_Data\Transcripts\*.pdf" Link="TestData\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
 </Project>

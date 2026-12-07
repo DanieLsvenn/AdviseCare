@@ -619,11 +619,12 @@ function useSubmit() {
   return { pending, run };
 }
 
+// The case state machine (State_1_Case): the API refuses any other move (409)
 const NEXT_STAGES: Record<string, string[]> = {
-  assigned: ["contacted", "followUp", "closed"],
+  assigned: ["contacted", "closed"],
   contacted: ["followUp", "closed"],
-  followUp: ["contacted", "closed"],
-  referred: ["contacted", "followUp", "closed"],
+  followUp: ["closed"],
+  referred: ["followUp"],
 };
 
 function StageForm({
@@ -638,10 +639,11 @@ function StageForm({
 }) {
   const t = useTranslations("ui.advisorCase");
   const tu = useTranslations("ui");
-  const options = NEXT_STAGES[current] ?? ["contacted", "followUp", "closed"];
+  const options = NEXT_STAGES[current] ?? [];
   const [toStage, setToStage] = useState(options[0] ?? "contacted");
   const [reason, setReason] = useState("");
   const { pending, run } = useSubmit();
+  if (options.length === 0) return null;
 
   return (
     <form

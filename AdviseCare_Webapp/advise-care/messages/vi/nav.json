@@ -33,7 +33,8 @@
     "emergencyReviews": "Duyệt truy cập khẩn cấp",
     "attributes": "Thuộc tính dữ liệu",
     "consents": "Lịch sử đồng ý",
-    "keys": "Trạng thái khóa mã hóa"
+    "keys": "Trạng thái khóa mã hóa",
+    "indicators": "Chỉ báo hỗ trợ sớm"
   },
   "student": {
     "profile": "Hồ sơ của tôi",
@@ -55,14 +56,17 @@
     "allCases": "Tất cả case",
     "escalations": "Yêu cầu chuyển cấp",
     "studentsInNeed": "Sinh viên cần hỗ trợ",
-    "feedback": "Đánh giá"
+    "feedback": "Đánh giá",
+    "statistics": "Thống kê"
   },
   "welfare": {
     "referrals": "Yêu cầu được chuyển đến",
     "cases": "Xử lý công tác sinh viên",
     "externalServices": "Dịch vụ bên ngoài",
     "externalReferrals": "Giới thiệu ra ngoài",
-    "escalations": "Chuyển cấp trên"
+    "escalations": "Chuyển cấp trên",
+    "supportGrants": "Khoản hỗ trợ",
+    "statistics": "Thống kê"
   },
   "administrator": {
     "accounts": "Tài khoản và vai trò",

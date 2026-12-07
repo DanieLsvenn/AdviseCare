@@ -70,6 +70,7 @@ builder.Services.AddScoped<IProgrammeService, ProgrammeService>();
 builder.Services.AddScoped<IAcademicTermService, AcademicTermService>();
 builder.Services.AddScoped<ISubjectService, SubjectService>();
 builder.Services.AddScoped<IIndicatorFlagService, IndicatorFlagService>();
+builder.Services.AddScoped<IIndicatorService, IndicatorService>();
 builder.Services.AddScoped<IAiAssistService, AiAssistService>();
 builder.Services.AddScoped<IAiCaseService, AiCaseService>();
 

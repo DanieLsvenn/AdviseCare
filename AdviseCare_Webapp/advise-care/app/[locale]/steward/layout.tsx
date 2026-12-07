@@ -42,6 +42,7 @@ export default async function StewardLayout({
       icon: "gavel",
     },
     { href: "/steward/keys", label: t("steward.keys"), icon: "key" },
+    { href: "/steward/indicators", label: t("steward.indicators"), icon: "crisis_alert" },
   ];
 
   return (

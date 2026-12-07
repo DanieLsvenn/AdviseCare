@@ -504,8 +504,19 @@ namespace AdviseCare.Application.Services
                     k.StudentId == consent.StudentId &&
                     k.DataAttributeId == consent.DataAttributeId &&
                     k.Status == "active");
-                if (key == null || await _erasureRequestRepository.ExistsAsync(e => e.AttributeKeyId == key.AttributeKeyId && e.Status == "pending"))
+                if (key == null)
                     continue;
+                // A request is already waiting for this key (it was held while the attribute was shared again):
+                // point it at the latest withdrawal so the Steward sees why it can now go ahead, and notify again
+                var waiting = await _erasureRequestRepository.FirstOrDefaultAsync(e => e.AttributeKeyId == key.AttributeKeyId && e.Status == "pending");
+                if (waiting != null)
+                {
+                    waiting.ConsentId = consent.ConsentId;
+                    waiting.RequestedAt = DateTime.UtcNow;
+                    _erasureRequestRepository.PrepareUpdate(waiting);
+                    queued++;
+                    continue;
+                }
 
                 _erasureRequestRepository.PrepareCreate(new Erasurerequest
                 {

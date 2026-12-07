@@ -1,5 +1,4 @@
-using AdviseCare.Application.Interfaces.Repository;
-using AdviseCare.Domain.Models;
+using AdviseCare.Application.Interfaces.Services;
 
 namespace AdviseCare.API.BackgroundServices
 {
@@ -48,17 +47,10 @@ namespace AdviseCare.API.BackgroundServices
         private async Task MarkOverdueReferralsAsync()
         {
             await using var scope = _serviceScopeFactory.CreateAsyncScope();
-            var repository = scope.ServiceProvider.GetRequiredService<IGenericRepository<Externalreferral>>();
-            var now = DateTime.UtcNow;
-            var dueReferrals = await repository.SearchAsync(r =>
-                !r.IsOverdue && r.Status == "sent" && r.FollowUpDueAt != null && r.FollowUpDueAt <= now);
-            if (dueReferrals.Count == 0)
-                return;
-
-            foreach (var referral in dueReferrals)
-                referral.IsOverdue = true;
-            await repository.SaveAsync();
-            _logger.LogInformation("Marked {Count} external referral(s) overdue.", dueReferrals.Count);
+            var externalReferralService = scope.ServiceProvider.GetRequiredService<IExternalReferralService>();
+            var marked = await externalReferralService.MarkOverdueAsync(DateTime.UtcNow);
+            if (marked > 0)
+                _logger.LogInformation("Marked {Count} external referral(s) overdue.", marked);
         }
     }
 }

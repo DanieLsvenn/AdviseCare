@@ -1,4 +1,4 @@
-using AdviseCare.Application.Contracts.Requests.Case;
+﻿using AdviseCare.Application.Contracts.Requests.Case;
 using AdviseCare.Application.Contracts.Requests.Consent;
 using AdviseCare.Application.Contracts.Responses.Case;
 using AdviseCare.Application.DTOs;
@@ -757,6 +757,15 @@ namespace AdviseCare.Application.Services
 
         // Change Case stage: the case's advisor moves it to contacted, followUp or closed with a reason (written to the stage history);
         // closing sets status = closed and closedAt and notifies the student. Refused while a referral of the case is pending
+        // Case state machine (Mermaid/Other/State Machine/State_1_Case): the stages an advisor may move a case to by hand, and the stages it may come from.
+        // assigned and referred come from matching, reopening and referrals; referred -> assigned/contacted is the receiver returning the case (ReferralService).
+        private static readonly Dictionary<string, string[]> AllowedStageMoves = new()
+        {
+            ["contacted"] = new[] { "assigned" },
+            ["followUp"] = new[] { "contacted", "referred" },
+            ["closed"] = new[] { "assigned", "contacted", "followUp" }
+        };
+
         public async Task<ChangeCaseStageResponse> ChangeStageAsync(Guid AdvisorId, Guid CaseId, ChangeCaseStageRequest request)
         {
             var caseRecord = await GetCaseForAdvisorAsync(AdvisorId, CaseId);
@@ -766,6 +775,8 @@ namespace AdviseCare.Application.Services
                 throw new ValidationException($"The case is already at stage {request.ToStage}.");
             if (await HasPendingReferralAsync(CaseId))
                 throw new ConflictException("A referral of this case is waiting for an answer.");
+            if (!AllowedStageMoves.TryGetValue(request.ToStage, out var fromStages) || !fromStages.Contains(caseRecord.CurrentStage))
+                throw new ConflictException($"A case at stage {caseRecord.CurrentStage} cannot be moved to {request.ToStage}.");
 
             var reason = request.Reason.Trim();
             if (reason.Length == 0)

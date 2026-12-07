@@ -11,6 +11,7 @@ const screens: Record<string, WorkspaceScreen> = {
   erasure: "steward.erasure",
   "emergency-reviews": "steward.emergency",
   keys: "steward.keys",
+  indicators: "steward.indicators",
 };
 
 export default async function StewardWorkspacePage({

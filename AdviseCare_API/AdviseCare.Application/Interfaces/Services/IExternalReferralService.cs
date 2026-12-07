@@ -12,5 +12,6 @@ namespace AdviseCare.Application.Interfaces.Services
         Task<CreateExternalReferralResponse> CreateAsync(Guid CreatorId, CreateExternalReferralRequest request);
         Task<UpdateExternalReferralResponse> UpdateAsync(Guid ExternalReferralId, UpdateExternalReferralRequest request);
         Task<CloseExternalReferralResponse> CloseAsync(Guid ExternalReferralId);
+        Task<int> MarkOverdueAsync(DateTime Now);
     }
 }

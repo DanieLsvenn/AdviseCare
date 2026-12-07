@@ -16,9 +16,11 @@ export default async function WelfareLayout({
   const navItems: NavItem[] = [
     { href: "/welfare/referrals", label: t("welfare.referrals"), icon: "inbox" },
     { href: "/welfare/cases", label: t("welfare.cases"), icon: "payments" },
+    { href: "/welfare/support-grants", label: t("welfare.supportGrants"), icon: "volunteer_activism" },
     { href: "/welfare/external-referrals", label: t("welfare.externalReferrals"), icon: "outbound" },
     { href: "/welfare/external-services", label: t("welfare.externalServices"), icon: "store" },
     { href: "/welfare/escalations", label: t("welfare.escalations"), icon: "priority_high" },
+    { href: "/welfare/statistics", label: t("welfare.statistics"), icon: "bar_chart" },
   ];
 
   return (

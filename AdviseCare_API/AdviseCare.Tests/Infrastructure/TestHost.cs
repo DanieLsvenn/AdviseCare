@@ -15,6 +15,7 @@ using AdviseCare.Infrastructure.Security;
 using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
+using Microsoft.EntityFrameworkCore.Storage;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -31,12 +32,17 @@ public sealed class TestHost : IDisposable
 
     public FakeAiProvider AiProvider { get; } = new();
     public RecordingEmailService Email { get; } = new();
+    public FakeGoogleTokenValidator Google { get; } = new();
     public AiSettings AiSettings { get; } = new() { Enabled = true, ApiKey = "test-key", Model = "fake-model" };
 
-    public TestHost(Action<AiSettings>? configureAi = null)
+    // One in-memory store for all hosts, so two hosts given the same databaseName see the same data
+    // (used to read data written under one master key configuration with another one)
+    private static readonly InMemoryDatabaseRoot SharedRoot = new();
+
+    public TestHost(Action<AiSettings>? configureAi = null, Action<EncryptionSettings>? configureEncryption = null, string? databaseName = null)
     {
         configureAi?.Invoke(AiSettings);
-        var dbName = "AdviseCareTest-" + Guid.NewGuid();
+        var dbName = databaseName ?? "AdviseCareTest-" + Guid.NewGuid();
         var services = new ServiceCollection();
 
         var config = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
@@ -49,7 +55,7 @@ public sealed class TestHost : IDisposable
         services.AddSingleton<IConfiguration>(config);
 
         services.AddDbContext<AdviseCareContext>(o => o
-            .UseInMemoryDatabase(dbName)
+            .UseInMemoryDatabase(dbName, SharedRoot)
             .ConfigureWarnings(w => w.Ignore(InMemoryEventId.TransactionIgnoredWarning)));
         services.AddScoped(typeof(IGenericRepository<>), typeof(GenericRepository<>));
         services.AddSingleton<IHttpContextAccessor, HttpContextAccessor>();
@@ -68,6 +74,7 @@ public sealed class TestHost : IDisposable
         services.AddScoped<IAcademicTermService, AcademicTermService>();
         services.AddScoped<ISubjectService, SubjectService>();
         services.AddScoped<IIndicatorFlagService, IndicatorFlagService>();
+        services.AddScoped<IIndicatorService, IndicatorService>();
         services.AddScoped<IAiAssistService, AiAssistService>();
         services.AddScoped<IAiCaseService, AiCaseService>();
         // Member B
@@ -101,6 +108,7 @@ public sealed class TestHost : IDisposable
         services.AddScoped<ICaseChangeRequestService, CaseChangeRequestService>();
         services.AddScoped<IReportService, ReportService>();
         services.AddScoped<IStatisticService, StatisticService>();
+        services.AddScoped<ICaseFeedbackService, CaseFeedbackService>();
 
         // Security and encryption: real implementations with test keys
         services.AddScoped<IPasswordHasher, PasswordHasher>();
@@ -109,6 +117,7 @@ public sealed class TestHost : IDisposable
         {
             s.MasterKeys = new Dictionary<string, string> { ["1"] = Convert.ToBase64String(Enumerable.Range(1, 32).Select(i => (byte)i).ToArray()) };
             s.CurrentVersion = 1;
+            configureEncryption?.Invoke(s);
         });
         services.AddScoped<IDataEncryptor, AesGcmDataEncryptor>();
 
@@ -122,7 +131,7 @@ public sealed class TestHost : IDisposable
         // External systems: fakes
         services.AddSingleton<IEmailService>(Email);
         services.AddSingleton<IStorageService, FakeStorageService>();
-        services.AddSingleton<IGoogleTokenValidator, FakeGoogleTokenValidator>();
+        services.AddSingleton<IGoogleTokenValidator>(Google);
         services.AddSingleton<IAiProvider>(AiProvider);
         services.AddSingleton(Microsoft.Extensions.Options.Options.Create(AiSettings));
         services.AddScoped<IAiService, AiService>();
@@ -151,7 +160,8 @@ public sealed class TestHost : IDisposable
 public sealed class RecordingEmailService : IEmailService
 {
     public List<(string To, string Title)> Sent { get; } = new();
-    public Task SendAccountLinkingEmailAsync(string toEmail, string fullName, string token) { Sent.Add((toEmail, "linking")); return Task.CompletedTask; }
+    public Dictionary<string, string> LinkingTokens { get; } = new();
+    public Task SendAccountLinkingEmailAsync(string toEmail, string fullName, string token) { Sent.Add((toEmail, "linking")); LinkingTokens[toEmail] = token; return Task.CompletedTask; }
     public Task SendPasswordResetEmailAsync(string toEmail, string fullName, string token) { Sent.Add((toEmail, "reset")); return Task.CompletedTask; }
     public Task SendNotificationEmailAsync(string toEmail, string fullName, string title, string message, string? redirectUrl) { Sent.Add((toEmail, title)); return Task.CompletedTask; }
 }
@@ -161,9 +171,12 @@ public sealed class FakeStorageService : IStorageService
     public Task<string> UploadAvatarAsync(Stream content, string path, string contentType) => Task.FromResult("https://storage.test/" + path);
 }
 
+// Stands in for Google Identity: a test sets the Google user an ID token stands for; with none set, every token is refused
 public sealed class FakeGoogleTokenValidator : IGoogleTokenValidator
 {
-    public Task<GoogleUserInfo> ValidateAsync(string idToken) => throw new InvalidOperationException("Google sign-in is not used in these tests.");
+    public GoogleUserInfo? User { get; set; }
+    public Task<GoogleUserInfo> ValidateAsync(string idToken) =>
+        User != null && idToken == "valid-google-token" ? Task.FromResult(User) : throw new InvalidOperationException("Invalid Google token.");
 }
 
 // Stands in for Gemini. Each test sets the reply text or the failure; the prompts it received are kept so a test can

@@ -21,6 +21,7 @@ export default async function HeadLayout({
     { href: "/head/cases", label: t("head.allCases"), icon: "folder_open" },
     { href: "/head/advisor-workload", label: t("head.workload"), icon: "balance" },
     { href: "/head/reports", label: t("head.reports"), icon: "description" },
+    { href: "/head/statistics", label: t("head.statistics"), icon: "bar_chart" },
     { href: "/head/feedback", label: t("head.feedback"), icon: "star" },
   ];
 

@@ -52,6 +52,10 @@ export type WorkspaceScreen =
   | "steward.erasure"
   | "steward.emergency"
   | "steward.keys"
+  | "steward.indicators"
+  | "welfare.supportGrants"
+  | "welfare.statistics"
+  | "head.statistics"
   | "head.matching"
   | "head.cases"
   | "head.changeRequests"
@@ -219,7 +223,8 @@ export function getWorkspaceDefinitions(
     path: "ExternalServices",
     valueKey: "externalServiceId",
     labelKeys: ["serviceName"],
-    match: { status: "active" },
+    // The API sends isActive (bool), not a status string (DEF-07)
+    match: { isActive: true },
   };
   // People are found by typing part of a name, code or email (search pickers), never by pasting an ID.
   const studentSearch = {
@@ -1364,7 +1369,8 @@ export function getWorkspaceDefinitions(
                 field("reason", "textarea", true),
               ], { confirm: true, destructive: true }),
               operation("escalate", "POST", "Escalations", [
-                field("escalatedTo", "text", true),
+                // Pick the Programme Head by name or e-mail instead of typing an account ID (DEF-08)
+                search("escalatedTo", staffSearch(["Programme Head"]), true),
                 field("reason", "textarea", true),
               ], { bodyFromRecord: { caseId: { key: "caseId" } } }),
             ],
@@ -1591,6 +1597,171 @@ export function getWorkspaceDefinitions(
           },
         ),
       ];
+
+    case "steward.indicators": {
+      // UC-61: rules are drafts until activated; activating or changing an active rule runs the flag check on the server
+      const comparisonOptions = ["lessThan", "lessOrEqual", "greaterThan", "greaterOrEqual", "equal", "notEqual"] as WorkspaceKey[];
+      const severityOptions = ["low", "moderate", "high", "critical"] as WorkspaceKey[];
+      const indicatorFields = () => [
+        field("indicatorName", "text", true),
+        field("description", "textarea"),
+        picker("dataAttributeId", activeAttributeSource, true, "select", "dataAttributeName"),
+        select("comparisonOperator", comparisonOptions, true),
+        { ...field("thresholdValue", "text", true), hint: t("thresholdHint") },
+        select("severity", severityOptions, true),
+        select("priority", priorityOptions, true),
+        picker("supportCategoryId", { ...categorySource, match: { status: "active" } }, true, "select", "supportCategory"),
+      ];
+      return [
+        workspace(
+          "indicators",
+          "Indicators/search",
+          [
+            "indicatorName",
+            ["attributeName", "dataAttributeName"],
+            "comparisonOperator",
+            "thresholdValue",
+            "severity",
+            "priority",
+            ["categoryName", "supportCategory"],
+            "openFlagCount",
+            "flagCount",
+            "status",
+          ],
+          {
+            description: t("indicatorsDescription"),
+            emptyTitle: t("indicatorsEmptyTitle"),
+            emptyBody: t("indicatorsEmptyBody"),
+            queryFields: [
+              field("indicatorName"),
+              picker("dataAttributeId", attributeSource, false, "select", "dataAttributeName"),
+              picker("supportCategoryId", categorySource, false, "select", "supportCategory"),
+              select("status", ["draft", "active", "archived"] as WorkspaceKey[]),
+            ],
+            create: operation("create", "POST", "Indicators", indicatorFields()),
+            rowOperations: [
+              operation("update", "PUT", "Indicators/:indicatorId", indicatorFields(), {
+                when: { key: "status", in: ["draft", "active"] },
+              }),
+              operation("activate", "PUT", "Indicators/:indicatorId/activate", undefined, {
+                confirm: true,
+                description: t("activateIndicatorHint"),
+                when: { key: "status", in: ["draft"] },
+              }),
+              operation("archive", "PUT", "Indicators/:indicatorId/archive", undefined, {
+                confirm: true,
+                destructive: true,
+                description: t("archiveIndicatorHint"),
+                when: { key: "status", notIn: ["archived"] },
+              }),
+            ],
+          },
+        ),
+      ];
+    }
+
+    case "welfare.supportGrants": {
+      // The officer's open interventions, so a grant is never typed against an ID
+      const openInterventionSource = {
+        path: "Interventions",
+        valueKey: "interventionId",
+        labelKeys: ["studentFullName", "interventionType"],
+        match: { isClosed: false },
+      };
+      return [
+        workspace(
+          "supportGrants",
+          "SupportGrants/search",
+          ["interventionId", "grantType", "grantDescription", "issuedAt", "status"],
+          {
+            description: t("supportGrantsDescription"),
+            emptyTitle: t("supportGrantsEmptyTitle"),
+            emptyBody: t("supportGrantsEmptyBody"),
+            queryFields: [
+              picker("interventionId", { ...openInterventionSource, match: undefined }, false, "select", "intervention"),
+              select("status", ["issued", "revoked"] as WorkspaceKey[]),
+            ],
+            create: operation("create", "POST", "SupportGrants", [
+              picker("interventionId", openInterventionSource, true, "select", "intervention"),
+              field("grantType", "text", true),
+              field("grantDescription", "textarea"),
+              field("issuedAt", "date", true),
+            ]),
+            rowOperations: [
+              operation("revoke", "PUT", "SupportGrants/:supportGrantId/revoke", undefined, {
+                confirm: true,
+                destructive: true,
+                when: { key: "status", in: ["issued"] },
+              }),
+            ],
+          },
+        ),
+      ];
+    }
+
+    case "welfare.statistics":
+    case "head.statistics": {
+      // UC-64 and UC-65: anonymised figures only; the server hides small groups (counts come back empty)
+      const welfareStatistics = workspace(
+        "welfareStatistics",
+        "Statistics/welfare",
+        [
+          "supportType",
+          "categoryName",
+          "facultyName",
+          "studentCount",
+          "caseCount",
+          "referredCaseCount",
+          "interventionCount",
+          "supportGrantCount",
+          "externalReferralCount",
+          "escalationCount",
+          "isSuppressed",
+        ],
+        {
+          description: t("welfareStatisticsDescription"),
+          queryFields: [
+            field("from", "date", true),
+            field("to", "date", true),
+            selectValues("supportType", [
+              { label: "academic", value: "academic" },
+              { label: "wellbeing", value: "wellbeing" },
+            ]),
+            picker("facultyId", facultySource, false, "select", "faculty"),
+            field("isByFaculty", "checkbox"),
+          ],
+        },
+      );
+      if (screen === "welfare.statistics") return [welfareStatistics];
+      return [
+        welfareStatistics,
+        workspace(
+          "cohortStatistics",
+          "Statistics/cohort",
+          [
+            "attributeName",
+            "termName",
+            "subjectCode",
+            "facultyName",
+            "studentCount",
+            "averageValue",
+            "minValue",
+            "maxValue",
+            "isSuppressed",
+          ],
+          {
+            description: t("cohortStatisticsDescription"),
+            queryFields: [
+              picker("dataAttributeId", activeAttributeSource, true, "select", "dataAttributeName"),
+              picker("termId", termSource, true, "select", "term"),
+              picker("subjectId", subjectSource, false, "select", "subject"),
+              picker("facultyId", facultySource, false, "select", "faculty"),
+              field("isByFaculty", "checkbox"),
+            ],
+          },
+        ),
+      ];
+    }
 
     case "steward.policies":
       return [
@@ -1969,8 +2140,9 @@ export function getWorkspaceDefinitions(
           "Reports/cases",
           [
             "caseId",
-            "studentName",
-            "advisorName",
+            // The report rows carry studentFullName/advisorFullName (DEF-09)
+            ["studentFullName", "studentName"],
+            ["advisorFullName", "advisorName"],
             "supportType",
             "currentStage",
             "status",

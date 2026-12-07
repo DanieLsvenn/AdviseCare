@@ -231,6 +231,21 @@ namespace AdviseCare.Application.Services
             };
         }
 
+        // Mark overdue: every sent referral whose follow-up date has passed without an outcome is marked overdue, in one save
+        // (run every 5 minutes by ExternalReferralOverdueService). Returns how many were marked
+        public async Task<int> MarkOverdueAsync(DateTime Now)
+        {
+            var dueReferrals = await _externalReferralRepository.SearchAsync(r =>
+                !r.IsOverdue && r.Status == "sent" && r.FollowUpDueAt != null && r.FollowUpDueAt <= Now);
+            if (dueReferrals.Count == 0)
+                return 0;
+
+            foreach (var referral in dueReferrals)
+                referral.IsOverdue = true;
+            await _externalReferralRepository.SaveAsync();
+            return dueReferrals.Count;
+        }
+
         // Helper: the Welfare Officer may only act on an open case that was referred to them and that they accepted (WF4 6.2)
         private async Task EnsureWelfareCaseAsync(Guid OfficerId, Guid CaseId)
         {

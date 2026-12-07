@@ -1,8 +1,5 @@
 import { notFound } from "next/navigation";
-import {
-  UnavailableFeaturePage,
-  WorkspacePage,
-} from "@/components/workspace/workspace-page";
+import { WorkspacePage } from "@/components/workspace/workspace-page";
 import type { WorkspaceScreen } from "@/components/workspace/workspace-definitions";
 
 export default async function WelfareWorkspacePage({
@@ -13,7 +10,8 @@ export default async function WelfareWorkspacePage({
   const { slug = [] } = await params;
   const route = slug.join("/");
 
-  if (route === "statistics") return <UnavailableFeaturePage />;
+  if (route === "statistics") return <WorkspacePage screen="welfare.statistics" />;
+  if (route === "support-grants") return <WorkspacePage screen="welfare.supportGrants" />;
 
   if (route === "" || route === "cases" || route === "cases/intervention") {
     return <WorkspacePage screen="welfare.interventions" />;
