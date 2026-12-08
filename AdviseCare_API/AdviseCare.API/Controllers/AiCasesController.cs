@@ -13,9 +13,10 @@ namespace AdviseCare.API.Controllers
     [Route("api/[controller]")]
     [ApiController]
     [Authorize(Roles = "Programme Head,Student")]
-    public class AiCasesController(IAiCaseService aiCaseService) : ControllerBase
+    public class AiCasesController(IAiCaseService aiCaseService, ICaseService caseService) : ControllerBase
     {
         private readonly IAiCaseService _aiCaseService = aiCaseService;
+        private readonly ICaseService _caseService = caseService;
 
         // Get all Cases handled by AdviseCare AI
         [HttpGet]
