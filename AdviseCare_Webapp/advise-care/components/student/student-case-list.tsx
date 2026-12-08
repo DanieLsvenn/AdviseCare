@@ -183,7 +183,7 @@ function RequestCard({ item, canRate = false }: { item: CaseRecord; canRate?: bo
           <div className="flex flex-none items-center gap-space-sm">
             {canRate ? <StatusChip tone="attention" size="sm" icon="star" label={t("rate")} /> : null}
             <StatusValue
-              field="currentStage"
+              field="currentStage" track={false}
               value={item.currentStage}
               size="sm"
               label={awaiting ? tu("caseInvitation.stage") : undefined}

@@ -203,7 +203,7 @@ export function AdvisorCase({ caseId, viewerId }: { caseId: string; viewerId: st
           <div className="flex flex-wrap items-center gap-space-sm">
             <StatusValue field="priority" value={record.priority} />
             <StatusValue
-              field="currentStage"
+              field="currentStage" track={false}
               value={record.currentStage}
               label={awaiting ? tu("caseInvitation.stageStaff") : undefined}
             />

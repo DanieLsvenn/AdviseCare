@@ -202,7 +202,7 @@ export function StudentCase({ caseId }: { caseId: string }) {
           </div>
           <div className="flex flex-wrap items-center gap-space-sm">
             <StatusValue
-              field="currentStage"
+              field="currentStage" track={false}
               value={record.currentStage}
               label={awaiting ? t("caseInvitation.stage") : undefined}
             />

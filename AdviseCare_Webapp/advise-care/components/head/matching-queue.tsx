@@ -550,9 +550,15 @@ export function MatchingQueue() {
                             />
                           ) : null}
                         </span>
-                        <span className="flex shrink-0 items-center gap-1">
-                          <StatusValue field="severity" value={item.severity || "notRated"} size="sm" emphasize />
-                          <StatusValue field="priority" value={item.priority} size="sm" />
+                        {/* Two bare words side by side read as one; a dot keeps severity and priority apart */}
+                        <span className="flex shrink-0 items-center gap-1.5">
+                          <span title={t("severity")}>
+                            <StatusValue field="severity" value={item.severity || "notRated"} size="sm" emphasize />
+                          </span>
+                          <span aria-hidden className="text-rule-strong">·</span>
+                          <span title={t("priority")}>
+                            <StatusValue field="priority" value={item.priority} size="sm" />
+                          </span>
                         </span>
                       </span>
                       <span className="truncate text-sm text-text-muted">
