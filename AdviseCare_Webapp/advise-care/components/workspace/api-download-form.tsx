@@ -29,7 +29,15 @@ export function ApiDownloadForm({
   fields?: WorkspaceField[];
 }) {
   const t = useTranslations("workspace");
-  const [values, setValues] = useState<Record<string, string | boolean>>({});
+  // A required choice with a fixed list (the file format) starts on its first option, so the form is
+  // ready to download with the usual format instead of opening on an empty "—".
+  const [values, setValues] = useState<Record<string, string | boolean>>(() =>
+    Object.fromEntries(
+      fields
+        .filter((field) => field.type === "select" && field.required && !field.optionsFrom && field.options?.length)
+        .map((field) => [field.key, field.options![0].value]),
+    ),
+  );
   const [pending, setPending] = useState(false);
   const [message, setMessage] = useState("");
   const [hasError, setHasError] = useState(false);
@@ -82,23 +90,33 @@ export function ApiDownloadForm({
 
   return (
     <Panel className="p-space-lg">
-      <h2 className="font-headline-md text-headline-md text-on-surface">
+      <h2 className="text-headline-sm font-semibold text-text">
         {title}
       </h2>
       <form className="mt-space-md grid gap-space-md sm:grid-cols-2" onSubmit={submit}>
-        {fields.map((field) => (
-          <WorkspaceInput
-            field={field}
-            key={field.key}
-            onChange={(value) =>
-              setValues((current) => ({
-                ...current,
-                [field.key]: value as string | boolean,
-              }))
-            }
-            value={values[field.key] ?? ""}
-          />
-        ))}
+        {/* Inputs fill the two columns; a checkbox (an option on the whole export) gets its own row under them. */}
+        {[...fields.filter((field) => field.type !== "checkbox"), ...fields.filter((field) => field.type === "checkbox")].map((field) => {
+          const input = (
+            <WorkspaceInput
+              field={field}
+              key={field.key}
+              onChange={(value) =>
+                setValues((current) => ({
+                  ...current,
+                  [field.key]: value as string | boolean,
+                }))
+              }
+              value={values[field.key] ?? ""}
+            />
+          );
+          return field.type === "checkbox" ? (
+            <div key={field.key} className="sm:col-span-2">
+              {input}
+            </div>
+          ) : (
+            input
+          );
+        })}
         <div className="flex flex-col items-start gap-space-sm sm:col-span-2">
           <Button disabled={pending} type="submit">
             {pending ? t("submitting") : t("download")}

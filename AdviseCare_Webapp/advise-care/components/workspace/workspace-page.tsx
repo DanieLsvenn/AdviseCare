@@ -122,6 +122,14 @@ export async function WorkspacePage({
           ]}
         />
       ) : null}
+      {definitions.map((definition, index) => (
+        <ApiWorkspace
+          definition={index > 0 ? { ...definition, embedded: true } : definition}
+          key={`${screen}:${definition.listPath}:${index}`}
+          beforeList={index === 0 ? beforeList(screen) : undefined}
+        />
+      ))}
+      {/* Reports and statistics: the figures first, under the page title; their exports follow. */}
       {screen === "head.reports" ? (
         <>
           <ApiDownloadForm
@@ -202,13 +210,6 @@ export async function WorkspacePage({
           ]}
         />
       ) : null}
-      {definitions.map((definition, index) => (
-        <ApiWorkspace
-          definition={index > 0 ? { ...definition, embedded: true } : definition}
-          key={`${screen}:${definition.listPath}:${index}`}
-          beforeList={index === 0 ? beforeList(screen) : undefined}
-        />
-      ))}
     </div>
   );
 }

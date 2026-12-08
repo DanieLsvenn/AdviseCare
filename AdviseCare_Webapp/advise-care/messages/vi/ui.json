@@ -64,7 +64,11 @@
     "case": "Hồ sơ của sinh viên",
     "flag": "Cảnh báo chỉ số",
     "scheduled": "Đã lên lịch",
-    "missed": "Vắng mặt"
+    "missed": "Vắng mặt",
+    "email": "Email",
+    "inapp": "Trong ứng dụng",
+    "en": "Tiếng Anh",
+    "vi": "Tiếng Việt"
   },
   "ledger": {
     "date": "Ngày",
@@ -270,6 +274,7 @@
     "ai": {
       "suitabilityTitle": "Đánh giá mức độ phù hợp với AI",
       "suitabilityHint": "Các tiêu chí dựa trên case và cuộc trò chuyện được chia sẻ. Trưởng chương trình quyết định cuối cùng.",
+      "passedCount": "{count} tiêu chí đã đạt",
       "ruleNames": {
         "providerConfigured": "Dịch vụ AI đã sẵn sàng",
         "caseOpen": "Case đang mở",

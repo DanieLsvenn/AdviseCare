@@ -8,6 +8,11 @@ import { controlClass } from "./field";
 
 const ROWS_PER_PAGE = [10, 20, 50, 100];
 
+/** True when the whole list is on page 1 and would still fit if the smallest page size were chosen. */
+export function fitsOnSmallestPage(pageCount: number, total: number) {
+  return pageCount <= 1 && total <= ROWS_PER_PAGE[0];
+}
+
 /** Pages a list held in memory; the page snaps back when the list shrinks below it. The page size can be changed under the list. */
 export function usePaged<T>(items: T[], initialPageSize = 10) {
   const [page, setPage] = useState(1);
@@ -78,15 +83,20 @@ export function Pager({
   return (
     <div className={cn("flex flex-wrap items-center justify-between gap-space-sm", className)}>
       <span className="font-mono text-[0.8125rem] text-text-faint">{tu("workspace.range", { from, to, total })}</span>
-      <div className="flex flex-wrap items-center gap-space-sm">
-        {setPageSize ? <RowsPerPage value={pageSize} onChange={setPageSize} /> : null}
-        <Button size="sm" variant="secondary" icon="chevron_left" disabled={page <= 1} onClick={() => setPage(page - 1)}>
-          {t("previous")}
-        </Button>
-        <Button size="sm" variant="secondary" iconAfter="chevron_right" disabled={page >= pageCount} onClick={() => setPage(page + 1)}>
-          {t("next")}
-        </Button>
-      </div>
+      {/* A list that fits on the smallest page has nothing to page through: the range alone says it all. */}
+      {fitsOnSmallestPage(pageCount, total) ? null : (
+        <div className="flex flex-wrap items-center gap-space-sm">
+          {setPageSize ? <RowsPerPage value={pageSize} onChange={setPageSize} /> : null}
+          <span className="flex items-center gap-space-sm">
+            <Button size="sm" variant="secondary" icon="chevron_left" disabled={page <= 1} onClick={() => setPage(page - 1)}>
+              {t("previous")}
+            </Button>
+            <Button size="sm" variant="secondary" iconAfter="chevron_right" disabled={page >= pageCount} onClick={() => setPage(page + 1)}>
+              {t("next")}
+            </Button>
+          </span>
+        </div>
+      )}
     </div>
   );
 }

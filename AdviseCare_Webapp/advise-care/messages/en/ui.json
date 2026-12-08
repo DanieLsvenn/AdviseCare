@@ -64,7 +64,11 @@
     "case": "Student case",
     "flag": "Indicator flag",
     "scheduled": "Scheduled",
-    "missed": "Missed"
+    "missed": "Missed",
+    "email": "Email",
+    "inapp": "In the app",
+    "en": "English",
+    "vi": "Vietnamese"
   },
   "ledger": {
     "date": "Date",
@@ -270,6 +274,7 @@
     "ai": {
       "suitabilityTitle": "AI suitability check",
       "suitabilityHint": "The checks are based on the case and its shared conversation. A Programme Head makes the final decision.",
+      "passedCount": "{count, plural, one {# check passed} other {# checks passed}}",
       "ruleNames": {
         "providerConfigured": "AI service is ready",
         "caseOpen": "Case is open",

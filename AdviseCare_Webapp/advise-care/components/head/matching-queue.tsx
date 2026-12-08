@@ -667,20 +667,41 @@ export function MatchingQueue() {
                   <p className="mt-space-sm text-sm text-text-muted">{tw("loading")}</p>
                 ) : aiSuitability ? (
                   <>
-                    <ul className="mt-space-sm grid gap-1">
-                      {aiSuitability.rules.map((rule) => (
-                        <li key={rule.name} className="flex items-start gap-2 text-sm text-text-muted">
-                          <Icon
-                            name={rule.passed ? "check_circle" : "cancel"}
-                            className={cn("mt-0.5 text-[16px]", rule.passed ? "text-ink" : "text-red-ink")}
-                          />
-                          <span>
-                            <span className="font-medium text-text">{t(`ai.ruleNames.${rule.name}`)}</span>
-                            {!rule.passed ? <span className="block text-[0.8125rem]">{t(`ai.ruleReasons.${rule.name}`)}</span> : null}
-                          </span>
-                        </li>
-                      ))}
-                    </ul>
+                    {/* The checks that block the hand-over come first, each with its reason;
+                        the ones that passed fold away under a count. */}
+                    {aiSuitability.rules.some((rule) => !rule.passed) ? (
+                      <ul className="mt-space-sm grid gap-1.5">
+                        {aiSuitability.rules
+                          .filter((rule) => !rule.passed)
+                          .map((rule) => (
+                            <li key={rule.name} className="flex items-start gap-2 text-sm text-text-muted">
+                              <Icon name="cancel" className="mt-0.5 text-[16px] text-red-ink" />
+                              <span>
+                                <span className="font-medium text-text">{t(`ai.ruleNames.${rule.name}`)}</span>
+                                <span className="block text-[0.8125rem]">{t(`ai.ruleReasons.${rule.name}`)}</span>
+                              </span>
+                            </li>
+                          ))}
+                      </ul>
+                    ) : null}
+                    {aiSuitability.rules.some((rule) => rule.passed) ? (
+                      <details className="group mt-space-sm">
+                        <summary className="inline-flex cursor-pointer list-none items-center gap-1 rounded text-[0.8125rem] font-semibold text-ink hover:text-ink-hover [&::-webkit-details-marker]:hidden">
+                          <Icon name="expand_more" className="text-[18px] transition-transform group-open:rotate-180" />
+                          {t("ai.passedCount", { count: aiSuitability.rules.filter((rule) => rule.passed).length })}
+                        </summary>
+                        <ul className="mt-space-xs grid gap-1 pl-space-xs">
+                          {aiSuitability.rules
+                            .filter((rule) => rule.passed)
+                            .map((rule) => (
+                              <li key={rule.name} className="flex items-start gap-2 text-sm text-text-muted">
+                                <Icon name="check_circle" className="mt-0.5 text-[16px] text-ink" />
+                                <span>{t(`ai.ruleNames.${rule.name}`)}</span>
+                              </li>
+                            ))}
+                        </ul>
+                      </details>
+                    ) : null}
                     <Button
                       className="mt-space-md"
                       icon="smart_toy"

@@ -26,7 +26,7 @@ import { controlClass } from "@/components/ui/field";
 import { Icon } from "@/components/ui/icon";
 import { Notice } from "@/components/ui/notice";
 import { PageHeader } from "@/components/ui/page-header";
-import { RowsPerPage } from "@/components/ui/pager";
+import { RowsPerPage, fitsOnSmallestPage } from "@/components/ui/pager";
 import { EmptyState, ErrorState, SkeletonRows } from "@/components/ui/states";
 import { StatusChip } from "@/components/ui/status-chip";
 import { StatusValue } from "@/components/ui/status-value";
@@ -600,32 +600,41 @@ export function ApiWorkspace({
                   })
                 : `${t("page")} ${page}`}
             </span>
-            <div className="flex flex-wrap items-center gap-space-sm">
-              <RowsPerPage value={rowsPerPage} onChange={changeRowsPerPage} />
-              <Button
-                disabled={loading || page <= 1}
-                icon="chevron_left"
-                onClick={() => changePage(Math.max(1, page - 1))}
-                size="sm"
-                variant="secondary"
-              >
-                {t("previous")}
-              </Button>
-              <Button
-                disabled={
-                  loading ||
-                  (pageTotal !== undefined
-                    ? page * pageSize >= pageTotal
-                    : shownRecords.length < pageSize)
-                }
-                iconAfter="chevron_right"
-                onClick={() => changePage(page + 1)}
-                size="sm"
-                variant="secondary"
-              >
-                {t("next")}
-              </Button>
-            </div>
+            {/* Nothing to page through when the whole list fits on the smallest page */}
+            {page === 1 &&
+            fitsOnSmallestPage(
+              1,
+              pageTotal ?? (shownRecords.length < pageSize ? shownRecords.length : Number.POSITIVE_INFINITY),
+            ) ? null : (
+              <div className="flex flex-wrap items-center gap-space-sm">
+                <RowsPerPage value={rowsPerPage} onChange={changeRowsPerPage} />
+                <span className="flex items-center gap-space-sm">
+                  <Button
+                    disabled={loading || page <= 1}
+                    icon="chevron_left"
+                    onClick={() => changePage(Math.max(1, page - 1))}
+                    size="sm"
+                    variant="secondary"
+                  >
+                    {t("previous")}
+                  </Button>
+                  <Button
+                    disabled={
+                      loading ||
+                      (pageTotal !== undefined
+                        ? page * pageSize >= pageTotal
+                        : shownRecords.length < pageSize)
+                    }
+                    iconAfter="chevron_right"
+                    onClick={() => changePage(page + 1)}
+                    size="sm"
+                    variant="secondary"
+                  >
+                    {t("next")}
+                  </Button>
+                </span>
+              </div>
+            )}
           </div>
         ) : null}
       </section>
@@ -799,9 +808,22 @@ function MobileRecord({
 }) {
   const value = (column: WorkspaceColumn) =>
     getPathValue(record, column.key) ?? readRecordValue(record, column.key);
+  // The same words the table shows: Yes / No for a flag, the dictionary label for a keyed value.
+  const text = (column: WorkspaceColumn) => {
+    const raw = value(column);
+    if (typeof raw === "boolean") return raw ? tu("yes") : tu("no");
+    if (typeof raw === "string" && columnKind(column) === "label") {
+      const key = statusKey(raw);
+      return tu.has(`status.${key}`) ? tu(`status.${key}`) : raw;
+    }
+    return displayValue(raw);
+  };
+  // A yes / no flag never names the row; a label (e.g. the channel) does when no text column has words.
+  const hasWords = (column: WorkspaceColumn) => typeof value(column) === "string";
   const identity =
     columns.find((column) => columnKind(column) === "identity") ??
-    columns.find((column) => columnKind(column) === "text") ??
+    columns.find((column) => columnKind(column) === "text" && hasWords(column)) ??
+    columns.find((column) => columnKind(column) === "label" && hasWords(column)) ??
     columns[0];
   const states = columns.filter((column) => {
     if (columnKind(column) !== "status") return false;
@@ -811,13 +833,15 @@ function MobileRecord({
   const caption = columns
     .filter((column) => column !== identity && !states.includes(column))
     .filter((column) => ["text", "label", "identity"].includes(columnKind(column)))
-    .map((column) => displayValue(value(column)))
-    .filter((text) => text && text !== "—")
+    .map((column) =>
+      typeof value(column) === "boolean" ? `${column.label}: ${text(column)}` : text(column),
+    )
+    .filter((item) => item && item !== "—")
     .slice(0, 2);
   return (
     <span className="min-w-0 flex-1">
       <span className="block truncate font-semibold text-text">
-        {identity ? displayValue(value(identity)) : "—"}
+        {identity ? text(identity) : "—"}
       </span>
       {caption.length ? (
         <span className="block truncate text-[0.8125rem] text-text-muted">{caption.join(" · ")}</span>
@@ -848,7 +872,7 @@ function columnKind(column: WorkspaceColumn): NonNullable<WorkspaceColumn["forma
   if (/Code$/.test(column.key)) return "code";
   if (column.key === "dataType") return "dataType";
   if (column.key === "summaryMethod") return "label";
-  if (/(supportType|Type|format|channel)$/.test(column.key)) return "label";
+  if (/(supportType|Type|format|channel)$/.test(column.key) || column.key === "preferredLanguage") return "label";
   return "text";
 }
 
